@@ -35,3 +35,6 @@ ads.txt
 
 # 외부 로그인 연동 파일
 /include/login-*.php
+
+# Safe test data ZIP handler
+!/include/problem_testdata_zip.php

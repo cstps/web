@@ -3,13 +3,14 @@
 require_once(__DIR__ . '/../include/db_info.inc.php');
 require_once(__DIR__ . '/../include/my_func.inc.php');
 require_once(__DIR__ . '/../include/permission_functions.inc.php');
+require_once(__DIR__ . '/../include/problem_testdata_zip.php');
 
 
 // ============================================================
 // Problem test-data manager
 //
 // Supported operations:
-// - Upload .in/.out text files
+// - Upload .in/.out text files and ZIP archives
 // - List and download existing files
 // - Delete selected files
 // - Edit UTF-8 .in/.out text files
@@ -17,7 +18,7 @@ require_once(__DIR__ . '/../include/permission_functions.inc.php');
 //
 // Deliberately unsupported:
 // - Arbitrary path browsing
-// - Rename/move/archive/shell execution
+// - Arbitrary rename/move/archive/shell execution
 // ============================================================
 
 
@@ -862,17 +863,6 @@ if ($request_method === 'POST') {
     }
 
     if ($post_action === 'upload') {
-        $problem_directory =
-            oj_testdata_problem_directory($data_root, $pid, true);
-
-        if ($problem_directory === false) {
-            oj_testdata_set_flash(
-                $pid,
-                'error',
-                '문제 데이터 디렉터리를 만들거나 확인할 수 없습니다.'
-            );
-            oj_testdata_redirect($pid);
-        }
 
         $upload = isset($_FILES['test_files'])
             ? $_FILES['test_files']
@@ -880,176 +870,369 @@ if ($request_method === 'POST') {
 
         if (
             !is_array($upload) ||
-            !isset($upload['name']) ||
+            !isset(
+                $upload['name'],
+                $upload['error'],
+                $upload['tmp_name'],
+                $upload['size']
+            ) ||
             !is_array($upload['name']) ||
-            !isset($upload['error']) ||
             !is_array($upload['error']) ||
-            !isset($upload['tmp_name']) ||
             !is_array($upload['tmp_name']) ||
-            !isset($upload['size']) ||
             !is_array($upload['size'])
         ) {
-            oj_testdata_set_flash($pid, 'error', '업로드할 파일을 선택해 주세요.');
+            oj_testdata_set_flash(
+                $pid,
+                'error',
+                '업로드할 파일을 선택해 주세요.'
+            );
+
             oj_testdata_redirect($pid);
         }
 
         $file_count = count($upload['name']);
-        $max_file_count = 20;
-        $max_file_size = 8 * 1024 * 1024;
-        $max_total_size = 14 * 1024 * 1024;
 
-        if ($file_count > $max_file_count) {
+        $max_upload_count = 20;
+        $max_file_size = 8 * 1024 * 1024;
+        $max_upload_size = 14 * 1024 * 1024;
+
+        $max_data_count = 200;
+        $max_data_size = 64 * 1024 * 1024;
+
+        if ($file_count > $max_upload_count) {
             oj_testdata_set_flash(
                 $pid,
                 'error',
                 '한 번에 최대 20개 파일만 업로드할 수 있습니다.'
             );
+
             oj_testdata_redirect($pid);
         }
 
-        $overwrite = isset($_POST['overwrite']) && $_POST['overwrite'] === '1';
+        $overwrite =
+            isset($_POST['overwrite']) &&
+            $_POST['overwrite'] === '1';
+
         $pending = array();
         $seen_names = array();
-        $errors = array();
-        $total_size = 0;
+        $staging_directories = array();
 
-        for ($index = 0; $index < $file_count; $index++) {
-            $filename = isset($upload['name'][$index])
-                ? (string)$upload['name'][$index]
-                : '';
-            $error_code = isset($upload['error'][$index])
-                ? intval($upload['error'][$index])
-                : UPLOAD_ERR_NO_FILE;
-            $temporary_file = isset($upload['tmp_name'][$index])
-                ? (string)$upload['tmp_name'][$index]
-                : '';
-            $file_size = isset($upload['size'][$index])
-                ? intval($upload['size'][$index])
-                : 0;
-
-            if ($error_code === UPLOAD_ERR_NO_FILE) {
-                continue;
-            }
-
-            if ($error_code !== UPLOAD_ERR_OK) {
-                $errors[] =
-                    ($filename !== '' ? $filename . ': ' : '') .
-                    oj_testdata_upload_error_message($error_code);
-                continue;
-            }
-
-            if (!oj_testdata_valid_filename($filename)) {
-                $errors[] =
-                    ($filename !== '' ? $filename : '(이름 없음)') .
-                    ': 영문·숫자·점·밑줄·하이픈과 .in/.out 확장자만 허용합니다.';
-                continue;
-            }
-
-            if (isset($seen_names[$filename])) {
-                $errors[] = $filename . ': 같은 이름이 중복 선택되었습니다.';
-                continue;
-            }
-
-            $seen_names[$filename] = true;
-
-            if ($file_size < 0 || $file_size > $max_file_size) {
-                $errors[] = $filename . ': 파일당 8MB 제한을 초과했습니다.';
-                continue;
-            }
-
-            $total_size += $file_size;
-
-            if ($total_size > $max_total_size) {
-                $errors[] = '전체 파일 크기가 14MB 제한을 초과했습니다.';
-                break;
-            }
-
-            if (!is_uploaded_file($temporary_file)) {
-                $errors[] = $filename . ': 정상적인 HTTP 업로드 파일이 아닙니다.';
-                continue;
-            }
-
-            $handle = @fopen($temporary_file, 'rb');
-
-            if ($handle === false) {
-                $errors[] = $filename . ': 임시 파일을 읽을 수 없습니다.';
-                continue;
-            }
-
-            $sample = fread($handle, 8192);
-            fclose($handle);
-
-            if ($sample === false || strpos($sample, "\0") !== false) {
-                $errors[] = $filename . ': 텍스트 채점데이터만 업로드할 수 있습니다.';
-                continue;
-            }
-
-            $target_file =
-                $problem_directory . DIRECTORY_SEPARATOR . $filename;
-
-            if (is_link($target_file)) {
-                $errors[] = $filename . ': 심볼릭 링크 대상은 덮어쓸 수 없습니다.';
-                continue;
-            }
-
-            if (file_exists($target_file) && !$overwrite) {
-                $errors[] =
-                    $filename . ': 같은 이름의 파일이 이미 있습니다. ' .
-                    '덮어쓰기를 선택한 뒤 다시 시도해 주세요.';
-                continue;
-            }
-
-            $pending[] = array(
-                'name' => $filename,
-                'temporary_file' => $temporary_file,
-                'target_file' => $target_file
-            );
-        }
-
-        if (!$pending && !$errors) {
-            $errors[] = '업로드할 파일을 선택해 주세요.';
-        }
-
-        if ($errors) {
-            oj_testdata_set_flash(
-                $pid,
-                'error',
-                implode("\n", $errors)
-            );
-            oj_testdata_redirect($pid);
-        }
-
+        $upload_total = 0;
+        $data_total = 0;
+        $archive_count = 0;
         $uploaded_count = 0;
 
-        foreach ($pending as $item) {
-            if (
-                !move_uploaded_file(
-                    $item['temporary_file'],
-                    $item['target_file']
-                )
-            ) {
-                $errors[] = $item['name'] . ': 파일 저장에 실패했습니다.';
-                continue;
+        $message_type = 'error';
+        $message = '';
+
+        try {
+            // ================================================
+            // 1. HTTP 업로드 파일 검사
+            // ================================================
+
+            $upload_items = array();
+
+            foreach ($upload['name'] as $index => $name) {
+                if (
+                    !is_string($name) ||
+                    !isset(
+                        $upload['error'][$index],
+                        $upload['tmp_name'][$index],
+                        $upload['size'][$index]
+                    ) ||
+                    !is_int($upload['error'][$index]) ||
+                    !is_string($upload['tmp_name'][$index]) ||
+                    !is_int($upload['size'][$index])
+                ) {
+                    throw new RuntimeException(
+                        '업로드 파일 정보가 올바르지 않습니다.'
+                    );
+                }
+
+                $filename = $name;
+
+                $error_code =
+                    $upload['error'][$index];
+
+                $temporary_file =
+                    $upload['tmp_name'][$index];
+
+                $file_size =
+                    $upload['size'][$index];
+
+                if ($error_code === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+
+                if ($error_code !== UPLOAD_ERR_OK) {
+                    throw new RuntimeException(
+                        oj_testdata_upload_error_message(
+                            $error_code
+                        )
+                    );
+                }
+
+                $extension = strtolower(
+                    pathinfo(
+                        $filename,
+                        PATHINFO_EXTENSION
+                    )
+                );
+
+                $is_zip = $extension === 'zip';
+
+                if ($is_zip) {
+                    if (
+                        strlen($filename) > 255 ||
+                        basename($filename) !== $filename ||
+                        strpos($filename, '\\') !== false ||
+                        preg_match(
+                            '/[\x00-\x1f\x7f]/',
+                            $filename
+                        )
+                    ) {
+                        throw new RuntimeException(
+                            'ZIP 파일 이름이 올바르지 않습니다.'
+                        );
+                    }
+
+                } elseif (
+                    !oj_testdata_valid_filename($filename)
+                ) {
+                    throw new RuntimeException(
+                        '.in, .out, .zip 파일만 업로드할 수 있습니다.'
+                    );
+                }
+
+                if (
+                    $file_size < 0 ||
+                    $file_size > $max_file_size
+                ) {
+                    throw new RuntimeException(
+                        '업로드 파일당 8MB 제한을 초과했습니다.'
+                    );
+                }
+
+                if ($is_zip && $file_size === 0) {
+                    throw new RuntimeException(
+                        '빈 ZIP 파일은 업로드할 수 없습니다.'
+                    );
+                }
+
+                if (!is_uploaded_file($temporary_file)) {
+                    throw new RuntimeException(
+                        '정상적인 HTTP 업로드 파일이 아닙니다.'
+                    );
+                }
+
+                clearstatcache(true, $temporary_file);
+
+                if (
+                    filesize($temporary_file) !== $file_size
+                ) {
+                    throw new RuntimeException(
+                        '업로드 파일 크기가 일치하지 않습니다.'
+                    );
+                }
+
+                $upload_total += $file_size;
+
+                if ($upload_total > $max_upload_size) {
+                    throw new RuntimeException(
+                        '전체 업로드 용량이 14MB를 초과했습니다.'
+                    );
+                }
+
+                $upload_items[] = array(
+                    'name' => $filename,
+                    'path' => $temporary_file,
+                    'size' => $file_size,
+                    'is_zip' => $is_zip
+                );
             }
 
-            @chmod($item['target_file'], 0644);
-            $uploaded_count++;
+            if (!$upload_items) {
+                throw new RuntimeException(
+                    '업로드할 파일을 선택해 주세요.'
+                );
+            }
+
+            // ================================================
+            // 2. 일반 파일 및 ZIP 내부 파일 수집
+            // ================================================
+
+            foreach ($upload_items as $item) {
+                $remaining_count =
+                    $max_data_count - count($pending);
+
+                $remaining_size =
+                    $max_data_size - $data_total;
+
+                if ($remaining_count <= 0) {
+                    throw new RuntimeException(
+                        '전체 채점데이터는 최대 200개까지 허용합니다.'
+                    );
+                }
+
+                if ($item['is_zip']) {
+                    $stage =
+                        oj_testdata_upload_directory(
+                            sys_get_temp_dir()
+                        );
+
+                    $staging_directories[] = $stage;
+
+                    $files =
+                        oj_testdata_zip_stage(
+                            $item['path'],
+                            $stage,
+                            $remaining_count,
+                            $max_file_size,
+                            $remaining_size
+                        );
+
+                    $archive_count++;
+
+                } else {
+                    $files = array(
+                        array(
+                            'name' => $item['name'],
+                            'path' => $item['path'],
+                            'size' => $item['size']
+                        )
+                    );
+                }
+
+                // 일반 파일과 모든 ZIP 내부 파일의 통합 검사
+                foreach ($files as $file) {
+                    $name = $file['name'];
+                    $key = strtolower($name);
+
+                    if (isset($seen_names[$key])) {
+                        throw new RuntimeException(
+                            '중복 채점데이터 파일명: ' .
+                            $name
+                        );
+                    }
+
+                    $seen_names[$key] = true;
+
+                    $data_total += $file['size'];
+
+                    if ($data_total > $max_data_size) {
+                        throw new RuntimeException(
+                            '전체 채점데이터 용량이 64MB를 초과했습니다.'
+                        );
+                    }
+
+                    $pending[] = $file;
+
+                    if (
+                        count($pending) > $max_data_count
+                    ) {
+                        throw new RuntimeException(
+                            '전체 채점데이터는 최대 200개까지 허용합니다.'
+                        );
+                    }
+                }
+            }
+
+            if (!$pending) {
+                throw new RuntimeException(
+                    '저장할 채점데이터가 없습니다.'
+                );
+            }
+
+            // ================================================
+            // 3. 저장 직전 권한 및 문제 경로 재확인
+            // ================================================
+
+            if (
+                !oj_is_logged_in() ||
+                !oj_can_manage_problem_testdata($pid)
+            ) {
+                throw new RuntimeException(
+                    '채점데이터 관리 권한을 확인할 수 없습니다.'
+                );
+            }
+
+            $problem_directory =
+                oj_testdata_problem_directory(
+                    $data_root,
+                    $pid,
+                    true
+                );
+
+            if ($problem_directory === false) {
+                throw new RuntimeException(
+                    '문제 데이터 디렉터리를 준비하지 못했습니다.'
+                );
+            }
+
+            // ================================================
+            // 4. 검증된 전체 채점데이터 저장
+            // ================================================
+
+            $uploaded_count =
+                oj_testdata_upload_commit(
+                    $problem_directory,
+                    $pending,
+                    $overwrite
+                );
+
+            $message_type = 'success';
+
+            $message =
+                $uploaded_count .
+                '개 채점데이터 파일을 저장했습니다.';
+
+            if ($archive_count > 0) {
+                $message .=
+                    "\nZIP 파일 " .
+                    $archive_count .
+                    '개의 압축을 해제했습니다.';
+            }
+
+        } catch (Throwable $error) {
+            error_log(
+                '[problem_testdata_upload] problem_id=' .
+                (int)$pid .
+                ' ' .
+                str_replace(
+                    array("\r", "\n", "\0"),
+                    ' ',
+                    $error->getMessage()
+                )
+            );
+
+            $message_type = 'error';
+
+            if ($error instanceof RuntimeException) {
+                $message = $error->getMessage();
+            } else {
+                $message =
+                    '채점데이터 처리 중 오류가 발생했습니다. 관리자 확인이 필요합니다.';
+            }
+
+        } finally {
+            // 압축 해제용 임시 디렉터리만 정리한다.
+            // 저장 함수의 복구용 백업 경로는 건드리지 않는다.
+
+            foreach ($staging_directories as $stage) {
+                if (!oj_testdata_upload_cleanup($stage)) {
+                    error_log(
+                        '[problem_testdata_upload] 임시 디렉터리 정리 실패: ' .
+                        $stage
+                    );
+                }
+            }
         }
 
-        if ($errors) {
-            oj_testdata_set_flash(
-                $pid,
-                'error',
-                $uploaded_count . "개 파일을 저장했고 일부 파일은 실패했습니다.\n" .
-                    implode("\n", $errors)
-            );
-        } else {
-            oj_testdata_set_flash(
-                $pid,
-                'success',
-                $uploaded_count . '개 파일을 저장했습니다.'
-            );
-        }
+        oj_testdata_set_flash(
+            $pid,
+            $message_type,
+            $message
+        );
 
         oj_testdata_redirect($pid);
     }
@@ -1258,7 +1441,8 @@ require(__DIR__ . '/admin-layout-start.php');
                         파일 업로드
                     </div>
                     <div class="admin-form-card-desc">
-                        입력(.in)과 정답(.out) 파일을 함께 선택할 수 있습니다.
+                        입력(.in), 정답(.out), ZIP 압축 파일을 함께 선택할 수 있습니다.
+                        ZIP 파일은 업로드 즉시 자동으로 압축 해제됩니다.
                     </div>
                 </div>
             </div>
@@ -1272,11 +1456,17 @@ require(__DIR__ . '/admin-layout-start.php');
                     id="test-files"
                     type="file"
                     name="test_files[]"
-                    accept=".in,.out,text/plain"
+                    accept=".in,.out,.zip,text/plain,application/zip"
                     multiple>
                 <p class="admin-form-help">
-                    영문·숫자·점·밑줄·하이픈으로 된 .in/.out 파일만 허용합니다.
-                    한 번에 최대 20개, 파일당 8MB, 전체 14MB까지 업로드할 수 있습니다.
+                    일반 채점데이터(.in/.out) 및 ZIP(.zip) 파일을 업로드할 수 있습니다.
+                    <br>
+                    업로드 제한: 최대 20개, 파일당 8MB, 전체 14MB.
+                    <br>
+                    압축 해제 후 제한: 최대 200개, 파일당 8MB, 전체 64MB.
+                    <br>
+                    ZIP 내부에는 하위 폴더 없이 영문·숫자·점·밑줄·하이픈으로 된
+                    .in/.out 파일만 포함해야 합니다.
                 </p>
             </div>
 
