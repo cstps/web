@@ -30,7 +30,9 @@ if (
 $dev_root = dirname(__DIR__, 2);
 $dev_path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
-if ($dev_path === '/') {
+$dev_pages = array('/' => 'test_page.php', '/notebook' => 'notebook_page.php');
+
+if (isset($dev_pages[$dev_path])) {
     // Notebook 화면에 적용할 응답 헤더. 변수를 유지하는 실행 중지에 필요하다.
     // ?plain=1 을 붙이면 헤더 없이 열어 재시작 방식의 중지를 시험할 수 있다.
     if (!isset($_GET['plain'])) {
@@ -38,7 +40,7 @@ if ($dev_path === '/') {
         header('Cross-Origin-Embedder-Policy: require-corp');
     }
     header('Cache-Control: no-store');
-    require __DIR__ . '/test_page.php';
+    require __DIR__ . '/' . $dev_pages[$dev_path];
     exit;
 }
 
@@ -51,14 +53,15 @@ $dev_types = array(
     'js' => 'application/javascript', 'mjs' => 'application/javascript',
     'wasm' => 'application/wasm', 'json' => 'application/json',
     'zip' => 'application/zip', 'whl' => 'application/octet-stream',
-    'ttf' => 'font/ttf'
+    'ttf' => 'font/ttf', 'css' => 'text/css; charset=utf-8'
 );
 
 if (
     is_string($dev_path) &&
     preg_match(
-        '#^/template/syzoj/js/(?:notebook-[a-z-]+\.js|' .
-        'vendor/pyodide-(?:notebook-)?314\.0\.7/(?:(?:packages|fonts)/)?[A-Za-z0-9_][A-Za-z0-9_.-]*)$#D',
+        '#^/template/syzoj/(?:css/notebook\.css|js/(?:notebook-[a-z-]+\.js|' .
+        'vendor/notebook-editor/notebook-editor\.min\.js|' .
+        'vendor/pyodide-(?:notebook-)?314\.0\.7/(?:(?:packages|fonts)/)?[A-Za-z0-9_][A-Za-z0-9_.-]*))$#D',
         $dev_path
     ) === 1 &&
     is_file($dev_root . $dev_path)

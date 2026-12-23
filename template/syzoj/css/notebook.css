@@ -1,0 +1,99 @@
+/* Notebook 화면. 휴대전화(폭 320px)부터 데스크톱까지 한 줄 배치를 사용한다. */
+.nb { --nb-line: #d8dde3; --nb-soft: #f5f7f9; --nb-ink: #1f2933; --nb-dim: #5b6773; --nb-main: #0b6e99; --nb-bad: #b3261e;
+    color: var(--nb-ink); font-size: 16px; line-height: 1.65; }
+.nb *, .nb *::before { box-sizing: border-box; }
+.nb [hidden] { display: none !important; }
+
+.nb-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 8px 0; background: #fff; border-bottom: 1px solid var(--nb-line); }
+.nb-status { margin-left: auto; color: var(--nb-dim); font-size: 14px; }
+.nb-status[data-state="failed"] { color: var(--nb-bad); font-weight: 600; }
+
+.nb-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 12px;
+    border: 1px solid var(--nb-line); border-radius: 6px; background: #fff; color: var(--nb-ink);
+    font: inherit; font-size: 14px; line-height: 1.2; white-space: nowrap; cursor: pointer;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.nb-button:hover { background: var(--nb-soft); }
+.nb-button:focus-visible, .nb-text a:focus-visible { outline: 3px solid #7cc0dd; outline-offset: 1px; }
+.nb-button:disabled { opacity: .45; cursor: default; }
+.nb-primary { border-color: var(--nb-main); background: var(--nb-main); color: #fff; }
+.nb-primary:hover { background: #095a7d; }
+.nb-quiet { border-color: transparent; background: transparent; }
+
+.nb-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; padding: 10px 12px;
+    border: 1px solid #e6c976; border-radius: 6px; background: #fff8e1; }
+.nb-notice span { flex: 1 1 240px; }
+
+.nb-cells { padding-top: 12px; }
+.nb-cell { position: relative; margin: 0 0 16px; min-width: 0; }
+.nb-code { border: 1px solid var(--nb-line); border-radius: 8px; background: #fff; }
+.nb-code.nb-focus { border-color: var(--nb-main); }
+.nb-code.nb-running { border-color: var(--nb-main); box-shadow: 0 0 0 2px #cfe8f3; }
+.nb-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; min-height: 44px; }
+.nb-label, .nb-tag { color: var(--nb-dim); font-size: 13px; white-space: nowrap; }
+.nb-tag { padding: 0 6px; border: 1px solid var(--nb-line); border-radius: 4px; }
+.nb-tools { display: flex; gap: 6px; margin-left: auto; }
+.nb-markdown .nb-head { min-height: 0; padding: 0; justify-content: flex-end; }
+.nb-markdown .nb-label { display: none; }
+
+.nb-menu { position: relative; }
+.nb-menu > summary { list-style: none; }
+.nb-menu > summary::-webkit-details-marker { display: none; }
+.nb-items { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 190px; padding: 4px;
+    border: 1px solid var(--nb-line); border-radius: 8px; background: #fff; box-shadow: 0 6px 20px rgba(20, 30, 40, .16); }
+.nb-item { display: flex; width: 100%; justify-content: flex-start; min-height: 44px; border: 0; font-size: 15px; }
+
+.nb-editor { border-top: 1px solid var(--nb-line); }
+.nb-editor .cm-editor { background: #fff; font-size: 16px; }
+.nb-editor .cm-editor.cm-focused { outline: none; }
+.nb-editor .cm-scroller { font-family: "D2Coding", Menlo, Consolas, "Nanum Gothic Coding", monospace; line-height: 1.55; }
+.nb-editor .cm-content { padding: 10px 0; min-height: 44px; }
+.nb-editor .cm-gutters { border-right: 0; background: var(--nb-soft); color: #7a8794; }
+.nb-editor .cm-activeLine, .nb-editor .cm-activeLineGutter { background: transparent; }
+.nb-editor .cm-focused .cm-activeLine, .nb-editor .cm-focused .cm-activeLineGutter { background: #eef5f9; }
+
+.nb-keys { display: none; }
+@media (hover: none), (pointer: coarse) {
+    .nb-button { min-height: 44px; }
+    .nb-keys.nb-open { position: sticky; top: var(--nb-bar, 61px); z-index: 10; display: flex; gap: 4px; overflow-x: auto; padding: 6px 8px;
+        border-top: 1px solid var(--nb-line); background: var(--nb-soft); -webkit-overflow-scrolling: touch; }
+    .nb-key { flex: 0 0 auto; min-width: 44px; padding: 0 10px; }
+}
+
+.nb-outputs { border-top: 1px solid var(--nb-line); padding: 8px 12px; background: var(--nb-soft); border-radius: 0 0 8px 8px; }
+.nb-output { max-height: 420px; margin: 0; padding: 4px 0; overflow: auto; border: 0; background: transparent; color: var(--nb-ink);
+    font: 14px/1.5 Menlo, Consolas, "D2Coding", "Nanum Gothic Coding", monospace; white-space: pre; }
+.nb-stderr { color: #7a4b00; white-space: pre-wrap; }
+.nb-error { color: var(--nb-bad); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nb-hint { margin: 4px 0; font-weight: 600; }
+.nb-stale .nb-outputs { opacity: .6; }
+
+.nb-text { overflow-wrap: anywhere; }
+.nb-text > :first-child { margin-top: 0; }
+.nb-text > :last-child { margin-bottom: 0; }
+.nb-text h2 { margin: 24px 0 8px; font-size: 24px; line-height: 1.35; }
+.nb-text h3 { margin: 20px 0 8px; font-size: 20px; line-height: 1.4; }
+.nb-text h4, .nb-text h5 { margin: 16px 0 6px; font-size: 17px; line-height: 1.4; }
+.nb-text p, .nb-text ul, .nb-text ol, .nb-text blockquote, .nb-text pre { margin: 0 0 12px; }
+.nb-text ul, .nb-text ol { padding-left: 24px; }
+.nb-text blockquote { padding: 10px 14px; border-radius: 6px; background: #eef5f9; }
+.nb-text blockquote p { margin: 0; }
+.nb-text code { padding: 1px 5px; border-radius: 4px; background: #eceff2; font: .92em Menlo, Consolas, "D2Coding", monospace; }
+.nb-text pre { padding: 12px; overflow-x: auto; border-radius: 6px; background: var(--nb-soft); }
+.nb-text pre code { padding: 0; background: none; }
+.nb-text a { color: var(--nb-main); }
+.nb-scroll { margin: 0 0 12px; overflow-x: auto; }
+.nb-text table { border-collapse: collapse; }
+.nb-text th, .nb-text td { padding: 6px 12px; border: 1px solid var(--nb-line); text-align: left; }
+.nb-text th { background: var(--nb-soft); }
+.nb-source { display: block; width: 100%; min-height: 96px; padding: 10px 12px; border: 1px solid var(--nb-main); border-radius: 6px;
+    color: inherit; font: inherit; resize: vertical; }
+
+.nb-add { display: flex; gap: 8px; padding: 4px 0 48px; }
+
+@media (max-width: 480px) {
+    .nb-head { flex-wrap: wrap; }
+    .nb-button { padding: 0 10px; }
+    .nb-text h2 { font-size: 21px; }
+    .nb-text h3 { font-size: 18px; }
+}
