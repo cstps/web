@@ -17,6 +17,43 @@ $dev_code = function ($source, $locked = false) {
     );
 };
 
+$dev_example = ($_GET['example'] ?? '') === 'files' ? 'files' : 'regression';
+$dev_files = array();
+
+if ($dev_example === 'files') {
+    // 시험용으로 만든 값이다. 실제 기상 관측 자료가 아니다.
+    $dev_csv = "날짜,지점,평균기온,강수량\r\n";
+    $dev_places = array('서울' => array(-2, 26), '강릉' => array(1, 25), '제주' => array(6, 27));
+    foreach ($dev_places as $dev_place => $dev_range) {
+        for ($dev_month = 1; $dev_month <= 12; $dev_month++) {
+            $dev_wave = (1 - cos(($dev_month - 1) / 12 * 2 * M_PI)) / 2;
+            $dev_temp = round($dev_range[0] + ($dev_range[1] - $dev_range[0]) * $dev_wave, 1);
+            $dev_rain = round(20 + 180 * $dev_wave * $dev_wave, 1);
+            $dev_missing = $dev_month === 4 && $dev_place === '강릉';
+            $dev_csv .= sprintf(
+                "2025-%02d,%s,%s,%s\r\n", $dev_month, $dev_place, $dev_missing ? '' : $dev_temp, $dev_rain
+            );
+        }
+    }
+    $dev_files[] = array(
+        'name' => '기온_예시.csv',
+        'url' => 'data:text/csv;base64,' . base64_encode(iconv('UTF-8', 'CP949', $dev_csv))
+    );
+    $dev_cells = array(
+        $dev_markdown("# 파일 읽기와 그래프\n\n시험용으로 만든 기온 자료입니다. **실제 관측값이 아닙니다.**\n\n위의 `파일`을 누르면 수업 자료와 코드로 만든 파일이 보입니다."),
+        $dev_markdown("## 1. CSV 읽기\n\n한글 Windows에서 만든 CSV는 `encoding=\"cp949\"`가 필요합니다."),
+        $dev_code("import pandas as pd\n\ndf = pd.read_csv(\"기온_예시.csv\", encoding=\"cp949\")\ndf"),
+        $dev_markdown("## 2. 결측치 확인하고 채우기"),
+        $dev_code("print(df.isna().sum())\ndf[\"평균기온\"] = df[\"평균기온\"].interpolate()\ndf[df[\"날짜\"] == \"2025-04\"]"),
+        $dev_markdown("## 3. 선 차트와 막대 차트"),
+        $dev_code("import matplotlib.pyplot as plt\n\n표 = df.pivot(index=\"날짜\", columns=\"지점\", values=\"평균기온\")\n표.plot(marker=\"o\", figsize=(8, 4), title=\"월별 평균기온\")\nplt.ylabel(\"기온(°C)\")\nplt.show()\n\ndf.groupby(\"지점\")[\"강수량\"].sum().plot.bar(title=\"연간 강수량\", rot=0)"),
+        $dev_markdown("## 4. 히트맵과 상자그림"),
+        $dev_code("import seaborn as sns\n\nsns.set_theme()\nfig, ax = plt.subplots(1, 2, figsize=(11, 4))\nsns.heatmap(표.T, cmap=\"coolwarm\", ax=ax[0])\nax[0].set_title(\"지점별 기온 변화\")\nsns.boxplot(df, x=\"지점\", y=\"평균기온\", ax=ax[1])\nax[1].set_title(\"기온 분포\")"),
+        $dev_markdown("## 5. Excel로 저장하기\n\n실행한 뒤 위의 `파일`에서 내려받을 수 있습니다."),
+        $dev_code("표.round(1).to_excel(\"기온_정리.xlsx\")\npd.read_excel(\"기온_정리.xlsx\").head(3)")
+    );
+}
+
 $dev_notebook = array(
     'nbformat' => 4, 'nbformat_minor' => 5, 'metadata' => new stdClass(),
     'cells' => array(
@@ -33,6 +70,10 @@ $dev_notebook = array(
     )
 );
 
+if (isset($dev_cells)) {
+    $dev_notebook['cells'] = $dev_cells;
+}
+
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html>
@@ -40,7 +81,7 @@ header('Content-Type: text/html; charset=utf-8');
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DS-3 Notebook 화면</title>
+<title>Notebook 개발 시험</title>
 <link rel="stylesheet" href="/template/syzoj/css/notebook.css">
 <style>
 body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
@@ -59,6 +100,7 @@ echo json_encode($dev_notebook, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX
 <script>
 window.notebook = createNotebook({
     root: document.getElementById("notebook"),
+    files: <?php echo json_encode($dev_files, JSON_HEX_TAG | JSON_HEX_AMP); ?>,
     content: JSON.parse(document.getElementById("content").textContent)
 });
 </script>

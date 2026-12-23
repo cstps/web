@@ -4,6 +4,7 @@
  *   const notebook = createNotebook({
  *       root: element,
  *       content: ipynb 형식 객체 (nbformat 4),
+ *       files: [{ name: "자료.csv", url: "/주소" }],   // 교사가 제공하는 자료 (선택)
  *       onChange: function () {}      // 내용이나 결과가 바뀔 때마다 호출
  *   });
  *   notebook.getContent();            // ipynb 형식으로 꺼내기
@@ -44,7 +45,44 @@
         }).join("");
     }
 
-    // 저장된 결과 중 글자로 된 것만 읽는다. HTML과 그림은 표시하지 않는다.
+    function sizeText(bytes) {
+        return bytes < 1024 ? bytes + "B"
+            : bytes < 1048576 ? (bytes / 1024).toFixed(1) + "KB" : (bytes / 1048576).toFixed(1) + "MB";
+    }
+
+    // 학생 코드가 만든 HTML을 그대로 넣지 않는다. 실행되지 않는 문서로 읽은 뒤
+    // 표를 이루는 요소와 글자만 새로 만들고 속성은 칸 병합만 옮긴다.
+    function safeTable(html) {
+        const source = new DOMParser().parseFromString(html, "text/html").querySelector("table");
+        if (!source) return null;
+        const table = element("table", "nb-table");
+        let left = 20000;
+
+        Array.from(source.rows).forEach(function (row) {
+            const header = row.parentNode && row.parentNode.nodeName === "THEAD";
+            const section = table.lastChild && (table.lastChild.nodeName === "THEAD") === header
+                ? table.lastChild : table.appendChild(document.createElement(header ? "thead" : "tbody"));
+            const target = section.appendChild(document.createElement("tr"));
+            Array.from(row.cells).forEach(function (cell) {
+                if ((left -= 1) < 0) return;
+                const copy = element(cell.nodeName === "TH" ? "th" : "td", "", cell.textContent.trim());
+                copy.colSpan = Math.min(cell.colSpan, 1000);
+                copy.rowSpan = Math.min(cell.rowSpan, 1000);
+                target.appendChild(copy);
+            });
+        });
+
+        const wrap = element("div", "nb-scroll");
+        wrap.tabIndex = 0;
+        wrap.setAttribute("role", "region");
+        wrap.setAttribute("aria-label", "표");
+        wrap.appendChild(table);
+        const shape = /(\d+) rows × (\d+) columns/.exec(html);
+        if (shape) wrap.appendChild(element("p", "nb-shape", "전체 " + shape[1] + "행 × " + shape[2] + "열 중 일부"));
+        return wrap;
+    }
+
+    // 저장된 결과에서 표시할 수 있는 종류만 읽는다.
     function readOutput(output) {
         if (!output || typeof output !== "object") return null;
         if (output.output_type === "stream") {
@@ -55,18 +93,27 @@
         if (output.output_type === "error") {
             return { kind: "error", text: joined(output.traceback) };
         }
-        if (output.output_type === "execute_result" && output.data) {
-            return { kind: "result", text: joined(output.data["text/plain"]) };
+        if ((output.output_type === "execute_result" || output.output_type === "display_data") && output.data) {
+            const plain = joined(output.data["text/plain"]);
+            const image = joined(output.data["image/png"]).replace(/\s/g, "");
+            const html = joined(output.data["text/html"]);
+            const result = output.output_type === "execute_result";
+            if (/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(image)) return { kind: "image", data: image, text: "", result: false };
+            if (/<table/i.test(html)) return { kind: "table", data: html, text: plain, result: result };
+            return { kind: "text", text: plain, result: result };
         }
         return null;
     }
 
     function writeOutput(output, count) {
-        if (output.kind === "result") {
-            return {
-                output_type: "execute_result", execution_count: count, metadata: {},
-                data: { "text/plain": output.text }
-            };
+        if (output.kind === "text" || output.kind === "table" || output.kind === "image") {
+            const data = {};
+            if (output.kind === "image") data["image/png"] = output.data;
+            if (output.kind === "table") data["text/html"] = output.data;
+            data["text/plain"] = output.kind === "image" ? "<그래프>" : output.text;
+            const item = { output_type: output.result ? "execute_result" : "display_data", metadata: {}, data: data };
+            if (output.result) item.execution_count = count;
+            return item;
         }
         if (output.kind === "error") {
             const last = output.text.trim().split("\n").pop();
@@ -86,6 +133,11 @@
         if (/invalid character '[\u2018\u2019\u201c\u201d]'/.test(text)) {
             return "둥근 따옴표(“ ”)가 들어 있습니다. 곧은 따옴표(\" \")로 바꿔 주세요.";
         }
+        if (/^UnicodeDecodeError/m.test(text)) {
+            return "한글 자료의 저장 방식이 다릅니다. read_csv의 괄호 안에 encoding=\"cp949\"를 추가해 보세요.";
+        }
+        if (/^FileNotFoundError/m.test(text)) return "파일 이름이 위의 ‘파일’ 목록과 똑같은지 확인해 주세요.";
+        if (/^KeyError/m.test(text)) return "표에 이 이름의 열이 있는지 확인해 주세요. 띄어쓰기와 대소문자도 같아야 합니다.";
         if (/^NameError: name '/m.test(text)) {
             return "이 이름을 만든 앞의 셀을 먼저 실행했는지, 철자가 맞는지 확인해 주세요.";
         }
@@ -133,6 +185,30 @@
         const notice = root.appendChild(element("div", "nb-notice"));
         notice.setAttribute("role", "status");
         notice.hidden = true;
+        const fileBox = root.appendChild(element("details", "nb-files"));
+        const fileTitle = fileBox.appendChild(element("summary", "", "파일"));
+        const fileList = fileBox.appendChild(element("ul", ""));
+        const fileInput = element("input");
+        fileInput.type = "file";
+        fileInput.multiple = true;
+        fileInput.hidden = true;
+        fileInput.addEventListener("change", function () {
+            const chosen = Array.from(fileInput.files);
+            fileInput.value = "";
+            addFiles(chosen);
+        });
+        fileBox.appendChild(fileInput);
+        fileBox.appendChild(button("내 기기에서 파일 추가", "", function () { fileInput.click(); }));
+        fileBox.appendChild(element("p", "nb-dim",
+            "추가한 파일은 이 화면을 여는 동안만 쓸 수 있습니다. CSV, Excel, 글 파일을 20MB까지 추가할 수 있습니다."));
+
+        // 재시작하면 Python의 파일도 사라지므로, 넣은 파일을 기억했다가 다시 넣는다.
+        const inputs = new Map();
+        let workFiles = [];
+        (options.files || []).forEach(function (file) {
+            inputs.set(file.name, { url: file.url, given: true });
+        });
+
         const list = root.appendChild(element("div", "nb-cells"));
         const footer = root.appendChild(element("div", "nb-add"));
         footer.appendChild(button("+ 코드 셀", "", function () { addCell("code", cells.length); }));
@@ -162,10 +238,99 @@
             });
         }
 
+        function paintFiles() {
+            const names = new Map();
+            inputs.forEach(function (input, name) {
+                names.set(name, { size: null, note: input.error ? "불러오지 못함" : input.given ? "수업 자료" : "내가 추가" });
+            });
+            workFiles.forEach(function (file) {
+                const known = names.get(file.name);
+                names.set(file.name, { size: file.size, note: known ? known.note : "코드로 만든 파일" });
+            });
+            fileTitle.textContent = "파일 " + (names.size ? names.size + "개" : "없음");
+            fileList.textContent = "";
+            names.forEach(function (file, name) {
+                const row = fileList.appendChild(element("li"));
+                row.appendChild(element("span", "nb-file", name));
+                row.appendChild(element("span", "nb-dim",
+                    file.note + (file.size === null ? "" : ", " + sizeText(file.size))));
+                if (file.size !== null) {
+                    row.appendChild(button("내려받기", "", function () { download(name); }));
+                }
+            });
+        }
+
+        async function download(name) {
+            try {
+                const url = URL.createObjectURL(new Blob([await runtime.getFile(name)]));
+                const link = element("a");
+                link.href = url;
+                link.download = name;
+                root.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+            } catch (error) {
+                showNotice(error.message);
+            }
+        }
+
+        async function putInput(name) {
+            const input = inputs.get(name);
+            try {
+                if (!input.blob) {
+                    const response = await fetch(input.url, { credentials: "same-origin" });
+                    if (!response.ok) throw new Error("수업 자료 ‘" + name + "’을 불러오지 못했습니다.");
+                    input.blob = await response.blob();
+                }
+                await runtime.putFile(name, await input.blob.arrayBuffer());
+                input.error = false;
+            } catch (error) {
+                input.error = true;
+                showNotice(error.message);
+            }
+            paintFiles();
+        }
+
+        async function addFiles(chosen) {
+            const skipped = [];
+            for (const file of chosen) {
+                // 아이패드와 Mac은 한글 파일 이름의 자모를 나누어 저장하므로 하나로 합친다.
+                const name = file.name.normalize("NFC").replace(/[\/\\\0]/g, "_").replace(/^\.+/, "").slice(-120);
+                if (
+                    file.size > 20 * 1024 * 1024 ||
+                    !/\.(csv|tsv|txt|json|xlsx|xls)$/i.test(name) ||
+                    (inputs.get(name) && inputs.get(name).given)
+                ) {
+                    skipped.push(name);
+                    continue;
+                }
+                inputs.set(name, { blob: file, given: false });
+                if (ready) await putInput(name);
+            }
+            paintFiles();
+            if (skipped.length) {
+                showNotice("추가하지 못한 파일: " + skipped.join(", ") + " (형식, 크기 또는 수업 자료와 같은 이름)");
+            }
+        }
+
+        // 자료를 모두 넣은 뒤에 실행이 시작되게 한다.
+        let ready = false;
+        let filesReady = Promise.resolve();
+
         const runtime = createNotebookRuntime({
             container: root,
+            onFiles: function (files) { workFiles = files; paintFiles(); },
             onState: function (state, detail) {
                 failed = state === "failed";
+                if (state === "starting" || failed) {
+                    ready = false;
+                    workFiles = [];
+                    paintFiles();
+                } else if (state === "idle" && !ready) {
+                    ready = true;
+                    filesReady = Promise.all(Array.from(inputs.keys()).map(putInput));
+                }
                 status.textContent = {
                     starting: "Python 준비 중…", idle: "준비됨",
                     loading: "필요한 패키지를 불러오는 중…", running: "실행 중…",
@@ -207,6 +372,18 @@
         function paintOutputs(cell) {
             cell.output.textContent = "";
             cell.outputs.forEach(function (output) {
+                if (output.kind === "image") {
+                    const image = element("img", "nb-image");
+                    image.alt = "코드로 그린 그래프";
+                    image.src = "data:image/png;base64," + output.data;
+                    cell.output.appendChild(image);
+                    return;
+                }
+                const table = output.kind === "table" ? safeTable(output.data) : null;
+                if (table) {
+                    cell.output.appendChild(table);
+                    return;
+                }
                 const pre = element("pre", "nb-output nb-" + output.kind, output.text);
                 if (output.kind === "error") {
                     const message = hint(output.text);
@@ -228,6 +405,14 @@
             }
         }
 
+        // Python이 준비되고 수업 자료가 모두 들어갈 때까지 기다린다.
+        async function waitFiles() {
+            while (!ready && !failed && !cancelled) {
+                await new Promise(function (resolve) { setTimeout(resolve, 100); });
+            }
+            await filesReady;
+        }
+
         async function runCell(cell) {
             cell.waiting = false;
             if (!cell.source.trim()) { paintCount(cell); return true; }
@@ -241,9 +426,15 @@
 
             let outcome;
             try {
+                await waitFiles();
+                if (cancelled) throw new Error("실행을 취소했습니다.");
                 outcome = await runtime.run(cell.source, {
                     name: "<셀 " + (cells.indexOf(cell) + 1) + ">",
-                    onOutput: function (stream, text) { append(cell, stream, text); }
+                    onOutput: function (stream, text) { append(cell, stream, text); },
+                    onDisplay: function (item) {
+                        cell.outputs.push(item);
+                        paintOutputs(cell);
+                    }
                 });
             } catch (error) {
                 outcome = { status: "error", result: null, error: String(error.message || error) };
@@ -257,7 +448,6 @@
                 count += 1;
                 cell.count = count;
                 cell.fresh = true;
-                if (outcome.result !== null) append(cell, "result", outcome.result);
                 if (outcome.error !== null) append(cell, "error", outcome.error);
             }
             paintCount(cell);
@@ -476,6 +666,7 @@
         (options.content && Array.isArray(options.content.cells) ? options.content.cells : [])
             .forEach(function (data) { place(build(data), cells.length); });
         refresh();
+        paintFiles();
 
         return {
             getContent: function () {

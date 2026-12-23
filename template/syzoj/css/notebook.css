@@ -24,6 +24,13 @@
     border: 1px solid #e6c976; border-radius: 6px; background: #fff8e1; }
 .nb-notice span { flex: 1 1 240px; }
 
+.nb-files { margin-top: 12px; padding: 0 12px; border: 1px solid var(--nb-line); border-radius: 8px; }
+.nb-files summary { min-height: 44px; padding: 9px 0; font-weight: 600; cursor: pointer; }
+.nb-files ul { margin: 0 0 12px; padding: 0; list-style: none; }
+.nb-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--nb-line); }
+.nb-files li .nb-button { margin-left: auto; }
+.nb-file { font-weight: 600; overflow-wrap: anywhere; }
+.nb-dim { color: var(--nb-dim); font-size: 14px; }
 .nb-cells { padding-top: 12px; }
 .nb-cell { position: relative; margin: 0 0 16px; min-width: 0; }
 .nb-code { border: 1px solid var(--nb-line); border-radius: 8px; background: #fff; }
@@ -65,6 +72,13 @@
     font: 14px/1.5 Menlo, Consolas, "D2Coding", "Nanum Gothic Coding", monospace; white-space: pre; }
 .nb-stderr { color: #7a4b00; white-space: pre-wrap; }
 .nb-error { color: var(--nb-bad); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nb-table { border-collapse: collapse; background: #fff; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.nb-table th, .nb-table td { padding: 5px 10px; border: 1px solid var(--nb-line); text-align: right; white-space: nowrap; }
+.nb-table thead th { background: #e9eef2; }
+.nb-table tbody th { background: #f2f5f7; }
+.nb-outputs .nb-scroll { max-height: 460px; margin: 6px 0; overflow: auto; }
+.nb-shape { margin: 6px 0 0; color: var(--nb-dim); font-size: 13px; }
+.nb-image { display: block; max-width: 100%; height: auto; margin: 8px 0; background: #fff; }
 .nb-hint { margin: 4px 0; font-weight: 600; }
 .nb-stale .nb-outputs { opacity: .6; }
 

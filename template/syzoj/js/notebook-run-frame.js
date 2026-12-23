@@ -5,8 +5,10 @@
  * 프레임은 고유 출처라서 로그인 정보, 부모 화면, 브라우저 저장소에 접근할 수 없다.
  *
  * 받는 메시지 : run {id, name, code} | interrupt | restart
+ *                putFile {id, name, buffer} | getFile {id, name}
  * 보내는 메시지: ready | loading | engine {version, softInterrupt} | started {id}
- *                output {id, stream, text} | done {id, status, result, error, ms} | restarted {reason} | fatal {message}
+ *                output {id, stream, text} | display {id, kind, data, text, result}
+ *                files {files} | file {id, ok, buffer} | done {id, status, error, ms} | restarted {reason} | fatal {message}
  */
 (function () {
     "use strict";
@@ -17,6 +19,7 @@
     if (!ORIGIN || !/^[a-f0-9]{64}$/.test(CHANNEL || "")) return;
 
     const MAX_CODE_BYTES = 200000;
+    const MAX_FILE_BYTES = 20 * 1024 * 1024;
     const INTERRUPT_WAIT_MS = 3000;
     const START_LIMIT_MS = 120000;
 
@@ -28,9 +31,11 @@
         const MAX_OUTPUT = 200000;
         const MAX_RESULT = 100000;
         const FLUSH_MS = 50;
+        const MAX_DISPLAYS = 20;
+        const FONT = "/usr/share/fonts/NanumGothic.ttf";
 
         const BOOTSTRAP = [
-            "import builtins, os, sys, time, traceback, warnings",
+            "import base64, builtins, io, os, sys, time, traceback, warnings",
             "import __main__",
             "from pyodide.code import eval_code_async",
             "",
@@ -43,13 +48,85 @@
             "",
             "builtins.input = _input",
             "",
+            "_graph_modules = ('matplotlib.', 'seaborn.axisgrid')",
+            "",
+            "# 그래프를 그리는 함수가 돌려주는 값은 그림으로 보여 주므로 글자로 표시하지 않는다.",
+            "def _is_graph(value):",
+            "    if isinstance(value, (list, tuple)) or type(value).__name__ == 'ndarray' and value.dtype == object:",
+            "        items = list(value.flat) if hasattr(value, 'flat') else list(value)",
+            "        return 0 < len(items) <= 1000 and any(_is_graph(v) for v in items)",
+            "    return (type(value).__module__ + '.').startswith(_graph_modules)",
+            "",
+            "def _show(value, is_result):",
+            "    sys.stdout.flush()",
+            "    sys.stderr.flush()",
+            "    pandas = sys.modules.get('pandas')",
+            "    if pandas is not None and isinstance(value, pandas.DataFrame):",
+            "        emit('table', value._repr_html_() or '', repr(value), is_result)",
+            "    elif not _is_graph(value):",
+            "        emit('text', None, repr(value), is_result)",
+            "",
+            "def display(*values):",
+            "    for value in values:",
+            "        figure = getattr(value, 'figure', value)",
+            "        if hasattr(figure, 'savefig'):",
+            "            _send(figure)",
+            "            sys.modules['matplotlib.pyplot'].close(figure)",
+            "        else:",
+            "            _show(value, False)",
+            "",
+            "builtins.display = display",
+            "",
+            "def _send(figure):",
+            "    sys.stdout.flush()",
+            "    sys.stderr.flush()",
+            "    width, height = figure.get_size_inches()",
+            "    buffer = io.BytesIO()",
+            "    dpi = max(20, min(144, 1600 / max(width, height, 1)))",
+            "    figure.savefig(buffer, format='png', dpi=dpi, bbox_inches='tight')",
+            "    emit('image', base64.b64encode(buffer.getvalue()).decode('ascii'), '', False)",
+            "",
+            "def _flush_figures(*args, **kwargs):",
+            "    pyplot = sys.modules.get('matplotlib.pyplot')",
+            "    if pyplot is None:",
+            "        return",
+            "    try:",
+            "        for number in pyplot.get_fignums():",
+            "            figure = pyplot.figure(number)",
+            "            if figure.axes or figure.texts:",
+            "                _send(figure)",
+            "    finally:",
+            "        pyplot.close('all')",
+            "",
+            "def setup_graphs(path):",
+            "    import matplotlib",
+            "    from matplotlib import font_manager, pyplot",
+            "    font_manager.fontManager.addfont(path)",
+            "    # 다른 교재의 글꼴 이름을 그대로 써도, seaborn이 글꼴을 바꿔도 한글이 보이게 한다.",
+            "    for name in ('Arial', 'Malgun Gothic', 'AppleGothic', 'NanumBarunGothic', 'Gulim'):",
+            "        font_manager.fontManager.ttflist.append(font_manager.FontEntry(fname=path, name=name))",
+            "    for params in (matplotlib.rcParams, matplotlib.rcParamsDefault):",
+            "        params['font.family'] = ['NanumGothic', 'DejaVu Sans']",
+            "        params['axes.unicode_minus'] = False",
+            "    pyplot.show = _flush_figures",
+            "",
+            "def list_files():",
+            "    found = []",
+            "    with os.scandir('/home/pyodide') as entries:",
+            "        for entry in entries:",
+            "            if entry.is_file(follow_symlinks=False) and not entry.name.startswith('.'):",
+            "                info = entry.stat()",
+            "                found.append([entry.name, info.st_size, info.st_mtime])",
+            "    return sorted(found)[:200]",
+            "",
             "async def run_cell(code, name):",
             "    started = time.perf_counter()",
-            "    status, result, error = 'ok', None, None",
+            "    status, error = 'ok', None",
             "    try:",
             "        value = await eval_code_async(code, __main__.__dict__, filename=name)",
             "        if value is not None:",
-            "            result = repr(value)",
+            "            _show(value, True)",
+            "        _flush_figures()",
             "    except KeyboardInterrupt:",
             "        status = 'interrupted'",
             "    except BaseException as exc:",
@@ -58,9 +135,12 @@
             "        while tb is not None and tb.tb_frame.f_code.co_filename != name:",
             "            tb = tb.tb_next",
             "        error = ''.join(traceback.format_exception(type(exc), exc, tb))",
+            "        # 오류가 난 셀에서 그리다 만 그림이 다음 셀에 나타나지 않게 한다.",
+            "        if 'matplotlib.pyplot' in sys.modules:",
+            "            sys.modules['matplotlib.pyplot'].close('all')",
             "    sys.stdout.flush()",
             "    sys.stderr.flush()",
-            "    return [status, result, error, (time.perf_counter() - started) * 1000]"
+            "    return [status, error, (time.perf_counter() - started) * 1000]"
         ].join("\n");
 
         let python = null;
@@ -68,6 +148,10 @@
         let flag = null;
         let currentId = null;
         let used = 0;
+        let displays = 0;
+        let setupGraphs = null;
+        let listFiles = null;
+        let filesSeen = "";
         let pending = [];
         let pendingStream = "";
         let flushedAt = 0;
@@ -114,6 +198,66 @@
                 : text;
         }
 
+        // Python에서 표, 그림, 결과를 보낼 때 부른다. 앞서 출력한 글자가 먼저 나오도록 순서를 지킨다.
+        function emit(kind, data, text, isResult) {
+            if (currentId === null) return;
+            flush();
+            displays += 1;
+            if (displays > MAX_DISPLAYS) {
+                if (displays === MAX_DISPLAYS + 1) {
+                    self.postMessage({
+                        type: "output", id: currentId, stream: "stderr",
+                        text: "표와 그림이 너무 많아 이후 내용을 생략했습니다.\n"
+                    });
+                }
+                return;
+            }
+            self.postMessage({
+                type: "display", id: currentId, kind: String(kind),
+                data: typeof data === "string" ? data : null,
+                text: clip(String(text)), result: isResult === true
+            });
+        }
+
+        function sendFiles() {
+            const proxy = listFiles();
+            const files = proxy.toJs();
+            proxy.destroy();
+            const seen = JSON.stringify(files);
+            if (seen === filesSeen) return;
+            filesSeen = seen;
+            self.postMessage({
+                type: "files",
+                files: files.map(function (file) { return { name: file[0], size: file[1] }; })
+            });
+        }
+
+        // import 문에는 없지만 pandas가 필요로 하는 패키지를 함께 준비한다.
+        function hiddenPackages(code) {
+            const names = [];
+            if (/\.(plot|hist|boxplot)\b/.test(code)) names.push("matplotlib");
+            if (/read_excel|to_excel|ExcelWriter/.test(code)) names.push("openpyxl");
+            if (/\.xls\b/i.test(code)) names.push("xlrd");
+            if (/spearman|kendall/.test(code)) names.push("scipy");
+            return names.filter(function (name) { return !python.loadedPackages[name]; });
+        }
+
+        async function prepare(code) {
+            const quiet = { messageCallback: function () {}, errorCallback: function () {} };
+            await python.loadPackagesFromImports(code, quiet);
+            const names = hiddenPackages(code);
+            if (names.length) await python.loadPackage(names, quiet);
+
+            if (python.loadedPackages.matplotlib && setupGraphs) {
+                const response = await fetch(extra + "fonts/NanumGothic-Regular.ttf");
+                if (!response.ok) throw new Error("한글 글꼴을 불러오지 못했습니다.");
+                python.FS.mkdirTree(FONT.replace(/\/[^/]*$/, ""));
+                python.FS.writeFile(FONT, new Uint8Array(await response.arrayBuffer()));
+                setupGraphs(FONT);
+                setupGraphs = null;
+            }
+        }
+
         async function init(buffer) {
             const loader = await import(core + "pyodide.mjs");
             python = await loader.loadPyodide({
@@ -136,8 +280,11 @@
             };
 
             const scope = python.globals.get("dict")();
+            scope.set("emit", emit);
             python.runPython(BOOTSTRAP, { globals: scope });
             runCell = scope.get("run_cell");
+            setupGraphs = scope.get("setup_graphs");
+            listFiles = scope.get("list_files");
 
             if (buffer) {
                 flag = new Uint8Array(buffer);
@@ -149,18 +296,16 @@
         async function run(request) {
             currentId = request.id;
             used = 0;
+            displays = 0;
             const reply = {
                 type: "done", id: request.id,
-                status: "error", result: null, error: null, ms: 0
+                status: "error", error: null, ms: 0
             };
 
             try {
                 self.postMessage({ type: "loading", id: request.id });
                 try {
-                    await python.loadPackagesFromImports(request.code, {
-                        messageCallback: function () {},
-                        errorCallback: function () {}
-                    });
+                    await prepare(request.code);
                 } catch (error) {
                     // 문법 오류는 아래 실행 단계에서 줄 번호와 함께 알려 준다.
                     if (!(error instanceof python.ffi.PythonError)) throw error;
@@ -173,9 +318,8 @@
                 const value = proxy.toJs();
                 proxy.destroy();
                 reply.status = value[0];
-                reply.result = clip(value[1]);
-                reply.error = clip(value[2]);
-                reply.ms = value[3];
+                reply.error = clip(value[1]);
+                reply.ms = value[2];
             } catch (error) {
                 // 중지 신호가 실행 전후의 짧은 순간에 도착한 경우를 구분한다.
                 const text = String(error && error.message || error);
@@ -185,7 +329,27 @@
 
             flush();
             currentId = null;
+            try { sendFiles(); } catch (error) { /* 파일 목록은 다음 실행 때 다시 보낸다. */ }
             self.postMessage(reply);
+        }
+
+        function file(request) {
+            const path = "/home/pyodide/" + request.name;
+            const reply = { type: "file", id: request.id, ok: false, buffer: null };
+            const transfer = [];
+            try {
+                if (request.type === "putFile") {
+                    python.FS.writeFile(path, new Uint8Array(request.buffer));
+                } else {
+                    const bytes = python.FS.readFile(path);
+                    reply.buffer = bytes.buffer.byteLength === bytes.byteLength
+                        ? bytes.buffer : bytes.slice().buffer;
+                    transfer.push(reply.buffer);
+                }
+                reply.ok = true;
+            } catch (error) { /* ok: false 로 알린다. */ }
+            self.postMessage(reply, transfer);
+            sendFiles();
         }
 
         let shared = null;
@@ -197,6 +361,7 @@
                 if (data.type === "shared") { shared = data.buffer; return; }
                 if (data.type === "init") return init(shared);
                 if (data.type === "run") return run(data);
+                if (data.type === "putFile" || data.type === "getFile") return file(data);
             }).catch(function (error) {
                 self.postMessage({
                     type: "fatal",
@@ -213,8 +378,8 @@
     let timer = null;
     let startTimer = null;
 
-    function report(data) {
-        parent.postMessage(Object.assign({ channel: CHANNEL }, data), ORIGIN);
+    function report(data, transfer) {
+        parent.postMessage(Object.assign({ channel: CHANNEL }, data), ORIGIN, transfer || []);
     }
 
     function boot() {
@@ -258,6 +423,10 @@
                 report({ type: "fatal", message: String(data.message) });
                 return;
             }
+            if (data.type === "files" || data.type === "file") {
+                report(data, data.buffer ? [data.buffer] : []);
+                return;
+            }
             if (active === null || data.id !== active) return;
             if (data.type === "started") executing = true;
             if (data.type === "done") {
@@ -265,7 +434,7 @@
                 active = null;
                 executing = false;
             }
-            if (["loading", "started", "output", "done"].indexOf(data.type) >= 0) {
+            if (["loading", "started", "output", "display", "done"].indexOf(data.type) >= 0) {
                 report(data);
             }
         });
@@ -308,6 +477,18 @@
             } else {
                 restart("interrupt");
             }
+        } else if (data.type === "putFile" || data.type === "getFile") {
+            if (
+                !Number.isSafeInteger(data.id) ||
+                typeof data.name !== "string" ||
+                !data.name || data.name.length > 120 || /[\/\\\0]|^\./.test(data.name) ||
+                (data.type === "putFile" && !(
+                    data.buffer instanceof ArrayBuffer && data.buffer.byteLength <= MAX_FILE_BYTES
+                ))
+            ) return;
+            worker.postMessage({
+                type: data.type, id: data.id, name: data.name, buffer: data.buffer
+            }, data.buffer ? [data.buffer] : []);
         } else if (data.type === "run") {
             if (
                 active !== null ||
