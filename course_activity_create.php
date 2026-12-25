@@ -68,7 +68,7 @@ if (
     $lesson_id <= 0 ||
     !in_array(
         $activity_type,
-        array('material', 'assignment', 'simulation'),
+        array('material', 'assignment', 'simulation', 'notebook'),
         true
     ) ||
     $title === '' ||
@@ -276,6 +276,29 @@ P5JS;
         $insert_simulation->closeCursor();
     }
 
+    // notebook 유형일 때 빈 Notebook 생성
+    if ($activity_type === 'notebook') {
+        require_once('./include/course_notebook.inc.php');
+
+        $insert_notebook = $dbh->prepare(
+            "INSERT INTO course_notebook
+            (
+                activity_id,
+                content_json,
+                updated_by
+            )
+            VALUES (?, ?, ?)"
+        );
+
+        $insert_notebook->execute(array(
+            $new_activity_id,
+            course_notebook_starter(),
+            $user_id
+        ));
+
+        $insert_notebook->closeCursor();
+    }
+
     $dbh->commit();
     $transaction_started = false;
 
@@ -305,6 +328,14 @@ P5JS;
 // ============================================================
 // 8. Course 관리 화면으로 이동
 // ============================================================
+
+if ($activity_type === 'notebook') {
+    header(
+        "Location: course_notebook_edit.php?activity_id=" .
+        $new_activity_id
+    );
+    exit(0);
+}
 
 header(
     "Location: course_view.php?course_id=" .

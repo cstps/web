@@ -680,21 +680,28 @@ include("template/$OJ_TEMPLATE/header.php");
                                             intval($view_course['status']) === 1 &&
                                             in_array(
                                                 $activity['activity_type'],
-                                                array('material', 'assignment'),
+                                                array('material', 'assignment', 'notebook'),
                                                 true
                                             )
                                         ) {
                                         ?>
                                             <a
                                                 class="ui mini teal basic button"
-                                                href="course_activity_edit.php?activity_id=<?php
+                                                href="<?php
+                                                        echo $activity['activity_type'] === 'notebook'
+                                                            ? 'course_notebook_edit.php'
+                                                            : 'course_activity_edit.php';
+                                                        ?>?activity_id=<?php
                                                                                             echo intval($activity['activity_id']);
                                                                                             ?>">
                                                 <i class="edit icon"></i>
                                                 <?php
-                                                echo $activity['activity_type'] === 'material'
-                                                    ? '자료 편집'
-                                                    : '과제 편집';
+                                                $activity_edit_labels = array(
+                                                    'material' => '자료 편집',
+                                                    'assignment' => '과제 편집',
+                                                    'notebook' => 'Notebook 편집'
+                                                );
+                                                echo $activity_edit_labels[$activity['activity_type']];
                                                 ?>
                                             </a>
 
@@ -1115,7 +1122,8 @@ include("template/$OJ_TEMPLATE/header.php");
                     $type_labels = array(
                         'material' => '학습 자료',
                         'assignment' => '학습 과제',
-                        'simulation' => '시뮬레이션'
+                        'simulation' => '시뮬레이션',
+                        'notebook' => 'Notebook'
                     );
 
                     $type = (string)$activity['activity_type'];

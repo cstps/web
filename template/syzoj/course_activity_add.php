@@ -36,6 +36,12 @@ $activity_add_cards = array(
         'play',
         'teal'
     ),
+    'notebook' => array(
+        'Python Notebook',
+        '설명과 코드를 셀로 나누어 데이터 분석과 그래프를 실습합니다.',
+        'chart line',
+        'violet'
+    ),
 );
 ?>
 <link rel="stylesheet"
@@ -172,6 +178,11 @@ $activity_add_cards = array(
                     <p>
                         활동을 생성한 뒤 시뮬레이션 편집 화면에서
                         기본 코드와 학생 편집·제출 설정을 구성합니다.
+                    </p>
+                <?php elseif ($view_selected_activity_type === 'notebook'): ?>
+                    <p>
+                        활동을 생성하면 Notebook 편집 화면으로 이동합니다.
+                        셀을 작성하거나 ipynb 파일을 가져오고, CSV·Excel 자료를 등록할 수 있습니다.
                     </p>
                 <?php endif; ?>
             </div>

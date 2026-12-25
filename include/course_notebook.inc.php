@@ -1,0 +1,412 @@
+<?php
+
+/**
+ * Course Notebook 공용 함수.
+ * db_info.inc.php와 course_functions.inc.php를 먼저 불러온 뒤 사용한다.
+ */
+
+const COURSE_NOTEBOOK_MAX_BYTES = 1000000;
+const COURSE_NOTEBOOK_MAX_CELLS = 200;
+const COURSE_NOTEBOOK_MAX_FILES = 10;
+const COURSE_NOTEBOOK_MAX_FILE_BYTES = 20971520;
+const COURSE_NOTEBOOK_MAX_TOTAL_BYTES = 52428800;
+
+// 기존 학습 자료와 같은 비공개 저장소. PHP 내장 개발 서버에서만 다른 위치를 쓸 수 있다.
+function course_notebook_storage_dir()
+{
+    return PHP_SAPI === 'cli-server' && defined('COURSE_NOTEBOOK_DEV_FILE_DIR')
+        ? COURSE_NOTEBOOK_DEV_FILE_DIR
+        : '/home/judge/course_files';
+}
+
+function course_notebook_id($value)
+{
+    return is_string($value) &&
+        preg_match('/^[1-9][0-9]{0,9}$/D', $value) === 1 &&
+        (float)$value <= 2147483647
+            ? intval($value)
+            : 0;
+}
+
+// Notebook 활동을 소속 차시, 수업의 상태와 함께 조회한다. 없으면 null.
+function course_notebook_load($activity_id)
+{
+    $rows = pdo_query(
+        "SELECT
+            a.activity_id, a.course_id, a.lesson_id, a.title, a.description,
+            a.visible AS activity_visible, a.status AS activity_status,
+            l.lesson_no, l.title AS lesson_title,
+            l.visible AS lesson_visible, l.status AS lesson_status,
+            c.course_name, c.status AS course_status,
+            n.content_json, n.revision, n.allow_submit
+         FROM course_activity a
+         INNER JOIN course_lesson l
+           ON l.lesson_id = a.lesson_id
+          AND l.course_id = a.course_id
+         INNER JOIN course c
+           ON c.course_id = a.course_id
+         INNER JOIN course_notebook n
+           ON n.activity_id = a.activity_id
+         WHERE a.activity_id = ?
+           AND a.activity_type = 'notebook'
+         LIMIT 1",
+        $activity_id
+    );
+
+    return is_array($rows) && isset($rows[0]) ? $rows[0] : null;
+}
+
+/**
+ * 현재 사용자의 열람 자격: 'manager', 'student' 또는 null.
+ * 학생은 공개된 차시와 활동만 볼 수 있다. 종료된 수업도 수강 기록이 있으면 볼 수 있다.
+ */
+function course_notebook_access($notebook)
+{
+    if (
+        intval($notebook['activity_status']) !== 1 ||
+        intval($notebook['lesson_status']) !== 1
+    ) {
+        return null;
+    }
+
+    $course_id = intval($notebook['course_id']);
+
+    if (course_can_access($course_id) && course_can_manage_contests($course_id)) {
+        return 'manager';
+    }
+
+    if (
+        intval($notebook['lesson_visible']) === 1 &&
+        intval($notebook['activity_visible']) === 1 &&
+        course_is_active_student($course_id)
+    ) {
+        return 'student';
+    }
+
+    return null;
+}
+
+function course_notebook_can_edit($notebook)
+{
+    return intval($notebook['course_status']) === 1 &&
+        course_notebook_access($notebook) === 'manager';
+}
+
+function course_notebook_files($activity_id)
+{
+    $rows = pdo_query(
+        "SELECT file_id, original_name, file_size
+         FROM course_notebook_file
+         WHERE activity_id = ?
+         ORDER BY original_name",
+        $activity_id
+    );
+
+    if ($rows === false) {
+        throw new RuntimeException('수업 자료 목록 조회 실패');
+    }
+
+    return array_map(function ($row) {
+        return array(
+            'id' => intval($row['file_id']),
+            'name' => (string)$row['original_name'],
+            'size' => intval($row['file_size']),
+            'url' => 'course_notebook_file.php?file_id=' . intval($row['file_id'])
+        );
+    }, $rows);
+}
+
+// 저장·업로드 요청 확인용 토큰. 같은 로그인 세션에서 반복해서 쓴다.
+function course_notebook_token()
+{
+    global $OJ_NAME;
+
+    $key = $OJ_NAME . '_notebook_token';
+    $user_id = (string)($_SESSION[$OJ_NAME . '_user_id'] ?? '');
+
+    if (
+        !isset($_SESSION[$key]['user_id'], $_SESSION[$key]['token']) ||
+        $_SESSION[$key]['user_id'] !== $user_id
+    ) {
+        $_SESSION[$key] = array(
+            'user_id' => $user_id,
+            'token' => bin2hex(random_bytes(32))
+        );
+    }
+
+    return $_SESSION[$key]['token'];
+}
+
+function course_notebook_check_token($value)
+{
+    global $OJ_NAME;
+
+    $saved = $_SESSION[$OJ_NAME . '_notebook_token'] ?? null;
+
+    return is_string($value) &&
+        isset($_SESSION[$OJ_NAME . '_user_id'], $saved['user_id'], $saved['token']) &&
+        $saved['user_id'] === (string)$_SESSION[$OJ_NAME . '_user_id'] &&
+        hash_equals($saved['token'], $value);
+}
+
+function course_notebook_text($value)
+{
+    if (is_array($value)) {
+        foreach ($value as $line) {
+            if (!is_string($line)) {
+                throw new InvalidArgumentException('셀 내용의 형식이 올바르지 않습니다.');
+            }
+        }
+        $value = implode('', $value);
+    }
+
+    if (!is_string($value)) {
+        throw new InvalidArgumentException('셀 내용의 형식이 올바르지 않습니다.');
+    }
+
+    return str_replace(array("\r\n", "\r"), "\n", $value);
+}
+
+/**
+ * ipynb 내용을 검사하고 필요한 항목만 남긴 JSON을 돌려준다.
+ * 실행 결과와 첨부는 저장하지 않는다. 형식이 틀리면 InvalidArgumentException.
+ */
+function course_notebook_normalize($json)
+{
+    if (!is_string($json) || strlen($json) > 10 * COURSE_NOTEBOOK_MAX_BYTES) {
+        throw new InvalidArgumentException('Notebook이 너무 큽니다.');
+    }
+
+    $data = json_decode($json, true, 64);
+
+    if (
+        !is_array($data) ||
+        ($data['nbformat'] ?? null) !== 4 ||
+        !isset($data['cells']) ||
+        !is_array($data['cells'])
+    ) {
+        throw new InvalidArgumentException('Notebook 형식이 올바르지 않습니다. nbformat 4의 ipynb만 사용할 수 있습니다.');
+    }
+
+    if (count($data['cells']) > COURSE_NOTEBOOK_MAX_CELLS) {
+        throw new InvalidArgumentException('셀은 ' . COURSE_NOTEBOOK_MAX_CELLS . '개까지 사용할 수 있습니다.');
+    }
+
+    $cells = array();
+    $ids = array();
+
+    foreach ($data['cells'] as $cell) {
+        $type = is_array($cell) ? ($cell['cell_type'] ?? null) : null;
+
+        if (!in_array($type, array('code', 'markdown', 'raw'), true)) {
+            throw new InvalidArgumentException('지원하지 않는 셀이 있습니다.');
+        }
+
+        $id = $cell['id'] ?? null;
+
+        if (
+            !is_string($id) ||
+            preg_match('/^[A-Za-z0-9_-]{1,64}$/D', $id) !== 1 ||
+            isset($ids[$id])
+        ) {
+            $id = bin2hex(random_bytes(6));
+        }
+        $ids[$id] = true;
+
+        $metadata = new stdClass();
+        foreach (array('editable', 'deletable') as $name) {
+            if (isset($cell['metadata'][$name]) && $cell['metadata'][$name] === false) {
+                $metadata->$name = false;
+            }
+        }
+
+        $clean = array(
+            'id' => $id,
+            'cell_type' => $type === 'code' ? 'code' : 'markdown',
+            'metadata' => $metadata,
+            'source' => course_notebook_text($cell['source'] ?? '')
+        );
+
+        if ($type === 'code') {
+            $clean['execution_count'] = null;
+            $clean['outputs'] = array();
+        }
+
+        $cells[] = $clean;
+    }
+
+    $result = json_encode(
+        array(
+            'nbformat' => 4,
+            'nbformat_minor' => 5,
+            'metadata' => array(
+                'kernelspec' => array(
+                    'name' => 'python3', 'display_name' => 'Python 3', 'language' => 'python'
+                )
+            ),
+            'cells' => $cells
+        ),
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+
+    if ($result === false) {
+        throw new InvalidArgumentException('Notebook에 사용할 수 없는 글자가 있습니다.');
+    }
+
+    if (strlen($result) > COURSE_NOTEBOOK_MAX_BYTES) {
+        throw new InvalidArgumentException('Notebook의 글과 코드는 1MB까지 저장할 수 있습니다.');
+    }
+
+    return $result;
+}
+
+function course_notebook_starter()
+{
+    return course_notebook_normalize(json_encode(array(
+        'nbformat' => 4,
+        'cells' => array(
+            array('cell_type' => 'markdown', 'source' => "# 제목\n\n학습 내용을 적어 주세요."),
+            array('cell_type' => 'code', 'source' => "import pandas as pd\n")
+        )
+    )));
+}
+
+/**
+ * 업로드한 수업 자료를 검사한다.
+ * 공공 데이터에는 CP949로 저장한 CSV가 많으므로 UTF-8과 CP949를 모두 허용한다.
+ */
+function course_notebook_check_upload($file)
+{
+    foreach (array('name', 'tmp_name', 'size', 'error') as $key) {
+        if (!is_array($file) || !isset($file[$key]) || is_array($file[$key])) {
+            throw new InvalidArgumentException('파일을 하나씩 선택해 주세요.');
+        }
+    }
+
+    if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+        throw new InvalidArgumentException(
+            in_array($file['error'], array(UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE), true)
+                ? '파일이 너무 큽니다. 20MB까지 등록할 수 있습니다.'
+                : '파일을 올리지 못했습니다. 다시 시도해 주세요.'
+        );
+    }
+
+    $name = (string)$file['name'];
+
+    // 아이패드와 Mac은 한글 이름의 자모를 나누어 보내므로 하나로 합친다.
+    if (class_exists('Normalizer')) {
+        $normalized = Normalizer::normalize($name, Normalizer::FORM_C);
+        $name = is_string($normalized) ? $normalized : $name;
+    }
+
+    if (
+        $name === '' ||
+        preg_match('//u', $name) !== 1 ||
+        mb_strlen($name, 'UTF-8') > 100 ||
+        preg_match('#[\x00-\x1F\x7F/\\\\"\'<>|:*?]|^\.#', $name) === 1
+    ) {
+        throw new InvalidArgumentException('파일 이름은 100자까지이며 따옴표와 / \\ : * ? < > | 는 사용할 수 없습니다.');
+    }
+
+    $extension = strtolower((string)pathinfo($name, PATHINFO_EXTENSION));
+    $types = array(
+        'csv' => 'text/csv', 'tsv' => 'text/tab-separated-values', 'txt' => 'text/plain',
+        'json' => 'application/json', 'xls' => 'application/vnd.ms-excel',
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+
+    if (!isset($types[$extension])) {
+        throw new InvalidArgumentException('CSV, TSV, TXT, JSON, XLSX, XLS 파일만 등록할 수 있습니다.');
+    }
+
+    $size = filesize($file['tmp_name']);
+
+    if ($size === false || $size < 1 || $size > COURSE_NOTEBOOK_MAX_FILE_BYTES) {
+        throw new InvalidArgumentException('비어 있거나 20MB보다 큰 파일은 등록할 수 없습니다.');
+    }
+
+    $content = file_get_contents($file['tmp_name']);
+
+    if ($content === false) {
+        throw new RuntimeException('업로드 파일 읽기 실패');
+    }
+
+    if ($extension === 'xlsx') {
+        $zip = new ZipArchive();
+        $valid = $zip->open($file['tmp_name'], ZipArchive::CHECKCONS) === true;
+        if ($valid) {
+            $total = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entry = $zip->statIndex($i);
+                $total += $entry === false ? 0 : $entry['size'];
+            }
+            // 압축을 풀었을 때 지나치게 커지는 파일은 학생 기기를 멈추게 할 수 있다.
+            $valid = $zip->locateName('xl/workbook.xml') !== false &&
+                $zip->locateName('xl/vbaProject.bin') === false &&
+                $total <= 209715200;
+            $zip->close();
+        }
+    } elseif ($extension === 'xls') {
+        $valid = strncmp($content, "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1", 8) === 0;
+    } else {
+        $valid = strpos($content, "\0") === false && (
+            mb_check_encoding($content, 'UTF-8') ||
+            ($extension !== 'json' && mb_check_encoding($content, 'CP949'))
+        );
+        if ($valid && $extension === 'json') {
+            json_decode($content);
+            $valid = json_last_error() === JSON_ERROR_NONE;
+        }
+    }
+
+    if (!$valid) {
+        throw new InvalidArgumentException('파일 내용이 확장자와 맞지 않거나 손상되었습니다.');
+    }
+
+    return array(
+        'name' => $name, 'size' => $size, 'mime_type' => $types[$extension],
+        'sha256' => hash('sha256', $content), 'tmp_name' => $file['tmp_name']
+    );
+}
+
+function course_notebook_json($data, $status = 200)
+{
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store');
+    header('X-Content-Type-Options: nosniff');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+/**
+ * Notebook 화면의 응답 헤더.
+ * COOP/COEP는 변수를 유지한 실행 중지에 필요하고, CSP는 이 화면에서 외부 스크립트와 인라인 스크립트를 막는다.
+ */
+function course_notebook_page_headers()
+{
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: private, no-store');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+    header('Cross-Origin-Opener-Policy: same-origin');
+    header('Cross-Origin-Embedder-Policy: require-corp');
+    header(
+        "Content-Security-Policy: default-src 'none'; script-src 'self'; " .
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; " .
+        "frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+    );
+}
+
+// 화면에 넘길 자료를 <script type="application/json"> 안에 안전하게 넣는다.
+function course_notebook_embed($data)
+{
+    return json_encode(
+        $data,
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE
+    );
+}

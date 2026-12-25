@@ -136,7 +136,8 @@ $view_activity_types = array(
     'assignment' => '학습 활동·과제 안내',
     'contest' => '코딩 실습 (Contest)',
     'simulation' => '시뮬레이션 직접 만들기',
-    'simulation_import' => '시뮬레이션 문제 가져오기'
+    'simulation_import' => '시뮬레이션 문제 가져오기',
+    'notebook' => 'Python Notebook'
 );
 
 

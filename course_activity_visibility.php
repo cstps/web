@@ -157,7 +157,7 @@ if (
 if (
     !in_array(
         $activity['activity_type'],
-        array('material', 'assignment'),
+        array('material', 'assignment', 'notebook'),
         true
     )
 ) {
@@ -183,7 +183,7 @@ $result = pdo_query(
        AND course_id = ?
        AND lesson_id = ?
        AND status = 1
-       AND activity_type IN ('material', 'assignment')",
+       AND activity_type IN ('material', 'assignment', 'notebook')",
     $visible,
     $activity_id,
     $course_id,

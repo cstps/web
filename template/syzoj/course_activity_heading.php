@@ -10,6 +10,7 @@ $ca_routes = array(
     'material' => array('course_material_view.php', '학습 자료 보기', 'blue'),
     'assignment' => array('course_assignment_view.php', '과제 보기', 'orange'),
     'simulation' => array('course_simulation_view.php', '시뮬레이션 실행', 'teal'),
+    'notebook' => array('course_notebook_view.php', 'Notebook 보기', 'violet'),
 );
 if (isset($ca_routes[$ca_type]) && $ca_id > 0) {
     $ca_route = $ca_routes[$ca_type];
@@ -20,6 +21,7 @@ if (isset($ca_routes[$ca_type]) && $ca_id > 0) {
             'material' => '자료 열기',
             'assignment' => '과제 확인·제출',
             'simulation' => '시뮬레이션 실행',
+            'notebook' => 'Notebook 열기',
         );
         $ca_label = $ca_student_labels[$ca_type];
     }

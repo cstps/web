@@ -95,6 +95,6 @@ header('Cross-Origin-Resource-Policy: same-origin');
 <script
     crossorigin="anonymous"
     data-origin="<?php echo htmlspecialchars($notebook_origin, ENT_QUOTES, 'UTF-8'); ?>"
-    src="<?php echo htmlspecialchars($notebook_js, ENT_QUOTES, 'UTF-8'); ?>notebook-run-frame.js?v=2"></script>
+    src="<?php echo htmlspecialchars($notebook_js, ENT_QUOTES, 'UTF-8'); ?>notebook-run-frame.js?v=3"></script>
 </body>
 </html>

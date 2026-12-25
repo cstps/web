@@ -49,32 +49,9 @@ if ($dev_path === '/notebook_run_frame.php') {
     exit;
 }
 
-$dev_types = array(
-    'js' => 'application/javascript', 'mjs' => 'application/javascript',
-    'wasm' => 'application/wasm', 'json' => 'application/json',
-    'zip' => 'application/zip', 'whl' => 'application/octet-stream',
-    'ttf' => 'font/ttf', 'css' => 'text/css; charset=utf-8'
-);
+require __DIR__ . '/static_files.php';
 
-if (
-    is_string($dev_path) &&
-    preg_match(
-        '#^/template/syzoj/(?:css/notebook\.css|js/(?:notebook-[a-z-]+\.js|' .
-        'vendor/notebook-editor/notebook-editor\.min\.js|' .
-        'vendor/pyodide-(?:notebook-)?314\.0\.7/(?:(?:packages|fonts)/)?[A-Za-z0-9_][A-Za-z0-9_.-]*))$#D',
-        $dev_path
-    ) === 1 &&
-    is_file($dev_root . $dev_path)
-) {
-    $dev_extension = pathinfo($dev_path, PATHINFO_EXTENSION);
-    header('Content-Type: ' . ($dev_types[$dev_extension] ?? 'application/octet-stream'));
-    header('Content-Length: ' . filesize($dev_root . $dev_path));
-    header('Access-Control-Allow-Origin: *');
-    header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: ' . (
-        strpos($dev_path, '/vendor/') !== false ? 'public, max-age=86400' : 'no-store'
-    ));
-    readfile($dev_root . $dev_path);
+if (notebook_dev_send_static($dev_root, $dev_path)) {
     exit;
 }
 

@@ -150,6 +150,7 @@
         let used = 0;
         let displays = 0;
         let setupGraphs = null;
+        let numpyReady = false;
         let listFiles = null;
         let filesSeen = "";
         let pending = [];
@@ -247,6 +248,15 @@
             await python.loadPackagesFromImports(code, quiet);
             const names = hiddenPackages(code);
             if (names.length) await python.loadPackage(names, quiet);
+
+            // np.float64(14.5) 대신 14.5로 보이게 한다.
+            if (python.loadedPackages.numpy && !numpyReady) {
+                python.runPython(
+                    "import numpy; numpy.set_printoptions(legacy='1.25')",
+                    { globals: python.globals.get("dict")() }
+                );
+                numpyReady = true;
+            }
 
             if (python.loadedPackages.matplotlib && setupGraphs) {
                 const response = await fetch(extra + "fonts/NanumGothic-Regular.ttf");

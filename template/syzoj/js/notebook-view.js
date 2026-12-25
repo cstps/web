@@ -5,8 +5,10 @@
  *       root: element,
  *       content: ipynb 형식 객체 (nbformat 4),
  *       files: [{ name: "자료.csv", url: "/주소" }],   // 교사가 제공하는 자료 (선택)
+ *       authoring: false,             // true이면 교사 편집: 잠금을 무시하고, 셀마다 학생 잠금을 정한다
  *       onChange: function () {}      // 내용이나 결과가 바뀔 때마다 호출
  *   });
+ *   notebook.setFiles([{ name, url }]);   // 교사가 제공하는 자료 목록 바꾸기
  *   notebook.getContent();            // ipynb 형식으로 꺼내기
  *
  * 셀 metadata의 editable: false 는 내용 수정, deletable: false 는 삭제를 막는다. (Jupyter와 같은 이름)
@@ -148,6 +150,7 @@
 
     window.createNotebook = function (options) {
         const root = options.root;
+        const authoring = options.authoring === true;
         const onChange = options.onChange || function () {};
         const metadata = options.content && options.content.metadata || {};
         let cells = [];
@@ -554,17 +557,19 @@
             const type = data.cell_type === "code" ? "code" : "markdown";
             const cell = {
                 id: typeof data.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(data.id) ? data.id : newId(),
-                type: type, source: joined(data.source), metadata: data.metadata || {},
+                type: type, source: joined(data.source), metadata: Object.assign({}, data.metadata),
                 count: null, fresh: false, running: false, waiting: false, outputs: []
             };
-            const editable = cell.metadata.editable !== false;
+            const locked = function () { return cell.metadata.editable === false; };
+            const editable = authoring || !locked();
 
             cell.root = element("section", "nb-cell nb-" + type);
             const head = cell.root.appendChild(element("div", "nb-head"));
             cell.label = head.appendChild(element("span", "nb-label", type === "code" ? "코드" : "설명"));
             // 수정도 삭제도 할 수 없는 설명은 본문처럼 단추 없이 보여 준다.
             head.hidden = type === "markdown" && !editable && cell.metadata.deletable === false;
-            if (!editable) head.appendChild(element("span", "nb-tag", "수정 불가"));
+            const tag = head.appendChild(element("span", "nb-tag", authoring ? "학생 수정 불가" : "수정 불가"));
+            tag.hidden = !locked();
             const tools = head.appendChild(element("div", "nb-tools"));
 
             const menu = element("details", "nb-menu");
@@ -580,7 +585,25 @@
             cell.down = item("아래로 이동", function () { move(cell, 1); });
             item("아래에 코드 셀 추가", function () { addCell("code", cells.indexOf(cell) + 1); });
             item("아래에 설명 셀 추가", function () { addCell("markdown", cells.indexOf(cell) + 1); });
-            if (cell.metadata.deletable !== false) item("셀 삭제", function () { remove(cell); });
+            if (authoring) {
+                const lock = item("", function () {
+                    if (locked()) {
+                        delete cell.metadata.editable;
+                        delete cell.metadata.deletable;
+                    } else {
+                        cell.metadata.editable = false;
+                        cell.metadata.deletable = false;
+                    }
+                    paintLock();
+                    changed();
+                });
+                const paintLock = function () {
+                    lock.textContent = locked() ? "학생 수정 허용" : "학생 수정 막기";
+                    tag.hidden = !locked();
+                };
+                paintLock();
+            }
+            if (authoring || cell.metadata.deletable !== false) item("셀 삭제", function () { remove(cell); });
             menu.addEventListener("keydown", function (event) {
                 if (event.key === "Escape") { menu.open = false; menu.firstChild.focus(); }
             });
@@ -685,6 +708,19 @@
                         return data;
                     })
                 };
+            },
+            setFiles: function (files) {
+                inputs.forEach(function (input, name) { if (input.given) inputs.delete(name); });
+                files.forEach(function (file) { inputs.set(file.name, { url: file.url, given: true }); });
+                if (ready) {
+                    filesReady = filesReady.then(function () {
+                        return Promise.all(files.map(function (file) {
+                            return workFiles.some(function (item) { return item.name === file.name; })
+                                ? null : putInput(file.name);
+                        }));
+                    });
+                }
+                paintFiles();
             },
             isRunning: function () { return busy; },
             dispose: function () {
