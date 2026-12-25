@@ -705,6 +705,17 @@ include("template/$OJ_TEMPLATE/header.php");
                                                 ?>
                                             </a>
 
+                                            <?php if ($activity['activity_type'] === 'notebook') { ?>
+                                                <a
+                                                    class="ui mini blue basic button"
+                                                    href="course_notebook_submissions.php?activity_id=<?php
+                                                                                                        echo intval($activity['activity_id']);
+                                                                                                        ?>">
+                                                    <i class="tasks icon"></i>
+                                                    제출 현황
+                                                </a>
+                                            <?php } ?>
+
                                             <form
                                                 class="course-activity-visibility-form"
                                                 method="post"

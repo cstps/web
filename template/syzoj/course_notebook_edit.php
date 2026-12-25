@@ -11,7 +11,7 @@ $notebook_visible = intval($view_notebook['activity_visible']) === 1;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - Notebook 편집</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=5">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=6">
 </head>
 <body class="nb-page">
 <header class="nb-top">
@@ -20,6 +20,7 @@ $notebook_visible = intval($view_notebook['activity_visible']) === 1;
         <span><?= $notebook_escape($view_notebook['course_name']) ?>, <?= intval($view_notebook['lesson_no']) ?>차시</span>
         <h1>Notebook 편집</h1>
     </div>
+    <a class="nb-button" href="course_notebook_submissions.php?activity_id=<?= intval($activity_id) ?>">제출 현황</a>
     <a class="nb-button" href="course_notebook_view.php?activity_id=<?= intval($activity_id) ?>" target="_blank" rel="noopener">학생 화면 보기</a>
     <button type="button" class="nb-button nb-primary" id="nb-save">저장</button>
 </header>
@@ -63,7 +64,7 @@ $notebook_visible = intval($view_notebook['activity_visible']) === 1;
 <script src="<?= $notebook_asset ?>js/vendor/notebook-editor/notebook-editor.min.js?v=1"></script>
 <script src="<?= $notebook_asset ?>js/notebook-runtime.js?v=5"></script>
 <script src="<?= $notebook_asset ?>js/notebook-markdown.js?v=5"></script>
-<script src="<?= $notebook_asset ?>js/notebook-view.js?v=5"></script>
-<script src="<?= $notebook_asset ?>js/notebook-page.js?v=5"></script>
+<script src="<?= $notebook_asset ?>js/notebook-view.js?v=6"></script>
+<script src="<?= $notebook_asset ?>js/notebook-page.js?v=6"></script>
 </body>
 </html>

@@ -8,7 +8,9 @@
     const data = JSON.parse($("notebook-data").textContent);
     const edit = data.edit || null;
     const MAX_IMPORT = 10000000;
+    const work = data.work || null;
     let notebook = null;
+    let keeper = null;
     let dirty = false;
     let version = 0;
 
@@ -16,8 +18,13 @@
         if (notebook) notebook.dispose();
         notebook = createNotebook({
             root: $("notebook"), content: content, files: data.files,
-            authoring: edit !== null,
-            onChange: function () { version += 1; dirty = true; }
+            authoring: edit !== null, readOnly: data.read_only === true,
+            uploads: !(work && work.context),
+            onChange: function () {
+                version += 1;
+                dirty = edit !== null;
+                if (keeper) keeper.changed();
+            }
         });
     }
 
@@ -34,7 +41,15 @@
 
     open(data.content);
 
-    $("nb-export").addEventListener("click", function () {
+    if (work) {
+        keeper = createNotebookWork({
+            work: work, content: data.content,
+            notebook: function () { return notebook; },
+            open: open
+        });
+    }
+
+    if ($("nb-export")) $("nb-export").addEventListener("click", function () {
         const title = (edit ? $("nb-name").value : data.title).replace(/[\/\\:*?"<>|\u0000-\u001f]/g, " ").trim();
         saveFile((title || "Notebook") + ".ipynb", JSON.stringify(notebook.getContent(), null, 1));
     });

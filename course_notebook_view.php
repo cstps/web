@@ -6,6 +6,7 @@ require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
 require_once('./include/course_notebook.inc.php');
+require_once('./include/course_notebook_work.inc.php');
 
 $view_title = 'Notebook';
 
@@ -29,9 +30,37 @@ if ($view_access === null) {
 }
 
 $view_can_edit = course_notebook_can_edit($view_notebook);
+$view_content = (string)$view_notebook['content_json'];
+$view_work = null;
 
 try {
     $view_files = course_notebook_files($activity_id);
+
+    // 학생에게는 저장한 작업을 이어서 보여 준다. 교사는 원본을 미리 본다.
+    if ($view_access === 'student') {
+        $user_id = (string)$_SESSION[$OJ_NAME . '_user_id'];
+        $context = course_notebook_context($user_id);
+        $draft = course_notebook_draft($activity_id, $user_id, $context);
+        $open = intval($view_notebook['course_status']) === 1;
+
+        if ($draft !== null) {
+            $view_content = course_notebook_apply_locks($draft['content_json'], $view_content);
+        }
+
+        $view_work = array(
+            'activity_id' => $activity_id,
+            'token' => course_notebook_token(),
+            'context' => $context,
+            'revision' => $draft !== null ? $draft['revision'] : '0',
+            'base_revision' => $draft !== null ? $draft['base_revision'] : (string)$view_notebook['revision'],
+            'original_revision' => (string)$view_notebook['revision'],
+            'backup_key' => 'nb-' . $activity_id . '-' . substr(hash('sha256', $user_id . '|' . $context), 0, 16),
+            'can_save' => $open,
+            'can_submit' => $open && intval($view_notebook['allow_submit']) === 1,
+            'block_clipboard' => course_notebook_blocks_clipboard($view_notebook, $context),
+            'submissions' => course_notebook_submissions($activity_id, $user_id, $context)
+        );
+    }
 } catch (Throwable $e) {
     error_log('[course_notebook_view] ' . $e->getMessage());
     http_response_code(500);

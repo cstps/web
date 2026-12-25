@@ -1,0 +1,84 @@
+<?php
+
+/**
+ * Notebook 한 부를 읽기 전용으로 본다.
+ *   submission_id           : 제출본 (교사, 제출한 학생)
+ *   activity_id + user_id   : 작업 중인 내용 (교사)
+ */
+
+require_once('./include/db_info.inc.php');
+require_once('./include/const.inc.php');
+require_once('./include/memcache.php');
+require_once('./include/setlang.php');
+require_once('./include/course_functions.inc.php');
+require_once('./include/course_notebook.inc.php');
+require_once('./include/course_notebook_work.inc.php');
+
+$view_title = 'Notebook 확인';
+$viewer = (string)($_SESSION[$OJ_NAME . '_user_id'] ?? '');
+$submission_id = course_notebook_id($_GET['submission_id'] ?? null);
+$owner = is_string($_GET['user_id'] ?? null) ? $_GET['user_id'] : '';
+$view_notebook = null;
+$view_work = null;
+
+try {
+    if ($viewer !== '' && $submission_id > 0) {
+        $rows = pdo_query(
+            'SELECT activity_id, user_id, submission_no, content_json, submitted_at AS saved_at
+             FROM course_notebook_submission WHERE submission_id = ? LIMIT 1',
+            $submission_id
+        );
+        $view_work = $rows[0] ?? null;
+        $view_notebook = $view_work ? course_notebook_load(intval($view_work['activity_id'])) : null;
+        $access = $view_notebook ? course_notebook_access($view_notebook) : null;
+
+        // 학생은 자기 제출만, 수행모드 중에는 시작 이후의 제출만 볼 수 있다.
+        if ($access === 'student') {
+            $context = course_notebook_context($viewer);
+            if (
+                strcasecmp($viewer, (string)$view_work['user_id']) !== 0 ||
+                ($context !== '' && $view_work['saved_at'] < $context)
+            ) {
+                $view_work = null;
+            }
+        } elseif ($access !== 'manager') {
+            $view_work = null;
+        }
+    } elseif ($viewer !== '' && $owner !== '' && strlen($owner) <= 48) {
+        $activity_id = course_notebook_id($_GET['activity_id'] ?? null);
+        $view_notebook = $activity_id > 0 ? course_notebook_load($activity_id) : null;
+        $access = $view_notebook ? course_notebook_access($view_notebook) : null;
+
+        if ($access === 'manager') {
+            $rows = pdo_query(
+                'SELECT activity_id, user_id, content_json, updated_at AS saved_at
+                 FROM course_notebook_draft
+                 WHERE activity_id = ? AND user_id = ?
+                 ORDER BY updated_at DESC LIMIT 1',
+                $activity_id,
+                $owner
+            );
+            $view_work = $rows[0] ?? null;
+        }
+    }
+
+    if ($view_work) {
+        $view_files = course_notebook_files(intval($view_work['activity_id']));
+        $rows = pdo_query('SELECT nick FROM users WHERE user_id = ? LIMIT 1', $view_work['user_id']);
+        $view_name = (string)($rows[0]['nick'] ?? '');
+        $view_is_manager = $access === 'manager';
+    }
+} catch (Throwable $e) {
+    error_log('[course_notebook_submission] ' . $e->getMessage());
+    $view_work = null;
+}
+
+if (!$view_work) {
+    http_response_code(404);
+    $view_errors = '<h2>볼 수 있는 Notebook이 없습니다.</h2>';
+    require('template/' . $OJ_TEMPLATE . '/error.php');
+    exit;
+}
+
+course_notebook_page_headers();
+require('template/' . $OJ_TEMPLATE . '/course_notebook_submission.php');

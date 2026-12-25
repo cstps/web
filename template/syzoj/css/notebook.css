@@ -130,3 +130,7 @@
     border: 1px solid #aeb8c2; border-radius: 6px; box-sizing: border-box; color: inherit; font: inherit; }
 .nb-settings .nb-check { min-height: 44px; font-weight: 400; }
 .nb-check input { width: 20px; height: 20px; vertical-align: middle; }
+.nb-class { width: 100%; }
+.nb-class td, .nb-class th { white-space: nowrap; }
+.nb-class .nb-class-error { color: var(--nb-bad); font-weight: 600; }
+.nb-class .nb-button { margin-right: 6px; }

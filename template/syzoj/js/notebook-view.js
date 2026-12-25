@@ -6,6 +6,8 @@
  *       content: ipynb 형식 객체 (nbformat 4),
  *       files: [{ name: "자료.csv", url: "/주소" }],   // 교사가 제공하는 자료 (선택)
  *       authoring: false,             // true이면 교사 편집: 잠금을 무시하고, 셀마다 학생 잠금을 정한다
+ *       readOnly: false,              // true이면 실행만 할 수 있다 (제출본 보기)
+ *       uploads: true,                // false이면 내 기기의 파일을 추가할 수 없다
  *       onChange: function () {}      // 내용이나 결과가 바뀔 때마다 호출
  *   });
  *   notebook.setFiles([{ name, url }]);   // 교사가 제공하는 자료 목록 바꾸기
@@ -151,6 +153,7 @@
     window.createNotebook = function (options) {
         const root = options.root;
         const authoring = options.authoring === true;
+        const readOnly = options.readOnly === true;
         const onChange = options.onChange || function () {};
         const metadata = options.content && options.content.metadata || {};
         let cells = [];
@@ -201,8 +204,8 @@
             addFiles(chosen);
         });
         fileBox.appendChild(fileInput);
-        fileBox.appendChild(button("내 기기에서 파일 추가", "", function () { fileInput.click(); }));
-        fileBox.appendChild(element("p", "nb-dim",
+        if (options.uploads !== false) fileBox.appendChild(button("내 기기에서 파일 추가", "", function () { fileInput.click(); }));
+        if (options.uploads !== false) fileBox.appendChild(element("p", "nb-dim",
             "추가한 파일은 이 화면을 여는 동안만 쓸 수 있습니다. CSV, Excel, 글 파일을 20MB까지 추가할 수 있습니다."));
 
         // 재시작하면 Python의 파일도 사라지므로, 넣은 파일을 기억했다가 다시 넣는다.
@@ -214,6 +217,7 @@
 
         const list = root.appendChild(element("div", "nb-cells"));
         const footer = root.appendChild(element("div", "nb-add"));
+        footer.hidden = readOnly;
         footer.appendChild(button("+ 코드 셀", "", function () { addCell("code", cells.length); }));
         footer.appendChild(button("+ 설명 셀", "", function () { addCell("markdown", cells.length); }));
 
@@ -366,10 +370,10 @@
             if (cell.type !== "code") return;
             cell.label.textContent = cell.running ? "실행 중"
                 : cell.waiting ? "대기"
-                : cell.count ? "코드 [" + cell.count + "]" + (cell.fresh ? "" : " 이전 결과")
+                : cell.count ? "코드 [" + cell.count + "]" + (cell.fresh || readOnly ? "" : " 이전 결과")
                 : "코드";
             cell.root.classList.toggle("nb-running", cell.running === true);
-            cell.root.classList.toggle("nb-stale", Boolean(cell.count) && !cell.fresh);
+            cell.root.classList.toggle("nb-stale", Boolean(cell.count) && !cell.fresh && !readOnly);
         }
 
         function paintOutputs(cell) {
@@ -561,18 +565,19 @@
                 count: null, fresh: false, running: false, waiting: false, outputs: []
             };
             const locked = function () { return cell.metadata.editable === false; };
-            const editable = authoring || !locked();
+            const editable = !readOnly && (authoring || !locked());
 
             cell.root = element("section", "nb-cell nb-" + type);
             const head = cell.root.appendChild(element("div", "nb-head"));
             cell.label = head.appendChild(element("span", "nb-label", type === "code" ? "코드" : "설명"));
             // 수정도 삭제도 할 수 없는 설명은 본문처럼 단추 없이 보여 준다.
-            head.hidden = type === "markdown" && !editable && cell.metadata.deletable === false;
+            head.hidden = type === "markdown" && !editable && (readOnly || cell.metadata.deletable === false);
             const tag = head.appendChild(element("span", "nb-tag", authoring ? "학생 수정 불가" : "수정 불가"));
-            tag.hidden = !locked();
+            tag.hidden = !locked() || readOnly;
             const tools = head.appendChild(element("div", "nb-tools"));
 
             const menu = element("details", "nb-menu");
+            menu.hidden = readOnly;
             menu.appendChild(element("summary", "nb-button", "더 보기"));
             const items = menu.appendChild(element("div", "nb-items"));
             const item = function (label, handler) {
@@ -721,6 +726,17 @@
                     });
                 }
                 paintFiles();
+            },
+            // 내용이 있는 코드 셀 수, 지금 결과가 있는 셀 수, 오류가 난 셀 수
+            getProgress: function () {
+                const code = cells.filter(function (cell) { return cell.type === "code" && cell.source.trim(); });
+                const run = code.filter(function (cell) { return cell.fresh; });
+                return {
+                    total_cells: code.length, run_cells: run.length,
+                    error_cells: run.filter(function (cell) {
+                        return cell.outputs.some(function (output) { return output.kind === "error"; });
+                    }).length
+                };
             },
             isRunning: function () { return busy; },
             dispose: function () {

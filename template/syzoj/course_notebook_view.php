@@ -12,7 +12,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - Notebook</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=5">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=6">
 </head>
 <body class="nb-page">
 <header class="nb-top">
@@ -24,25 +24,50 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
     <?php if ($view_can_edit): ?>
         <a class="nb-button" href="course_notebook_edit.php?activity_id=<?= intval($activity_id) ?>">편집</a>
     <?php endif; ?>
+    <?php if ($view_work !== null && $view_work['can_submit']): ?>
+        <button type="button" class="nb-button nb-primary" id="nb-submit-work">제출</button>
+    <?php endif; ?>
 </header>
 <main class="nb-main">
     <?php if (trim((string)$view_notebook['description']) !== ''): ?>
         <p class="nb-guide"><?= nl2br($notebook_escape($view_notebook['description'])) ?></p>
     <?php endif; ?>
-    <p class="nb-guide nb-warning">지금은 고친 내용이 저장되지 않습니다. 화면을 닫기 전에 필요한 내용은 ‘ipynb로 내려받기’로 보관해 주세요.</p>
-    <p><button type="button" class="nb-button" id="nb-export">ipynb로 내려받기</button></p>
+    <?php if ($view_work === null): ?>
+        <p class="nb-guide nb-warning">교사 미리보기입니다. 여기서 고친 내용은 저장되지 않습니다.</p>
+    <?php elseif (!$view_work['can_save']): ?>
+        <p class="nb-guide nb-warning">종료된 수업입니다. 실행은 할 수 있지만 고친 내용은 저장되지 않습니다.</p>
+    <?php else: ?>
+        <p class="nb-guide" id="nb-work-status" role="status">고친 내용은 자동으로 저장됩니다.</p>
+    <?php endif; ?>
+    <div id="nb-work-notice"></div>
+    <?php if ($view_work !== null): ?>
+        <details class="nb-files" id="nb-history" hidden>
+            <summary></summary>
+            <ul></ul>
+        </details>
+    <?php endif; ?>
+    <p>
+        <?php if ($view_work === null || $view_work['context'] === ''): ?>
+            <button type="button" class="nb-button" id="nb-export">ipynb로 내려받기</button>
+        <?php endif; ?>
+        <?php if ($view_work !== null && $view_work['can_save']): ?>
+            <button type="button" class="nb-button" id="nb-reset">처음 내용으로 되돌리기</button>
+        <?php endif; ?>
+    </p>
     <div id="notebook"></div>
     <noscript>Notebook을 사용하려면 JavaScript를 켜야 합니다.</noscript>
 </main>
 <script type="application/json" id="notebook-data"><?= course_notebook_embed(array(
     'title' => (string)$view_notebook['title'],
-    'content' => json_decode((string)$view_notebook['content_json']),
-    'files' => $view_files
+    'content' => json_decode($view_content),
+    'files' => $view_files,
+    'work' => $view_work
 )) ?></script>
 <script src="<?= $notebook_asset ?>js/vendor/notebook-editor/notebook-editor.min.js?v=1"></script>
 <script src="<?= $notebook_asset ?>js/notebook-runtime.js?v=5"></script>
 <script src="<?= $notebook_asset ?>js/notebook-markdown.js?v=5"></script>
-<script src="<?= $notebook_asset ?>js/notebook-view.js?v=5"></script>
-<script src="<?= $notebook_asset ?>js/notebook-page.js?v=5"></script>
+<script src="<?= $notebook_asset ?>js/notebook-view.js?v=6"></script>
+<script src="<?= $notebook_asset ?>js/notebook-work.js?v=6"></script>
+<script src="<?= $notebook_asset ?>js/notebook-page.js?v=6"></script>
 </body>
 </html>

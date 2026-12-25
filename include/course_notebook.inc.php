@@ -7,6 +7,7 @@
 
 const COURSE_NOTEBOOK_MAX_BYTES = 1000000;
 const COURSE_NOTEBOOK_MAX_CELLS = 200;
+const COURSE_NOTEBOOK_MAX_SUBMISSION_BYTES = 6000000;
 const COURSE_NOTEBOOK_MAX_FILES = 10;
 const COURSE_NOTEBOOK_MAX_FILE_BYTES = 20971520;
 const COURSE_NOTEBOOK_MAX_TOTAL_BYTES = 52428800;
@@ -37,7 +38,7 @@ function course_notebook_load($activity_id)
             a.visible AS activity_visible, a.status AS activity_status,
             l.lesson_no, l.title AS lesson_title,
             l.visible AS lesson_visible, l.status AS lesson_status,
-            c.course_name, c.status AS course_status,
+            c.course_name, c.status AS course_status, c.block_code_clipboard,
             n.content_json, n.revision, n.allow_submit
          FROM course_activity a
          INNER JOIN course_lesson l
@@ -167,11 +168,66 @@ function course_notebook_text($value)
     return str_replace(array("\r\n", "\r"), "\n", $value);
 }
 
+// 실행 결과에서 화면이 표시할 수 있는 종류만 남긴다. 알 수 없는 결과는 버린다.
+function course_notebook_outputs($outputs)
+{
+    $clean = array();
+
+    foreach (is_array($outputs) ? array_slice($outputs, 0, 40) : array() as $output) {
+        $type = is_array($output) ? ($output['output_type'] ?? null) : null;
+
+        if ($type === 'stream') {
+            $clean[] = array(
+                'output_type' => 'stream',
+                'name' => ($output['name'] ?? '') === 'stderr' ? 'stderr' : 'stdout',
+                'text' => course_notebook_text($output['text'] ?? '')
+            );
+        } elseif ($type === 'error') {
+            $clean[] = array(
+                'output_type' => 'error',
+                'ename' => course_notebook_text($output['ename'] ?? ''),
+                'evalue' => course_notebook_text($output['evalue'] ?? ''),
+                'traceback' => array(course_notebook_text($output['traceback'] ?? ''))
+            );
+        } elseif ($type === 'execute_result' || $type === 'display_data') {
+            $source = is_array($output['data'] ?? null) ? $output['data'] : array();
+            $data = array();
+
+            foreach (array('text/plain', 'text/html') as $mime) {
+                if (isset($source[$mime])) {
+                    $data[$mime] = course_notebook_text($source[$mime]);
+                }
+            }
+            if (isset($source['image/png'])) {
+                $image = course_notebook_text($source['image/png']);
+                if (
+                    strncmp($image, 'iVBORw0KGgo', 11) === 0 &&
+                    strspn($image, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=') === strlen($image)
+                ) {
+                    $data['image/png'] = $image;
+                }
+            }
+            if (!$data) {
+                continue;
+            }
+
+            $item = array('output_type' => $type, 'metadata' => new stdClass(), 'data' => $data);
+            if ($type === 'execute_result') {
+                $item['execution_count'] = is_int($output['execution_count'] ?? null)
+                    ? $output['execution_count'] : null;
+            }
+            $clean[] = $item;
+        }
+    }
+
+    return $clean;
+}
+
 /**
  * ipynb 내용을 검사하고 필요한 항목만 남긴 JSON을 돌려준다.
- * 실행 결과와 첨부는 저장하지 않는다. 형식이 틀리면 InvalidArgumentException.
+ * 실행 결과는 $keep_outputs가 true일 때만 남긴다. 형식이 틀리면 InvalidArgumentException.
  */
-function course_notebook_normalize($json)
+function course_notebook_normalize($json, $keep_outputs = false)
 {
     if (!is_string($json) || strlen($json) > 10 * COURSE_NOTEBOOK_MAX_BYTES) {
         throw new InvalidArgumentException('Notebook이 너무 큽니다.');
@@ -228,8 +284,10 @@ function course_notebook_normalize($json)
         );
 
         if ($type === 'code') {
-            $clean['execution_count'] = null;
-            $clean['outputs'] = array();
+            $clean['execution_count'] = $keep_outputs && is_int($cell['execution_count'] ?? null)
+                ? $cell['execution_count'] : null;
+            $clean['outputs'] = $keep_outputs
+                ? course_notebook_outputs($cell['outputs'] ?? null) : array();
         }
 
         $cells[] = $clean;
@@ -253,7 +311,11 @@ function course_notebook_normalize($json)
         throw new InvalidArgumentException('Notebook에 사용할 수 없는 글자가 있습니다.');
     }
 
-    if (strlen($result) > COURSE_NOTEBOOK_MAX_BYTES) {
+    if ($keep_outputs) {
+        if (strlen($result) > COURSE_NOTEBOOK_MAX_SUBMISSION_BYTES) {
+            throw new InvalidArgumentException('실행 결과가 너무 큽니다. 그래프나 출력이 많은 셀을 줄여 주세요.');
+        }
+    } elseif (strlen($result) > COURSE_NOTEBOOK_MAX_BYTES) {
         throw new InvalidArgumentException('Notebook의 글과 코드는 1MB까지 저장할 수 있습니다.');
     }
 
