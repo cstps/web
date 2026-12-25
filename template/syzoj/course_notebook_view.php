@@ -12,7 +12,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - Notebook</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=6">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=7">
 </head>
 <body class="nb-page">
 <header class="nb-top">
@@ -66,8 +66,9 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
 <script src="<?= $notebook_asset ?>js/vendor/notebook-editor/notebook-editor.min.js?v=1"></script>
 <script src="<?= $notebook_asset ?>js/notebook-runtime.js?v=5"></script>
 <script src="<?= $notebook_asset ?>js/notebook-markdown.js?v=5"></script>
-<script src="<?= $notebook_asset ?>js/notebook-view.js?v=6"></script>
-<script src="<?= $notebook_asset ?>js/notebook-work.js?v=6"></script>
-<script src="<?= $notebook_asset ?>js/notebook-page.js?v=6"></script>
+<script src="<?= $notebook_asset ?>js/notebook-view.js?v=7"></script>
+<script src="<?= $notebook_asset ?>js/notebook-answer.js?v=7"></script>
+<script src="<?= $notebook_asset ?>js/notebook-work.js?v=7"></script>
+<script src="<?= $notebook_asset ?>js/notebook-page.js?v=7"></script>
 </body>
 </html>

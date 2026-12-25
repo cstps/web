@@ -275,6 +275,10 @@ function course_notebook_normalize($json, $keep_outputs = false)
                 $metadata->$name = false;
             }
         }
+        // 학생이 답을 쓰는 칸. 지울 수는 없고 내용은 고칠 수 있다.
+        if ($type !== 'code' && ($cell['metadata']['answer'] ?? null) === true) {
+            $metadata = (object)array('deletable' => false, 'answer' => true);
+        }
 
         $clean = array(
             'id' => $id,

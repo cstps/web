@@ -10,7 +10,7 @@ $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - 제출 현황</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=6">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=7">
 </head>
 <body class="nb-page">
 <header class="nb-top">
@@ -20,21 +20,36 @@ $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
         <h1><?= $notebook_escape($view_notebook['title']) ?></h1>
     </div>
 </header>
-<main class="nb-main">
+<main class="nb-main nb-wide">
+    <p>
+        <a class="nb-button" href="course_notebook_answers.php?activity_id=<?= intval($activity_id) ?>">답 모아 보기</a>
+    </p>
+    <?php if (course_notebook_can_edit($view_notebook)): ?>
+        <form id="nb-setting" class="nb-row">
+            <label for="nb-max">만점</label>
+            <input type="text" id="nb-max" class="nb-number" inputmode="numeric" maxlength="4" autocomplete="off">
+            <button type="submit" class="nb-button">만점 저장</button>
+            <button type="button" class="nb-button" id="nb-release"></button>
+            <span id="nb-release-state" class="nb-dim"></span>
+            <span id="nb-setting-status" class="nb-dim" role="status"></span>
+        </form>
+    <?php endif; ?>
     <p id="nb-class-summary" class="nb-guide"></p>
     <p id="nb-class-status" class="nb-guide" role="status"></p>
     <div class="nb-text nb-scroll">
         <table class="nb-class">
-            <thead><tr><th>번호</th><th>학생</th><th>마지막 저장</th><th>실행한 셀</th><th>오류</th><th>제출</th><th>보기</th></tr></thead>
+            <thead><tr><th>번호</th><th>학생</th><th>마지막 저장</th><th>실행한 셀</th><th>오류</th><th>제출</th><th>점수</th><th>보기</th></tr></thead>
             <tbody id="nb-class-rows"></tbody>
         </table>
     </div>
-    <p class="nb-dim">15초마다 자동으로 새로고침합니다. 실행한 셀과 오류는 학생 화면이 보낸 참고 값입니다.</p>
+    <p class="nb-dim">15초마다 자동으로 새로고침합니다. 실행한 셀과 오류는 학생 화면이 보낸 참고 값입니다. 점수와 의견은 ‘제출본’을 열어 남깁니다.</p>
 </main>
 <script type="application/json" id="notebook-data"><?= course_notebook_embed(array(
     'activity_id' => intval($activity_id),
-    'students' => $view_students
+    'students' => $view_students,
+    'grading' => $view_grading,
+    'token' => course_notebook_token()
 )) ?></script>
-<script src="<?= $notebook_asset ?>js/notebook-class.js?v=6"></script>
+<script src="<?= $notebook_asset ?>js/notebook-class.js?v=7"></script>
 </body>
 </html>

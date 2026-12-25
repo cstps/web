@@ -116,9 +116,10 @@ function course_notebook_apply_locks($student_json, $original_json)
         $source = $locked[$cell->id];
         $cell->metadata = $source->metadata;
 
-        if (isset($source->metadata->editable) && (
-            $cell->source !== $source->source || $cell->cell_type !== $source->cell_type
-        )) {
+        if (
+            $cell->cell_type !== $source->cell_type ||
+            (isset($source->metadata->editable) && $cell->source !== $source->source)
+        ) {
             foreach (array_keys(get_object_vars($cell)) as $name) {
                 unset($cell->$name);
             }
@@ -239,6 +240,7 @@ function course_notebook_class_progress($activity_id, $course_id)
         throw new RuntimeException('Notebook 진행 현황 조회 실패');
     }
 
+    $grades = course_notebook_grades($activity_id);
     $list = array();
 
     foreach ($students as $row) {
@@ -266,10 +268,170 @@ function course_notebook_class_progress($activity_id, $course_id)
         if (isset($list[$key])) {
             $list[$key]['submissions'][] = array(
                 'id' => intval($row['submission_id']), 'no' => intval($row['submission_no']),
-                'at' => (string)$row['submitted_at']
+                'at' => (string)$row['submitted_at'],
+                'score' => $grades[$row['submission_id']]['score'] ?? null,
+                'feedback' => ($grades[$row['submission_id']]['feedback'] ?? '') !== ''
             );
         }
     }
 
     return array_values($list);
+}
+
+/**
+ * 교사 원본의 답 칸. 바로 앞의 설명 셀을 질문으로 본다.
+ * 답을 썼는지는 원본에 있던 글(template)과 비교해 판단한다.
+ */
+function course_notebook_answer_cells($original_json)
+{
+    $list = array();
+    $question = '';
+
+    foreach (json_decode($original_json)->cells as $cell) {
+        if ($cell->cell_type !== 'markdown') {
+            continue;
+        }
+        if (isset($cell->metadata->answer)) {
+            $list[] = array('id' => $cell->id, 'template' => $cell->source, 'question' => $question);
+        } else {
+            $question = $cell->source;
+        }
+    }
+
+    return $list;
+}
+
+/**
+ * 교사용: 학생별 답. 마지막 제출본을 쓰고, 제출하지 않았으면 작업 중인 내용을 쓴다.
+ * 제출본에는 그림이 들어 있어 클 수 있으므로 한 부씩 읽고 답만 남긴다.
+ */
+function course_notebook_class_answers($activity_id, $students, $answer_ids)
+{
+    $wanted = array_fill_keys($answer_ids, true);
+
+    foreach ($students as $index => $student) {
+        $last = end($student['submissions']);
+        $rows = array();
+
+        if ($last) {
+            $rows = pdo_query(
+                'SELECT content_json FROM course_notebook_submission WHERE submission_id = ? LIMIT 1',
+                $last['id']
+            );
+        } elseif ($student['draft'] !== null) {
+            $rows = pdo_query(
+                'SELECT content_json FROM course_notebook_draft
+                 WHERE activity_id = ? AND user_id = ? ORDER BY updated_at DESC LIMIT 1',
+                $activity_id,
+                $student['id']
+            );
+        }
+
+        if ($rows === false) {
+            throw new RuntimeException('Notebook 답 조회 실패');
+        }
+
+        $answers = array();
+        $content = isset($rows[0]) ? json_decode($rows[0]['content_json']) : null;
+        unset($rows);
+
+        foreach ($content->cells ?? array() as $cell) {
+            if (isset($wanted[$cell->id])) {
+                $answers[$cell->id] = $cell->source;
+            }
+        }
+
+        $students[$index] = array(
+            'id' => $student['id'], 'no' => $student['no'], 'name' => $student['name'],
+            'submission' => $last ? $last : null,
+            'started' => $student['draft'] !== null || (bool)$last,
+            'answers' => (object)$answers
+        );
+    }
+
+    return $students;
+}
+
+// 활동의 채점 설정
+function course_notebook_grading($activity_id)
+{
+    $rows = pdo_query(
+        'SELECT max_score, is_released FROM course_notebook_grading WHERE activity_id = ? LIMIT 1',
+        $activity_id
+    );
+
+    if ($rows === false) {
+        throw new RuntimeException('Notebook 채점 설정 조회 실패');
+    }
+
+    return array(
+        'max' => intval($rows[0]['max_score'] ?? 100),
+        'released' => intval($rows[0]['is_released'] ?? 0) === 1
+    );
+}
+
+// 85.0은 85, 7.5는 7.5로 표시한다.
+function course_notebook_score($value)
+{
+    return $value === null ? null : (string)(float)$value;
+}
+
+// 제출본별 마지막 점수와 의견. $user_id를 주면 그 학생의 것만 돌려준다.
+function course_notebook_grades($activity_id, $user_id = null)
+{
+    $rows = pdo_query(
+        'SELECT g.grade_id, g.submission_id, g.score, g.feedback, g.graded_at
+         FROM course_notebook_grade g
+         JOIN (
+             SELECT MAX(x.grade_id) AS grade_id
+             FROM course_notebook_submission s
+             JOIN course_notebook_grade x ON x.submission_id = s.submission_id
+             WHERE s.activity_id = ?' . ($user_id === null ? '' : ' AND s.user_id = ?') . '
+             GROUP BY x.submission_id
+         ) latest ON latest.grade_id = g.grade_id',
+        ...($user_id === null ? array($activity_id) : array($activity_id, $user_id))
+    );
+
+    if ($rows === false) {
+        throw new RuntimeException('Notebook 점수 조회 실패');
+    }
+
+    $grades = array();
+
+    foreach ($rows as $row) {
+        $grades[$row['submission_id']] = array(
+            'id' => intval($row['grade_id']),
+            'score' => course_notebook_score($row['score']),
+            'feedback' => (string)$row['feedback'],
+            'at' => (string)$row['graded_at']
+        );
+    }
+
+    return $grades;
+}
+
+/**
+ * 학생에게 보여 줄 제출 이력에 공개된 점수와 의견을 붙인다.
+ * 공개하지 않은 채점은 있다는 사실도 알리지 않는다.
+ */
+function course_notebook_with_grades($submissions, $activity_id, $user_id)
+{
+    $grading = course_notebook_grading($activity_id);
+
+    if (!$grading['released']) {
+        return $submissions;
+    }
+
+    $grades = course_notebook_grades($activity_id, $user_id);
+
+    foreach ($submissions as $index => $item) {
+        $grade = $grades[$item['id']] ?? null;
+        if ($grade !== null && ($grade['score'] !== null || $grade['feedback'] !== '')) {
+            $submissions[$index]['grade'] = array(
+                'score' => $grade['score'], 'max' => $grading['max'], 'feedback' => $grade['feedback']
+            );
+        }
+    }
+
+    return $submissions;
 }

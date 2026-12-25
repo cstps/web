@@ -67,6 +67,50 @@ try {
         $rows = pdo_query('SELECT nick FROM users WHERE user_id = ? LIMIT 1', $view_work['user_id']);
         $view_name = (string)($rows[0]['nick'] ?? '');
         $view_is_manager = $access === 'manager';
+        $view_grade = null;
+        $view_versions = array();
+        $view_previous = null;
+        $view_next = null;
+
+        if (isset($view_work['submission_no'])) {
+            $activity_id = intval($view_work['activity_id']);
+            $grading = course_notebook_grading($activity_id);
+
+            // 학생에게는 공개한 뒤에만 점수와 의견을 보낸다.
+            if ($view_is_manager || $grading['released']) {
+                $grade = course_notebook_grades($activity_id, $view_work['user_id'])[$submission_id] ?? null;
+                $view_grade = array(
+                    'score' => $grade['score'] ?? null, 'feedback' => $grade['feedback'] ?? '',
+                    'max' => $grading['max']
+                );
+                if ($view_is_manager) {
+                    $view_grade += array(
+                        'submission_id' => $submission_id, 'grade_id' => $grade['id'] ?? 0,
+                        'released' => $grading['released'],
+                        'token' => course_notebook_can_edit($view_notebook) ? course_notebook_token() : null
+                    );
+                }
+            }
+        }
+
+        // 교사가 이전 제출본과 앞뒤 학생의 마지막 제출본으로 이동할 수 있게 한다.
+        if ($view_is_manager) {
+            $found = false;
+            foreach (course_notebook_class_progress(
+                intval($view_work['activity_id']), intval($view_notebook['course_id'])
+            ) as $student) {
+                $last = end($student['submissions']);
+                if (strcasecmp($student['id'], (string)$view_work['user_id']) === 0) {
+                    $view_versions = array_reverse($student['submissions']);
+                    $found = true;
+                } elseif ($last && !$found) {
+                    $view_previous = $last['id'];
+                } elseif ($last) {
+                    $view_next = $last['id'];
+                    break;
+                }
+            }
+        }
     }
 } catch (Throwable $e) {
     error_log('[course_notebook_submission] ' . $e->getMessage());

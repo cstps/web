@@ -134,3 +134,26 @@
 .nb-class td, .nb-class th { white-space: nowrap; }
 .nb-class .nb-class-error { color: var(--nb-bad); font-weight: 600; }
 .nb-class .nb-button { margin-right: 6px; }
+
+/* 답 칸, 점수와 의견, 답 모아 보기 */
+.nb-answer-cell { padding: 4px 14px 14px; border: 1px solid #9cc7da; border-radius: 8px; background: #f3f9fc; }
+.nb-answer-cell .nb-head { min-height: 44px; justify-content: flex-start; }
+.nb-answer-cell .nb-label { display: inline; color: var(--nb-main); font-size: 15px; font-weight: 700; }
+.nb-answer-cell .nb-dim { margin: 8px 0 0; }
+.nb-answer-text, .nb-feedback { white-space: pre-wrap; overflow-wrap: anywhere; }
+.nb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; }
+.nb-number, .nb-select { min-height: 44px; padding: 0 10px; border: 1px solid var(--nb-line); border-radius: 6px; background: #fff;
+    color: var(--nb-ink); font: inherit; }
+.nb-number { width: 90px; text-align: right; }
+.nb-select { max-width: 100%; }
+.nb-grade { margin: 12px 0; padding: 10px 14px; border: 1px solid #9cc7da; border-radius: 8px; background: #f3f9fc; }
+.nb-grade p { margin: 0 0 6px; }
+.nb-files li .nb-feedback { flex: 1 0 100%; padding: 8px 12px; border-radius: 6px; background: #f3f9fc; }
+.nb-button[aria-pressed="true"] { border-color: var(--nb-main); background: var(--nb-main); color: #fff; }
+.nb-question { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--nb-line); border-radius: 8px; background: var(--nb-soft); }
+.nb-answers { margin: 12px 0; padding: 0; list-style: none; }
+.nb-answer { padding: 12px 0; border-top: 1px solid var(--nb-line); }
+.nb-answer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.nb-answer-head .nb-button { margin-left: auto; }
+.nb-grade *, .nb-feedback { box-sizing: border-box; }
+.nb-wide { max-width: 1120px; }

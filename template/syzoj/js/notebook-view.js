@@ -220,6 +220,7 @@
         footer.hidden = readOnly;
         footer.appendChild(button("+ 코드 셀", "", function () { addCell("code", cells.length); }));
         footer.appendChild(button("+ 설명 셀", "", function () { addCell("markdown", cells.length); }));
+        if (authoring) footer.appendChild(button("+ 답 칸", "", function () { addCell("answer", cells.length); }));
 
         function showNotice(text, label, handler) {
             notice.textContent = "";
@@ -533,9 +534,11 @@
         }
 
         function addCell(type, index) {
-            const cell = build({ cell_type: type, source: "", metadata: {} });
+            const cell = build(type === "answer"
+                ? { cell_type: "markdown", source: "1. \n2. ", metadata: { deletable: false, answer: true } }
+                : { cell_type: type, source: "", metadata: {} });
             place(cell, index);
-            if (type === "markdown") cell.edit();
+            if (type !== "code") cell.edit();
             else cell.editor.focus();
             changed();
         }
@@ -566,12 +569,14 @@
             };
             const locked = function () { return cell.metadata.editable === false; };
             const editable = !readOnly && (authoring || !locked());
+            const answer = type === "markdown" && cell.metadata.answer === true;
 
             cell.root = element("section", "nb-cell nb-" + type);
             const head = cell.root.appendChild(element("div", "nb-head"));
-            cell.label = head.appendChild(element("span", "nb-label", type === "code" ? "코드" : "설명"));
+            cell.label = head.appendChild(element("span", "nb-label", type === "code" ? "코드" : answer ? "나의 답" : "설명"));
             // 수정도 삭제도 할 수 없는 설명은 본문처럼 단추 없이 보여 준다.
-            head.hidden = type === "markdown" && !editable && (readOnly || cell.metadata.deletable === false);
+            if (answer) cell.root.classList.add("nb-answer-cell");
+            head.hidden = type === "markdown" && !answer && !editable && (readOnly || cell.metadata.deletable === false);
             const tag = head.appendChild(element("span", "nb-tag", authoring ? "학생 수정 불가" : "수정 불가"));
             tag.hidden = !locked() || readOnly;
             const tools = head.appendChild(element("div", "nb-tools"));
@@ -591,6 +596,9 @@
             item("아래에 코드 셀 추가", function () { addCell("code", cells.indexOf(cell) + 1); });
             item("아래에 설명 셀 추가", function () { addCell("markdown", cells.indexOf(cell) + 1); });
             if (authoring) {
+                item("아래에 답 칸 추가", function () { addCell("answer", cells.indexOf(cell) + 1); });
+            }
+            if (authoring && !answer) {
                 const lock = item("", function () {
                     if (locked()) {
                         delete cell.metadata.editable;
@@ -640,6 +648,27 @@
                 });
                 paintOutputs(cell);
                 paintCount(cell);
+            } else if (answer) {
+                // 답 칸은 편집 단추 없이 바로 쓸 수 있게 항상 열어 둔다.
+                tools.appendChild(menu);
+                if (!editable) {
+                    cell.root.appendChild(element("div", "nb-answer-text", cell.source.trim() || "(답 없음)"));
+                } else {
+                    const area = cell.root.appendChild(element("textarea", "nb-source"));
+                    area.value = cell.source;
+                    area.rows = Math.max(3, cell.source.split("\n").length + 1);
+                    area.setAttribute("aria-label", authoring ? "답 칸에 미리 넣을 글" : "나의 답");
+                    const fit = function () {
+                        area.style.height = "auto";
+                        if (area.scrollHeight) area.style.height = area.scrollHeight + 4 + "px";
+                    };
+                    area.addEventListener("input", function () { cell.source = area.value; fit(); changed(); });
+                    // 화면에 붙은 뒤 이미 쓴 글의 높이에 맞춘다.
+                    requestAnimationFrame(fit);
+                    cell.edit = function () { fit(); area.focus(); };
+                    if (authoring) cell.root.appendChild(element("p", "nb-dim",
+                        "학생이 답을 쓰는 칸입니다. 번호를 넣어 두면 번호마다 답을 썼는지 확인합니다."));
+                }
             } else {
                 const view = cell.root.appendChild(element("div", "nb-text"));
                 const area = cell.root.appendChild(element("textarea", "nb-source"));
@@ -737,6 +766,17 @@
                         return cell.outputs.some(function (output) { return output.kind === "error"; });
                     }).length
                 };
+            },
+            // 답 칸마다 셀 id와 지금 쓴 글
+            getAnswers: function () {
+                return cells.filter(function (cell) { return cell.metadata.answer === true; })
+                    .map(function (cell) { return { id: cell.id, text: cell.source }; });
+            },
+            showAnswer: function (id) {
+                const cell = cells.find(function (item) { return item.id === id; });
+                if (!cell) return;
+                cell.root.scrollIntoView({ block: "center" });
+                if (cell.edit) cell.edit();
             },
             isRunning: function () { return busy; },
             dispose: function () {

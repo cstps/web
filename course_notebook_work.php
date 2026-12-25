@@ -170,7 +170,9 @@ try {
     $dbh->commit();
 
     if ($action === 'submit') {
-        $answer['submissions'] = course_notebook_submissions($activity_id, $user_id, $context);
+        $answer['submissions'] = course_notebook_with_grades(
+            course_notebook_submissions($activity_id, $user_id, $context), $activity_id, $user_id
+        );
     }
 } catch (Throwable $e) {
     if ($dbh instanceof PDO && $dbh->inTransaction()) {

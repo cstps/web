@@ -58,7 +58,10 @@ try {
             'can_save' => $open,
             'can_submit' => $open && intval($view_notebook['allow_submit']) === 1,
             'block_clipboard' => course_notebook_blocks_clipboard($view_notebook, $context),
-            'submissions' => course_notebook_submissions($activity_id, $user_id, $context)
+            'answers' => course_notebook_answer_cells((string)$view_notebook['content_json']),
+            'submissions' => course_notebook_with_grades(
+                course_notebook_submissions($activity_id, $user_id, $context), $activity_id, $user_id
+            )
         );
     }
 } catch (Throwable $e) {

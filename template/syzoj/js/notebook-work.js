@@ -222,7 +222,8 @@
             const box = $("nb-history");
             box.hidden = !work.submissions.length;
             box.querySelector("summary").textContent = work.submissions.length
-                ? "제출 " + work.submissions.length + "번, 마지막 " + work.submissions[0].at.slice(5, 16) : "";
+                ? "제출 " + work.submissions.length + "번, 마지막 " + work.submissions[0].at.slice(5, 16) +
+                    (work.submissions.some(function (item) { return item.grade; }) ? ", 선생님의 점수·의견 있음" : "") : "";
             const list = box.querySelector("ul");
             list.textContent = "";
             work.submissions.forEach(function (item) {
@@ -233,13 +234,31 @@
                 const time = row.appendChild(document.createElement("span"));
                 time.className = "nb-dim";
                 time.textContent = item.at;
+                if (item.grade && item.grade.score !== null) {
+                    const score = row.appendChild(document.createElement("strong"));
+                    score.textContent = item.grade.score + " / " + item.grade.max + "점";
+                }
                 const link = row.appendChild(document.createElement("a"));
                 link.className = "nb-button";
                 link.href = "course_notebook_submission.php?submission_id=" + item.id;
                 link.target = "_blank";
                 link.rel = "noopener";
                 link.textContent = "보기";
+                if (item.grade && item.grade.feedback) {
+                    const feedback = row.appendChild(document.createElement("div"));
+                    feedback.className = "nb-feedback";
+                    feedback.textContent = item.grade.feedback;
+                }
             });
+        }
+
+        // 쓰지 않은 답이 있는 칸
+        function blankAnswers() {
+            const templates = {};
+            work.answers.forEach(function (item) { templates[item.id] = item.template; });
+            return options.notebook().getAnswers().map(function (item) {
+                return { id: item.id, count: countBlankNotebookAnswers(item.text, templates[item.id]) };
+            }).filter(function (item) { return item.count > 0; });
         }
 
         async function submit() {
@@ -251,10 +270,18 @@
             }
             const progress = notebook.getProgress();
             const left = progress.total_cells - progress.run_cells;
-            const question = left > 0
-                ? "아직 실행하지 않은 코드 셀이 " + left + "개 있습니다. 결과가 빠진 채로 제출할까요?"
-                : "지금 내용과 실행 결과를 제출할까요? 제출한 뒤에도 고쳐서 다시 제출할 수 있습니다.";
-            if (!confirm(question)) return;
+            const blanks = blankAnswers();
+            const warnings = [];
+            if (blanks.length) {
+                warnings.push("쓰지 않은 답이 " + blanks.reduce(function (sum, item) { return sum + item.count; }, 0) + "개 있습니다.");
+            }
+            if (left > 0) warnings.push("실행하지 않은 코드 셀이 " + left + "개 있습니다.");
+            if (!confirm(warnings.length
+                ? warnings.join("\n") + "\n\n이대로 제출할까요? ‘취소’를 누르면 더 쓸 수 있습니다."
+                : "지금 내용과 실행 결과를 제출할까요? 제출한 뒤에도 고쳐서 다시 제출할 수 있습니다.")) {
+                if (blanks.length) notebook.showAnswer(blanks[0].id);
+                return;
+            }
 
             const content = JSON.stringify(notebook.getContent());
             if (new Blob([content]).size > MAX_SUBMISSION) {

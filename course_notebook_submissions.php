@@ -25,6 +25,7 @@ $view_students = null;
 if ($view_notebook !== null && course_notebook_access($view_notebook) === 'manager') {
     try {
         $view_students = course_notebook_class_progress($activity_id, intval($view_notebook['course_id']));
+        $view_grading = course_notebook_grading($activity_id);
     } catch (Throwable $e) {
         error_log('[course_notebook_submissions] ' . $e->getMessage());
         if ($as_json) {
@@ -37,7 +38,7 @@ if ($as_json) {
     course_notebook_json(
         $view_students === null
             ? array('ok' => false, 'message' => '볼 권한이 없습니다. 다시 로그인해 주세요.')
-            : array('ok' => true, 'students' => $view_students),
+            : array('ok' => true, 'students' => $view_students, 'grading' => $view_grading),
         $view_students === null ? 403 : 200
     );
 }
