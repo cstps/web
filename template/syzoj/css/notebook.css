@@ -157,3 +157,6 @@
 .nb-answer-head .nb-button { margin-left: auto; }
 .nb-grade *, .nb-feedback { box-sizing: border-box; }
 .nb-wide { max-width: 1120px; }
+
+/* 코딩 글꼴이 != 나 >= 를 한 글자로 합쳐 보여 주지 않게 한다. font 줄임 속성보다 뒤에 두어야 한다. */
+.nb-editor .cm-scroller, .nb-editor .cm-content, .nb-output, .nb-text code, .nb-text pre { font-variant-ligatures: none; }

@@ -11,7 +11,7 @@ $notebook_visible = intval($view_notebook['activity_visible']) === 1;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - Notebook 편집</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=7">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=8">
 </head>
 <body class="nb-page">
 <header class="nb-top">

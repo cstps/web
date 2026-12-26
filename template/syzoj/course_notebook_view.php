@@ -12,7 +12,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - Notebook</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=7">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=8">
 </head>
 <body class="nb-page">
 <header class="nb-top">

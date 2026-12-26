@@ -14,7 +14,7 @@ $notebook_person = $view_name !== '' ? $view_name . ' (' . $view_work['user_id']
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($notebook_person . ' ' . $notebook_label) ?> - Notebook</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=7">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=8">
 </head>
 <body class="nb-page">
 <header class="nb-top">
