@@ -127,7 +127,8 @@ $view_material_html = '';
 
 if (isset($material_rows[0])) {
     $view_material_html = course_content_sanitize_html(
-        (string)($material_rows[0]['content_html'] ?? '')
+        (string)($material_rows[0]['content_html'] ?? ''),
+        true
     );
 }
 

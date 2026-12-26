@@ -262,7 +262,8 @@ if ($save_material_html) {
     }
 
     $material_html = course_content_sanitize_html(
-        $_POST['material_content_html']
+        $_POST['material_content_html'],
+        true
     );
 }
 

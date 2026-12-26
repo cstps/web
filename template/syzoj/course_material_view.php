@@ -20,6 +20,11 @@ $lesson_title = htmlspecialchars(
 );
 ?>
 
+<link
+    rel="stylesheet"
+    href="template/<?php echo $OJ_TEMPLATE; ?>/css/course-material-content.css?v=1"
+>
+
 <div class="ui main container"
      style="margin-top:2rem;margin-bottom:3rem;">
 

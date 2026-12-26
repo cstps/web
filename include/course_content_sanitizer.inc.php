@@ -2,8 +2,55 @@
 
 // Course 학습 자료 전용 HTML 정화
 // 외부 임베드, 이미지, 임의 스타일 및 이벤트 속성 차단
+// $allow_images가 true이면 본문 안에 든 PNG와 JPEG만 허용한다. 바깥 주소의 이미지는 항상 차단한다.
 
-function course_content_sanitize_html($html)
+function course_content_is_embedded_image($src)
+{
+    if (!is_string($src) || strlen($src) > 1024 * 1024) {
+        return false;
+    }
+
+    $types = array(
+        'data:image/png;base64,' => IMAGETYPE_PNG,
+        'data:image/jpeg;base64,' => IMAGETYPE_JPEG
+    );
+
+    foreach ($types as $prefix => $type) {
+        if (strncmp($src, $prefix, strlen($prefix)) !== 0) {
+            continue;
+        }
+
+        $encoded = substr($src, strlen($prefix));
+
+        // base64 글자가 아닌 것이 섞이면 받지 않는다.
+        if (
+            $encoded === '' ||
+            strlen($encoded) !== strspn(
+                $encoded,
+                'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/='
+            )
+        ) {
+            return false;
+        }
+
+        $bytes = base64_decode($encoded, true);
+
+        if ($bytes === false) {
+            return false;
+        }
+
+        $size = @getimagesizefromstring($bytes);
+
+        return is_array($size) &&
+            $size[2] === $type &&
+            $size[0] > 0 && $size[0] <= 4000 &&
+            $size[1] > 0 && $size[1] <= 4000;
+    }
+
+    return false;
+}
+
+function course_content_sanitize_html($html, $allow_images = false)
 {
     if (!is_string($html)) {
         return '';
@@ -75,7 +122,8 @@ function course_content_sanitize_html($html)
     $clean = function ($node) use (
         &$clean,
         $allowed,
-        $blocked
+        $blocked,
+        $allow_images
     ) {
         $children = array();
 
@@ -97,6 +145,23 @@ function course_content_sanitize_html($html)
             }
 
             $tag = strtolower($child->nodeName);
+
+            if ($tag === 'img' && $allow_images === true) {
+                $src = $child->getAttribute('src');
+                $alt = $child->getAttribute('alt');
+
+                if (course_content_is_embedded_image($src)) {
+                    while ($child->attributes->length > 0) {
+                        $child->removeAttributeNode(
+                            $child->attributes->item(0)
+                        );
+                    }
+
+                    $child->setAttribute('src', $src);
+                    $child->setAttribute('alt', $alt);
+                    continue;
+                }
+            }
 
             if (isset($blocked[$tag])) {
                 $node->removeChild($child);

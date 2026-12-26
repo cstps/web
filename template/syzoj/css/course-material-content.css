@@ -1,0 +1,15 @@
+/* 학습 자료 본문의 글, 표, 그림. 본문에는 class와 style을 쓸 수 없으므로 태그로 꾸민다. */
+
+.course-material-content { max-width: 800px; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.course-material-content h2 { margin: 34px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #dde3e8; font-size: 21px; line-height: 1.4; }
+.course-material-content h3 { margin: 24px 0 8px; font-size: 18px; line-height: 1.4; }
+.course-material-content > :first-child { margin-top: 0; }
+.course-material-content p, .course-material-content ul, .course-material-content ol { margin: 0 0 14px; }
+.course-material-content ul, .course-material-content ol { padding-left: 26px; }
+.course-material-content img { display: block; width: auto; max-width: min(100%, 720px); height: auto; border: 1px solid #dde3e8; border-radius: 6px; background: #fff; }
+.course-material-content table { display: block; max-width: 100%; margin: 0 0 16px; overflow-x: auto; border-collapse: collapse; overflow-wrap: normal; word-break: keep-all; }
+.course-material-content th, .course-material-content td { padding: 7px 12px; border: 1px solid #dde3e8; text-align: left; vertical-align: top; }
+.course-material-content th { background: #f1f4f6; }
+.course-material-content blockquote { margin: 0 0 16px; padding: 11px 15px; border-radius: 6px; background: #eef5f9; }
+.course-material-content blockquote p:last-child { margin-bottom: 0; }
+.course-material-content pre { padding: 12px; overflow-x: auto; border-radius: 6px; background: #f5f7f9; }
