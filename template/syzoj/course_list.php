@@ -646,6 +646,14 @@ include("template/$OJ_TEMPLATE/header.php");
                                     수업 정보 수정
                                 </a>
 
+                                <a
+                                    class="ui small basic button"
+                                    href="course_copy.php?course_id=<?php echo $course_id; ?>"
+                                >
+                                    <i class="copy icon"></i>
+                                    수업 복사
+                                </a>
+
                             <?php
                             }
                             ?>
