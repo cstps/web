@@ -221,6 +221,10 @@
         footer.appendChild(button("+ 코드 셀", "", function () { addCell("code", cells.length); }));
         footer.appendChild(button("+ 설명 셀", "", function () { addCell("markdown", cells.length); }));
         if (authoring) footer.appendChild(button("+ 답 칸", "", function () { addCell("answer", cells.length); }));
+        if (authoring) footer.appendChild(button("+ 객관식 답 칸", "", function () { addCell("choice", cells.length); }));
+        // 코드 없는 평가: 읽고 답하는 데 필요 없는 도구를 숨긴다.
+        const simple = options.simple === true && !authoring;
+        if (simple) bar.hidden = fileBox.hidden = footer.hidden = true;
 
         function showNotice(text, label, handler) {
             notice.textContent = "";
@@ -326,7 +330,8 @@
         let ready = false;
         let filesReady = Promise.resolve();
 
-        const runtime = createNotebookRuntime({
+        const idle = function () {};
+        const runtime = simple ? { interrupt: idle, restart: idle, dispose: idle } : createNotebookRuntime({
             container: root,
             onFiles: function (files) { workFiles = files; paintFiles(); },
             onState: function (state, detail) {
@@ -534,13 +539,50 @@
         }
 
         function addCell(type, index) {
-            const cell = build(type === "answer"
-                ? { cell_type: "markdown", source: "1. \n2. ", metadata: { deletable: false, answer: true } }
+            const cell = build(type === "choice"
+                ? { cell_type: "markdown", source: "", metadata: { deletable: false, answer: true, choice: 5 } }
+                : type === "answer" ? { cell_type: "markdown", source: "1. \n2. ", metadata: { deletable: false, answer: true } }
                 : { cell_type: type, source: "", metadata: {} });
             place(cell, index);
             if (type !== "code") cell.edit();
             else cell.editor.focus();
             changed();
+        }
+
+        // 객관식 답 칸. 고른 번호를 셀 내용으로 저장한다.
+        function paintChoice(cell, editable) {
+            const group = cell.root.appendChild(element("div", "nb-choices"));
+            group.setAttribute("role", "radiogroup");
+            group.setAttribute("aria-label", "고른 답");
+            const paint = function () {
+                group.querySelectorAll("input").forEach(function (input) { input.checked = input.value === cell.source; });
+            };
+            for (let number = 1; number <= cell.metadata.choice; number += 1) {
+                const label = group.appendChild(element("label", "nb-choice"));
+                const input = label.appendChild(element("input"));
+                input.type = "radio";
+                input.name = "nb-choice-" + cell.id;
+                input.value = String(number);
+                input.disabled = !editable || authoring;
+                input.addEventListener("change", function () { cell.source = input.value; paint(); changed(); });
+                label.appendChild(element("span", "", String(number)));
+            }
+            if (authoring) {
+                const count = cell.root.appendChild(element("label", "nb-dim", "보기 수 "));
+                const select = count.appendChild(element("select", "nb-select"));
+                [2, 3, 4, 5].forEach(function (value) {
+                    const option = select.appendChild(element("option", "", String(value)));
+                    option.selected = value === cell.metadata.choice;
+                });
+                select.addEventListener("change", function () {
+                    cell.metadata.choice = Number(select.value);
+                    group.remove(); count.remove();
+                    paintChoice(cell, editable);
+                    changed();
+                });
+            }
+            cell.edit = function () { const first = group.querySelector("input"); if (first) first.focus(); };
+            paint();
         }
 
         function keyBar(cell) {
@@ -582,7 +624,7 @@
             const tools = head.appendChild(element("div", "nb-tools"));
 
             const menu = element("details", "nb-menu");
-            menu.hidden = readOnly;
+            menu.hidden = readOnly || simple;
             menu.appendChild(element("summary", "nb-button", "더 보기"));
             const items = menu.appendChild(element("div", "nb-items"));
             const item = function (label, handler) {
@@ -651,7 +693,9 @@
             } else if (answer) {
                 // 답 칸은 편집 단추 없이 바로 쓸 수 있게 항상 열어 둔다.
                 tools.appendChild(menu);
-                if (!editable) {
+                if (cell.metadata.choice) {
+                    paintChoice(cell, editable);
+                } else if (!editable) {
                     cell.root.appendChild(element("div", "nb-answer-text", cell.source.trim() || "(답 없음)"));
                 } else {
                     const area = cell.root.appendChild(element("textarea", "nb-source"));

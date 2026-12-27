@@ -10,7 +10,7 @@ $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - 제출 현황</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=8">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=9">
 </head>
 <body class="nb-page">
 <header class="nb-top">
@@ -23,6 +23,7 @@ $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
 <main class="nb-main nb-wide">
     <p>
         <a class="nb-button" href="course_notebook_answers.php?activity_id=<?= intval($activity_id) ?>">답 모아 보기</a>
+        <a class="nb-button" href="course_notebook_exam.php?activity_id=<?= intval($activity_id) ?>">평가(수행모드) 관리</a>
     </p>
     <?php if (course_notebook_can_edit($view_notebook)): ?>
         <form id="nb-setting" class="nb-row">

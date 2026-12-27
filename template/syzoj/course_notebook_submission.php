@@ -14,7 +14,7 @@ $notebook_person = $view_name !== '' ? $view_name . ' (' . $view_work['user_id']
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($notebook_person . ' ' . $notebook_label) ?> - Notebook</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=8">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=9">
 </head>
 <body class="nb-page">
 <header class="nb-top">
@@ -47,6 +47,9 @@ $notebook_person = $view_name !== '' ? $view_name . ' (' . $view_work['user_id']
                 <label for="nb-score">점수</label>
                 <input type="text" id="nb-score" class="nb-number" inputmode="decimal" maxlength="6" autocomplete="off" value="<?= $notebook_escape($view_grade['score']) ?>">
                 <span>/ <?= intval($view_grade['max']) ?>점</span>
+                <?php if ($view_choice !== null): ?>
+                    <span class="nb-dim">객관식 <?= $notebook_escape($view_choice['score']) ?> / <?= $notebook_escape($view_choice['max']) ?>점<?= $view_choice['wrong'] ? ', 틀린 문항 ' . implode(', ', $view_choice['wrong']) : '' ?>. 서술형과 더한 점수를 적습니다.</span>
+                <?php endif; ?>
             </div>
             <label for="nb-feedback">의견</label>
             <textarea id="nb-feedback" class="nb-source" rows="3" maxlength="5000"><?= $notebook_escape("\n" . $view_grade['feedback']) ?></textarea>
@@ -77,8 +80,8 @@ $notebook_person = $view_name !== '' ? $view_name . ' (' . $view_work['user_id']
 <script src="<?= $notebook_asset ?>js/vendor/notebook-editor/notebook-editor.min.js?v=1"></script>
 <script src="<?= $notebook_asset ?>js/notebook-runtime.js?v=5"></script>
 <script src="<?= $notebook_asset ?>js/notebook-markdown.js?v=5"></script>
-<script src="<?= $notebook_asset ?>js/notebook-view.js?v=7"></script>
-<script src="<?= $notebook_asset ?>js/notebook-page.js?v=7"></script>
+<script src="<?= $notebook_asset ?>js/notebook-view.js?v=8"></script>
+<script src="<?= $notebook_asset ?>js/notebook-page.js?v=8"></script>
 <script src="<?= $notebook_asset ?>js/notebook-grade.js?v=7"></script>
 </body>
 </html>

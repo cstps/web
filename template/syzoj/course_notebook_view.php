@@ -12,7 +12,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - Notebook</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=8">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=9">
 </head>
 <body class="nb-page">
 <header class="nb-top">
@@ -35,7 +35,9 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
     <?php if ($view_work === null): ?>
         <p class="nb-guide nb-warning">교사 미리보기입니다. 여기서 고친 내용은 저장되지 않습니다.</p>
     <?php elseif (!$view_work['can_save']): ?>
-        <p class="nb-guide nb-warning">종료된 수업입니다. 실행은 할 수 있지만 고친 내용은 저장되지 않습니다.</p>
+        <p class="nb-guide nb-warning"><?= $view_exam_over
+            ? '끝난 평가입니다. 고친 내용은 저장되지 않습니다. 아래 제출 이력에서 내 답과 점수를 볼 수 있습니다.'
+            : '종료된 수업입니다. 실행은 할 수 있지만 고친 내용은 저장되지 않습니다.' ?></p>
     <?php else: ?>
         <p class="nb-guide" id="nb-work-status" role="status">고친 내용은 자동으로 저장됩니다.</p>
     <?php endif; ?>
@@ -61,14 +63,16 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
     'title' => (string)$view_notebook['title'],
     'content' => json_decode($view_content),
     'files' => $view_files,
+    'simple' => $view_simple,
     'work' => $view_work
 )) ?></script>
 <script src="<?= $notebook_asset ?>js/vendor/notebook-editor/notebook-editor.min.js?v=1"></script>
 <script src="<?= $notebook_asset ?>js/notebook-runtime.js?v=5"></script>
 <script src="<?= $notebook_asset ?>js/notebook-markdown.js?v=5"></script>
-<script src="<?= $notebook_asset ?>js/notebook-view.js?v=7"></script>
+<script src="<?= $notebook_asset ?>js/notebook-view.js?v=8"></script>
 <script src="<?= $notebook_asset ?>js/notebook-answer.js?v=7"></script>
-<script src="<?= $notebook_asset ?>js/notebook-work.js?v=7"></script>
-<script src="<?= $notebook_asset ?>js/notebook-page.js?v=7"></script>
+<script src="<?= $notebook_asset ?>js/notebook-work.js?v=8"></script>
+<script src="<?= $notebook_asset ?>js/notebook-exam.js?v=8"></script>
+<script src="<?= $notebook_asset ?>js/notebook-page.js?v=8"></script>
 </body>
 </html>

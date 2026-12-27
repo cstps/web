@@ -39,7 +39,10 @@ function course_notebook_load($activity_id)
             l.lesson_no, l.title AS lesson_title,
             l.visible AS lesson_visible, l.status AS lesson_status,
             c.course_name, c.status AS course_status, c.block_code_clipboard,
-            n.content_json, n.revision, n.allow_submit
+            n.content_json, n.revision, n.allow_submit,
+            x.activity_id AS exam_id, x.only_open, x.lock_others, x.record_leave,
+            TIMESTAMPDIFF(SECOND, NOW(), x.ends_at) AS exam_left,
+            COALESCE(g.is_released, 0) AS grade_released
          FROM course_activity a
          INNER JOIN course_lesson l
            ON l.lesson_id = a.lesson_id
@@ -48,6 +51,10 @@ function course_notebook_load($activity_id)
            ON c.course_id = a.course_id
          INNER JOIN course_notebook n
            ON n.activity_id = a.activity_id
+         LEFT JOIN course_notebook_exam x
+           ON x.activity_id = a.activity_id
+         LEFT JOIN course_notebook_grading g
+           ON g.activity_id = a.activity_id
          WHERE a.activity_id = ?
            AND a.activity_type = 'notebook'
          LIMIT 1",
@@ -57,12 +64,80 @@ function course_notebook_load($activity_id)
     return is_array($rows) && isset($rows[0]) ? $rows[0] : null;
 }
 
+// 평가가 끝날 때까지 남은 초. 평가 중이 아니면 0.
+function course_notebook_exam_left($notebook)
+{
+    return max(0, intval($notebook['exam_left'] ?? 0));
+}
+
+/**
+ * 학생이 지금 치르고 있는 평가 가운데 다른 자료를 잠그는 활동의 번호.
+ * 활동과 차시가 공개된 평가만 본다. 없으면 빈 배열.
+ */
+function course_notebook_exam_locks($user_id)
+{
+    $rows = pdo_query(
+        "SELECT x.activity_id
+         FROM course_notebook_exam x
+         INNER JOIN course_activity a
+           ON a.activity_id = x.activity_id AND a.status = 1 AND a.visible = 1
+         INNER JOIN course_lesson l
+           ON l.lesson_id = a.lesson_id AND l.status = 1 AND l.visible = 1
+         INNER JOIN course c
+           ON c.course_id = a.course_id AND c.status = 1
+         INNER JOIN course_student cs
+           ON cs.course_id = a.course_id AND cs.user_id = ? AND cs.status = 1
+         WHERE x.ends_at > NOW() AND x.lock_others = 1",
+        $user_id
+    );
+
+    return is_array($rows) ? array_map('intval', array_column($rows, 'activity_id')) : array();
+}
+
+/**
+ * 평가 때문에 학생이 이 Notebook을 열 수 없으면 그 이유를, 열 수 있으면 빈 문자열을 돌려준다.
+ * 끝나는 순간에 보낸 자동 제출은 받을 수 있게 $grace초까지 기다린다.
+ */
+function course_notebook_exam_block($notebook, $user_id, $grace = 0)
+{
+    $activity_id = intval($notebook['activity_id']);
+    $locks = course_notebook_exam_locks($user_id);
+
+    if ($locks && !in_array($activity_id, $locks, true)) {
+        return '평가 중에는 다른 자료를 열 수 없습니다. 평가 화면으로 돌아가 주세요.';
+    }
+
+    if (
+        intval($notebook['only_open'] ?? 0) === 1 &&
+        intval($notebook['grade_released']) !== 1 &&
+        ($notebook['exam_left'] === null || intval($notebook['exam_left']) <= -$grace)
+    ) {
+        return $notebook['exam_left'] === null
+            ? '아직 시작하지 않은 평가입니다. 선생님이 시작하면 화면을 새로고침해 주세요.'
+            : '지금은 닫혀 있는 평가입니다. 선생님이 다시 시작하거나 점수를 공개하면 열 수 있습니다.';
+    }
+
+    return '';
+}
+
+// 평가와 관계없이 이 Notebook을 볼 수 있는 학생인지 확인한다.
+function course_notebook_is_student($notebook)
+{
+    return intval($notebook['activity_status']) === 1 &&
+        intval($notebook['lesson_status']) === 1 &&
+        intval($notebook['lesson_visible']) === 1 &&
+        intval($notebook['activity_visible']) === 1 &&
+        course_is_active_student(intval($notebook['course_id']));
+}
+
 /**
  * 현재 사용자의 열람 자격: 'manager', 'student' 또는 null.
  * 학생은 공개된 차시와 활동만 볼 수 있다. 종료된 수업도 수강 기록이 있으면 볼 수 있다.
  */
-function course_notebook_access($notebook)
+function course_notebook_access($notebook, $grace = 0)
 {
+    global $OJ_NAME;
+
     if (
         intval($notebook['activity_status']) !== 1 ||
         intval($notebook['lesson_status']) !== 1
@@ -77,9 +152,8 @@ function course_notebook_access($notebook)
     }
 
     if (
-        intval($notebook['lesson_visible']) === 1 &&
-        intval($notebook['activity_visible']) === 1 &&
-        course_is_active_student($course_id)
+        course_notebook_is_student($notebook) &&
+        course_notebook_exam_block($notebook, (string)$_SESSION[$OJ_NAME . '_user_id'], $grace) === ''
     ) {
         return 'student';
     }
@@ -278,6 +352,13 @@ function course_notebook_normalize($json, $keep_outputs = false)
         // 학생이 답을 쓰는 칸. 지울 수는 없고 내용은 고칠 수 있다.
         if ($type !== 'code' && ($cell['metadata']['answer'] ?? null) === true) {
             $metadata = (object)array('deletable' => false, 'answer' => true);
+            // 객관식 답 칸은 고른 번호 하나만 담는다.
+            $choice = $cell['metadata']['choice'] ?? null;
+            if (is_int($choice) && $choice >= 2 && $choice <= 5) {
+                $metadata->choice = $choice;
+                $picked = trim(course_notebook_text($cell['source'] ?? ''));
+                $cell['source'] = preg_match('/^[1-5]$/D', $picked) === 1 && intval($picked) <= $choice ? $picked : '';
+            }
         }
 
         $clean = array(

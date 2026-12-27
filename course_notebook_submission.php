@@ -68,6 +68,7 @@ try {
         $view_name = (string)($rows[0]['nick'] ?? '');
         $view_is_manager = $access === 'manager';
         $view_grade = null;
+        $view_choice = null;
         $view_versions = array();
         $view_previous = null;
         $view_next = null;
@@ -84,6 +85,21 @@ try {
                     'max' => $grading['max']
                 );
                 if ($view_is_manager) {
+                    $choices = course_notebook_choice_cells(
+                        course_notebook_answer_cells((string)$view_notebook['content_json'])
+                    );
+                    try {
+                        $key = course_notebook_read_key(
+                            course_notebook_exam($activity_id)['key'], array_column($choices, 'choice')
+                        );
+                    } catch (InvalidArgumentException $e) {
+                        $key = array();     // 정답을 넣은 뒤 문항을 고친 경우
+                    }
+                    if ($key) {
+                        $view_choice = course_notebook_choice_score($choices, $key, array_column(
+                            json_decode((string)$view_work['content_json'], true)['cells'], 'source', 'id'
+                        ));
+                    }
                     $view_grade += array(
                         'submission_id' => $submission_id, 'grade_id' => $grade['id'] ?? 0,
                         'released' => $grading['released'],

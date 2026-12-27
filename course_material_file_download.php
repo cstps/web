@@ -5,6 +5,7 @@ require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_notebook.inc.php');
 
 $view_title = '학습 자료 파일 다운로드';
 
@@ -131,6 +132,13 @@ if (
 ) {
     course_file_download_error(
         '공개되지 않은 학습 자료입니다.',
+        403
+    );
+}
+
+if (!$is_manager && course_notebook_exam_locks((string)$_SESSION[$OJ_NAME.'_user_id'])) {
+    course_file_download_error(
+        '평가 중에는 첨부파일을 받을 수 없습니다.',
         403
     );
 }

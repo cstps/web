@@ -6,6 +6,7 @@ require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
 require_once('./include/course_content_sanitizer.inc.php');
+require_once('./include/course_notebook.inc.php');
 
 $view_title = '학습 자료 보기';
 
@@ -105,6 +106,13 @@ if (
     )
 ) {
     $view_errors = '<h2>공개되지 않은 학습 자료입니다.</h2>';
+    require("template/".$OJ_TEMPLATE."/error.php");
+    exit(0);
+}
+
+// 다른 자료를 잠그는 Notebook 평가 중에는 열 수 없다.
+if (!$is_manager && course_notebook_exam_locks((string)$_SESSION[$OJ_NAME.'_user_id'])) {
+    $view_errors = '<h2>평가 중에는 학습 자료를 열 수 없습니다. 평가 화면으로 돌아가 주세요.</h2>';
     require("template/".$OJ_TEMPLATE."/error.php");
     exit(0);
 }

@@ -24,7 +24,10 @@ $view_access = $view_notebook !== null ? course_notebook_access($view_notebook) 
 // 없는 활동과 권한이 없는 활동을 구분해서 알려 주지 않는다.
 if ($view_access === null) {
     http_response_code(404);
-    $view_errors = '<h2>열 수 있는 Notebook이 없습니다. 공개 여부와 수강 상태를 확인해 주세요.</h2>';
+    $view_blocked = $view_notebook !== null && course_notebook_is_student($view_notebook)
+        ? course_notebook_exam_block($view_notebook, (string)$_SESSION[$OJ_NAME . '_user_id']) : '';
+    $view_errors = '<h2>' . ($view_blocked !== '' ? $view_blocked
+        : '열 수 있는 Notebook이 없습니다. 공개 여부와 수강 상태를 확인해 주세요.') . '</h2>';
     require('template/' . $OJ_TEMPLATE . '/error.php');
     exit;
 }
@@ -32,6 +35,9 @@ if ($view_access === null) {
 $view_can_edit = course_notebook_can_edit($view_notebook);
 $view_content = (string)$view_notebook['content_json'];
 $view_work = null;
+// 코드가 없는 평가에서는 실행 도구를 보이지 않는다.
+$view_simple = intval($view_notebook['lock_others'] ?? 0) === 1 && strpos($view_content, '"cell_type":"code"') === false;
+$view_exam_over = false;
 
 try {
     $view_files = course_notebook_files($activity_id);
@@ -41,7 +47,9 @@ try {
         $user_id = (string)$_SESSION[$OJ_NAME . '_user_id'];
         $context = course_notebook_context($user_id);
         $draft = course_notebook_draft($activity_id, $user_id, $context);
-        $open = intval($view_notebook['course_status']) === 1;
+        $exam_left = course_notebook_exam_left($view_notebook);
+        $view_exam_over = intval($view_notebook['only_open'] ?? 0) === 1 && $exam_left === 0;
+        $open = intval($view_notebook['course_status']) === 1 && !$view_exam_over;
 
         if ($draft !== null) {
             $view_content = course_notebook_apply_locks($draft['content_json'], $view_content);
@@ -58,6 +66,13 @@ try {
             'can_save' => $open,
             'can_submit' => $open && intval($view_notebook['allow_submit']) === 1,
             'block_clipboard' => course_notebook_blocks_clipboard($view_notebook, $context),
+            'exam' => $view_notebook['exam_id'] === null || !$open ? null : array(
+                'left' => $exam_left,
+                'only_open' => intval($view_notebook['only_open']) === 1,
+                'lock_others' => intval($view_notebook['lock_others']) === 1,
+                'record' => intval($view_notebook['record_leave']) === 1,
+                'leave' => course_notebook_leave_summary($activity_id, $user_id)
+            ),
             'answers' => course_notebook_answer_cells((string)$view_notebook['content_json']),
             'submissions' => course_notebook_with_grades(
                 course_notebook_submissions($activity_id, $user_id, $context), $activity_id, $user_id

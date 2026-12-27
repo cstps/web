@@ -38,7 +38,8 @@ function course_notebook_context($user_id)
 
 function course_notebook_blocks_clipboard($notebook, $context)
 {
-    return $context !== '' || intval($notebook['block_code_clipboard']) === 1;
+    return $context !== '' || intval($notebook['block_code_clipboard']) === 1 ||
+        course_notebook_exam_left($notebook) > 0;
 }
 
 function course_notebook_draft($activity_id, $user_id, $context)
@@ -292,7 +293,10 @@ function course_notebook_answer_cells($original_json)
             continue;
         }
         if (isset($cell->metadata->answer)) {
-            $list[] = array('id' => $cell->id, 'template' => $cell->source, 'question' => $question);
+            $list[] = array(
+                'id' => $cell->id, 'template' => $cell->source, 'question' => $question,
+                'choice' => $cell->metadata->choice ?? 0
+            );
         } else {
             $question = $cell->source;
         }
@@ -434,4 +438,197 @@ function course_notebook_with_grades($submissions, $activity_id, $user_id)
     }
 
     return $submissions;
+}
+
+// ----- 평가: 화면 이탈 기록과 객관식 채점 -----
+
+// 활동의 평가 설정. 아직 없으면 기본값.
+function course_notebook_exam($activity_id)
+{
+    $rows = pdo_query(
+        'SELECT minutes, only_open, lock_others, record_leave, answer_key, started_at, ends_at,
+                GREATEST(0, COALESCE(TIMESTAMPDIFF(SECOND, NOW(), ends_at), 0)) AS time_left
+         FROM course_notebook_exam WHERE activity_id = ? LIMIT 1',
+        $activity_id
+    );
+
+    if ($rows === false) {
+        throw new RuntimeException('Notebook 평가 설정 조회 실패');
+    }
+
+    $row = $rows[0] ?? array();
+
+    return array(
+        'exists' => (bool)$row,
+        'minutes' => intval($row['minutes'] ?? 50),
+        'only_open' => intval($row['only_open'] ?? 1) === 1,
+        'lock_others' => intval($row['lock_others'] ?? 0) === 1,
+        'record_leave' => intval($row['record_leave'] ?? 1) === 1,
+        'key' => (string)($row['answer_key'] ?? ''),
+        'started_at' => $row['started_at'] ?? null,
+        'ends_at' => $row['ends_at'] ?? null,
+        'left' => intval($row['time_left'] ?? 0)
+    );
+}
+
+// 학생이 평가를 시작했는지와 화면을 벗어난 횟수, 시간
+function course_notebook_leave_summary($activity_id, $user_id)
+{
+    $rows = pdo_query(
+        "SELECT COALESCE(SUM(kind = 'start'), 0) AS started,
+                COALESCE(SUM(kind <> 'start'), 0) AS times,
+                COALESCE(SUM(IF(kind <> 'start', seconds, 0)), 0) AS seconds
+         FROM course_notebook_leave WHERE activity_id = ? AND user_id = ?",
+        $activity_id,
+        $user_id
+    );
+
+    if ($rows === false) {
+        throw new RuntimeException('화면 이탈 기록 조회 실패');
+    }
+
+    return array(
+        'started' => intval($rows[0]['started']) > 0,
+        'times' => intval($rows[0]['times']), 'seconds' => intval($rows[0]['seconds'])
+    );
+}
+
+/**
+ * 학생 화면이 알려 온 시작, 이탈, 복귀를 기록한다. 시각은 서버 시계를 쓴다.
+ * 이탈을 알리는 요청이 끊겼어도 복귀할 때 보낸 시간으로 기록을 남긴다.
+ */
+function course_notebook_store_leave($activity_id, $user_id, $action, $values)
+{
+    if ($action === 'begin') {
+        $values = array('id' => 'start', 'kind' => 'start');
+    }
+
+    $id = $values['id'] ?? null;
+    $kind = $values['kind'] ?? null;
+    $seconds = $values['seconds'] ?? '0';
+
+    // 화면을 닫았다가 다시 연 경우: 돌아오지 않은 기록을 모두 닫는다.
+    if ($action === 'back' && $id === 'open') {
+        if (pdo_query(
+            'UPDATE course_notebook_leave SET seconds = GREATEST(0, TIMESTAMPDIFF(SECOND, left_at, NOW()))
+             WHERE activity_id = ? AND user_id = ? AND seconds IS NULL',
+            $activity_id,
+            $user_id
+        ) === false) {
+            throw new RuntimeException('화면 복귀 기록 실패');
+        }
+        return;
+    }
+
+    if (
+        !is_string($id) || preg_match('/^[a-z0-9]{5,16}$/D', $id) !== 1 ||
+        !in_array($kind, array('start', 'hidden', 'blur'), true) ||
+        !is_string($seconds) || preg_match('/^[0-9]{1,5}$/D', $seconds) !== 1
+    ) {
+        return;
+    }
+
+    // 한 학생이 기록을 지나치게 많이 만들지 못하게 한다.
+    if (course_notebook_leave_summary($activity_id, $user_id)['times'] >= 1000) {
+        return;
+    }
+
+    $done = $action === 'leave' ? null : intval($seconds);
+
+    if (pdo_query(
+        'INSERT INTO course_notebook_leave (activity_id, user_id, client_id, kind, left_at, seconds)
+         VALUES (?, ?, ?, ?, NOW() - INTERVAL ? SECOND, ?)
+         ON DUPLICATE KEY UPDATE seconds = IF(? = 1 AND seconds IS NULL,
+             GREATEST(0, TIMESTAMPDIFF(SECOND, left_at, NOW())), seconds)',
+        $activity_id, $user_id, $id, $kind, intval($seconds), $done, $action === 'back' ? 1 : 0
+    ) === false) {
+        throw new RuntimeException('화면 이탈 기록 실패');
+    }
+}
+
+// 교사용: 학생별 화면 이탈 기록. 돌아오지 않은 기록은 지금(또는 평가가 끝난 때)까지의 시간으로 센다.
+function course_notebook_leaves($activity_id)
+{
+    $rows = pdo_query(
+        "SELECT v.user_id, v.kind, v.left_at, v.seconds IS NULL AS away,
+                COALESCE(v.seconds, GREATEST(0, TIMESTAMPDIFF(SECOND, v.left_at, LEAST(NOW(), COALESCE(x.ends_at, NOW()))))) AS seconds
+         FROM course_notebook_leave v
+         LEFT JOIN course_notebook_exam x ON x.activity_id = v.activity_id
+         WHERE v.activity_id = ?
+         ORDER BY v.left_at, v.leave_id",
+        $activity_id
+    );
+
+    if ($rows === false) {
+        throw new RuntimeException('화면 이탈 기록 조회 실패');
+    }
+
+    $list = array();
+    foreach ($rows as $row) {
+        $list[strtolower($row['user_id'])][] = array(
+            'kind' => (string)$row['kind'], 'at' => (string)$row['left_at'],
+            'seconds' => intval($row['seconds']), 'away' => intval($row['away']) === 1
+        );
+    }
+
+    return $list;
+}
+
+/**
+ * 객관식 정답 글을 읽는다. 한 줄에 "문항번호 정답 배점"이며, 정답이 여럿이면 2,4처럼 쓰고
+ * 모두 맞은 것으로 처리할 때는 "모두"라고 쓴다. $choices는 문항별 보기 수이다.
+ */
+function course_notebook_read_key($text, $choices)
+{
+    $key = array();
+
+    foreach (preg_split('/\R/u', (string)$text) as $line) {
+        $line = trim($line);
+        if ($line === '') {
+            continue;
+        }
+        if (preg_match('/^([0-9]{1,3})\s+([1-5](?:,[1-5])*|모두)\s+([0-9]{1,3}(?:\.[0-9])?)$/u', $line, $part) !== 1) {
+            throw new InvalidArgumentException('‘' . mb_substr($line, 0, 30, 'UTF-8') . '’ 줄을 읽을 수 없습니다. 1 3 2.5처럼 문항 번호, 정답, 배점을 띄어 써 주세요.');
+        }
+        $no = intval($part[1]);
+        if ($no < 1 || $no > count($choices) || isset($key[$no])) {
+            throw new InvalidArgumentException('문항 번호 ' . $no . '을 확인해 주세요. 객관식 문항은 ' . count($choices) . '개입니다.');
+        }
+        $answers = $part[2] === '모두' ? range(1, $choices[$no - 1]) : array_map('intval', explode(',', $part[2]));
+        if (max($answers) > $choices[$no - 1]) {
+            throw new InvalidArgumentException($no . '번 문항의 보기는 ' . $choices[$no - 1] . '개입니다.');
+        }
+        $key[$no] = array('answers' => $answers, 'points' => (float)$part[3], 'all' => $part[2] === '모두');
+    }
+
+    ksort($key);
+    return $key;
+}
+
+// 답 칸 가운데 객관식만 순서대로
+function course_notebook_choice_cells($cells)
+{
+    return array_values(array_filter($cells, function ($cell) {
+        return $cell['choice'] > 0;
+    }));
+}
+
+// $picked는 셀 id => 고른 번호. 점수, 만점, 틀린 문항 번호를 돌려준다.
+function course_notebook_choice_score($cells, $key, $picked)
+{
+    $score = 0;
+    $max = 0;
+    $wrong = array();
+
+    foreach ($key as $no => $item) {
+        $value = intval($picked[$cells[$no - 1]['id']] ?? 0);
+        $max += $item['points'];
+        if ($item['all'] || in_array($value, $item['answers'], true)) {
+            $score += $item['points'];
+        } else {
+            $wrong[] = $no;
+        }
+    }
+
+    return array('score' => course_notebook_score($score), 'max' => course_notebook_score($max), 'wrong' => $wrong);
 }

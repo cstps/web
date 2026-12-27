@@ -28,6 +28,7 @@
         let failures = 0;
         let stopped = !work.can_save;
         let submitting = false;
+        const hooks = {};       // 평가 화면(notebook-exam.js)이 남은 시간을 받는 곳
 
         // 실행 결과를 뺀 내용. 저장이 필요한지 비교하는 기준이 된다.
         function plain() {
@@ -108,7 +109,10 @@
                 answer = await response.json();
             } catch (error) { /* 연결이 끊겼거나 서버가 응답하지 못한 경우 */ }
 
-            if (answer && answer.ok === true) return answer;
+            if (answer && answer.ok === true) {
+                if (hooks.time) hooks.time(answer.exam_left || 0);
+                return answer;
+            }
 
             const failure = new Error(answer && answer.message ||
                 "인터넷 연결이 끊겼습니다. 내용은 이 기기에 보관하고 있으며 연결되면 자동으로 저장합니다.");
@@ -261,10 +265,12 @@
             }).filter(function (item) { return item.count > 0; });
         }
 
-        async function submit() {
+        // auto가 true이면 평가 시간이 끝나 묻지 않고 제출한다.
+        async function submit(auto) {
+            auto = auto === true;
             const notebook = options.notebook();
             if (stopped) return;
-            if (notebook.isRunning()) {
+            if (notebook.isRunning() && !auto) {
                 say("실행이 끝난 뒤 제출해 주세요.", true);
                 return;
             }
@@ -276,9 +282,10 @@
                 warnings.push("쓰지 않은 답이 " + blanks.reduce(function (sum, item) { return sum + item.count; }, 0) + "개 있습니다.");
             }
             if (left > 0) warnings.push("실행하지 않은 코드 셀이 " + left + "개 있습니다.");
-            if (!confirm(warnings.length
+            if (hooks.pause) hooks.pause();
+            if (!auto && !confirm(warnings.length
                 ? warnings.join("\n") + "\n\n이대로 제출할까요? ‘취소’를 누르면 더 쓸 수 있습니다."
-                : "지금 내용과 실행 결과를 제출할까요? 제출한 뒤에도 고쳐서 다시 제출할 수 있습니다.")) {
+                : "지금 내용" + (progress.total_cells ? "과 실행 결과를" : "을") + " 제출할까요? 제출한 뒤에도 고쳐서 다시 제출할 수 있습니다.")) {
                 if (blanks.length) notebook.showAnswer(blanks[0].id);
                 return;
             }
@@ -293,6 +300,7 @@
             if (stopped) return;
             clearTimeout(timer);
             submitting = true;
+            let done = false;
             $("nb-submit-work").disabled = true;
             const now = snapshot();
             keep(plain());
@@ -304,6 +312,7 @@
                 saved = now;
                 failures = 0;
                 firstChange = 0;
+                done = true;
                 forget();
                 paintHistory();
                 say(answer.repeat
@@ -316,6 +325,7 @@
             submitting = false;
             $("nb-submit-work").disabled = false;
             if (snapshot() !== saved && failures === 0) schedule(WAIT_MS);
+            return done;
         }
 
         async function original() {
@@ -382,6 +392,10 @@
             }
         });
 
-        return { changed: changed };
+        return {
+            changed: changed, post: post, submit: submit, hooks: hooks, notice: notice,
+            // 평가가 끝난 화면에서 더 저장하지 않게 한다.
+            stop: function (text) { stopped = true; work.can_save = false; clearTimeout(timer); say(text, true); }
+        };
     };
 })();

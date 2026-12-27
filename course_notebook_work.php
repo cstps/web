@@ -6,6 +6,8 @@
  *   action=submit   제출 (실행 결과 포함)
  *   action=load     서버에 저장된 작업 다시 받기
  *   action=original 교사 원본 받기
+ *   action=time     평가의 남은 시간 확인
+ *   action=begin, leave, back  평가 시작 확인, 화면 이탈과 복귀 기록
  */
 
 ob_start();
@@ -15,6 +17,9 @@ require_once('./include/const.inc.php');
 require_once('./include/course_functions.inc.php');
 require_once('./include/course_notebook.inc.php');
 require_once('./include/course_notebook_work.inc.php');
+
+// 평가가 끝나는 순간에 보낸 자동 제출을 받아 주는 시간(초)
+const COURSE_NOTEBOOK_EXAM_GRACE = 90;
 
 function notebook_work_fail($status, $reason, $message)
 {
@@ -44,10 +49,39 @@ session_write_close();
 
 if (
     $notebook === null ||
-    course_notebook_access($notebook) !== 'student' ||
+    course_notebook_access($notebook, COURSE_NOTEBOOK_EXAM_GRACE) !== 'student' ||
     intval($notebook['course_status']) !== 1
 ) {
-    notebook_work_fail(403, 'closed', '지금은 이 활동에 저장할 수 없습니다. 활동이 비공개로 바뀌었거나 수업이 끝났습니다.');
+    $blocked = $notebook !== null && course_notebook_is_student($notebook)
+        ? course_notebook_exam_block($notebook, $user_id, COURSE_NOTEBOOK_EXAM_GRACE) : '';
+    notebook_work_fail(403, 'closed', $blocked !== '' ? $blocked
+        : '지금은 이 활동에 저장할 수 없습니다. 활동이 비공개로 바뀌었거나 수업이 끝났습니다.');
+}
+
+$exam_left = course_notebook_exam_left($notebook);
+
+// 점수를 공개한 평가는 다시 볼 수만 있다.
+if (
+    intval($notebook['only_open'] ?? 0) === 1 &&
+    intval($notebook['exam_left'] ?? -COURSE_NOTEBOOK_EXAM_GRACE) <= -COURSE_NOTEBOOK_EXAM_GRACE
+) {
+    notebook_work_fail(403, 'closed', '끝난 평가입니다. 더 고칠 수 없습니다.');
+}
+
+if (in_array($action, array('time', 'begin', 'leave', 'back'), true)) {
+    try {
+        if ($action !== 'time' && $exam_left > 0 && intval($notebook['record_leave']) === 1) {
+            course_notebook_store_leave($activity_id, $user_id, $action, $_POST);
+        }
+        $answer = array('ok' => true, 'exam_left' => $exam_left);
+        if ($action !== 'time') {
+            $answer['leave'] = course_notebook_leave_summary($activity_id, $user_id);
+        }
+    } catch (Throwable $e) {
+        error_log('[course_notebook_work] ' . $e->getMessage());
+        notebook_work_fail(500, 'server', '기록하지 못했습니다.');
+    }
+    course_notebook_json($answer);
 }
 
 try {
@@ -112,7 +146,7 @@ try {
 }
 
 global $dbh;
-$answer = array('ok' => true);
+$answer = array('ok' => true, 'exam_left' => $exam_left);
 
 try {
     $dbh->beginTransaction();

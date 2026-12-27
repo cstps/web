@@ -19,7 +19,8 @@
         notebook = createNotebook({
             root: $("notebook"), content: content, files: data.files,
             authoring: edit !== null, readOnly: data.read_only === true,
-            uploads: !(work && work.context),
+            uploads: !(work && (work.context || work.exam && work.exam.left > 0 && work.exam.lock_others)),
+            simple: data.simple === true,
             onChange: function () {
                 version += 1;
                 dirty = edit !== null;
@@ -47,6 +48,7 @@
             notebook: function () { return notebook; },
             open: open
         });
+        createNotebookExam({ work: work, keeper: keeper });
     }
 
     if ($("nb-export")) $("nb-export").addEventListener("click", function () {
