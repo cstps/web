@@ -47,7 +47,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
         </details>
     <?php endif; ?>
     <p>
-        <?php if ($view_work === null || $view_work['context'] === ''): ?>
+        <?php if ($view_work === null): // 학생에게는 보이지 않는다. ?>
             <button type="button" class="nb-button" id="nb-export">ipynb로 내려받기</button>
         <?php endif; ?>
         <?php if ($view_work !== null && $view_work['can_save']): ?>
