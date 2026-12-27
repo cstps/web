@@ -522,7 +522,7 @@ function course_notebook_store_leave($activity_id, $user_id, $action, $values)
 
     if (
         !is_string($id) || preg_match('/^[a-z0-9]{5,16}$/D', $id) !== 1 ||
-        !in_array($kind, array('start', 'hidden', 'blur'), true) ||
+        !in_array($kind, array('start', 'hidden', 'blur', 'split'), true) ||
         !is_string($seconds) || preg_match('/^[0-9]{1,5}$/D', $seconds) !== 1
     ) {
         return;

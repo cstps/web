@@ -53,7 +53,7 @@
         list.forEach(function (item) {
             add(rows, "li", item.after ? "nb-dim" : "", item.at.slice(5, 19) + ", " +
                 (item.away ? "돌아오지 않음" : span(item.seconds)) +
-                (item.kind === "blur" ? ", 다른 창" : ", 화면 가림") + (item.after ? ", 마지막 제출 뒤" : ""));
+                ({ blur: ", 다른 창", split: ", 화면 나눔" }[item.kind] || ", 화면 가림") + (item.after ? ", 마지막 제출 뒤" : ""));
         });
     }
 

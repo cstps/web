@@ -54,8 +54,8 @@ $notebook_visible = intval($view_notebook['lesson_visible']) === 1 && intval($vi
             <tbody id="nb-exam-rows"></tbody>
         </table>
     </div>
-    <p class="nb-dim">10초마다 자동으로 새로고침합니다. 화면 이탈은 이 화면이 가려지거나 다른 창을 3초 넘게 쓴 기록입니다.
-        어느 사이트를 열었는지는 알 수 없고, 알림이나 화면 꺼짐도 포함됩니다. 다른 기기를 쓴 것은 기록되지 않습니다.
+    <p class="nb-dim">10초마다 자동으로 새로고침합니다. 화면 이탈은 이 화면이 가려지거나, 다른 창을 3초 넘게 쓰거나, 아이패드에서 화면을 나눈 기록입니다.
+        어느 사이트를 열었는지는 알 수 없고, 알림이나 화면 꺼짐도 포함됩니다. 다른 기기를 쓴 것과 아이패드에서 다른 앱을 화면 위에 띄운 것은 기록되지 않습니다.
         부정행위인지는 상황을 확인한 뒤 판단해 주세요.</p>
     <section id="nb-choice-box" hidden>
         <h2>객관식 문항</h2>
@@ -77,6 +77,6 @@ $notebook_visible = intval($view_notebook['lesson_visible']) === 1 && intval($vi
     'token' => course_notebook_token(),
     'state' => $view_state
 )) ?></script>
-<script src="<?= $notebook_asset ?>js/notebook-exam-admin.js?v=8"></script>
+<script src="<?= $notebook_asset ?>js/notebook-exam-admin.js?v=9"></script>
 </body>
 </html>

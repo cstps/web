@@ -72,7 +72,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
 <script src="<?= $notebook_asset ?>js/notebook-view.js?v=8"></script>
 <script src="<?= $notebook_asset ?>js/notebook-answer.js?v=7"></script>
 <script src="<?= $notebook_asset ?>js/notebook-work.js?v=8"></script>
-<script src="<?= $notebook_asset ?>js/notebook-exam.js?v=8"></script>
+<script src="<?= $notebook_asset ?>js/notebook-exam.js?v=9"></script>
 <script src="<?= $notebook_asset ?>js/notebook-page.js?v=8"></script>
 </body>
 </html>
