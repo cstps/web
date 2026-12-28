@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>과적합: 외우기와 배우기 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>과적합: 외우기와 배우기</h1>
+<p class="lead">곡선을 복잡하게 만들수록 훈련 점에는 잘 맞습니다. 처음 보는 점에도 잘 맞을까요? 자료는 지어낸 것입니다.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div><section class="box"><h2>복잡한 정도와 오차</h2><canvas id="cv2" class="scroll"></canvas></section>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>차수를 1에서 9까지 하나씩 올려 보세요. 훈련 오차는 계속 줄어드나요?</li><li>테스트 오차가 가장 작은 차수를 찾으세요. 그 앞과 뒤에서는 왜 오차가 클까요?</li><li>‘새 자료’를 여러 번 눌러 보세요. 차수가 1일 때와 9일 때, 어느 쪽 곡선이 더 많이 바뀌나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>과적합(overfitting)</strong>은 훈련 자료만 외워서 새 자료에는 틀리는 것입니다.</li><li><strong>과소적합(underfitting)</strong>은 모델이 너무 단순해서 훈련 자료도 잘 못 맞히는 것입니다.</li><li>모델을 고를 때는 훈련 오차가 아니라 <strong>처음 보는 자료의 오차</strong>를 봅니다.</li></ul></section>
+</div>
+</main>
+<script src="overfit.js?v=1"></script>
+</body>
+</html>

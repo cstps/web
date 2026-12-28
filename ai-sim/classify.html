@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경계 긋기: 분류 모델 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>경계 긋기: 분류 모델</h1>
+<p class="lead">점을 찍으면 모델이 바탕을 색칠해 경계를 보여 줍니다. 결정트리와 최근접 이웃은 경계의 모양이 어떻게 다를까요?</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>‘섞인 두 무리’에서 결정트리의 깊이를 1에서 6까지 늘려 보세요. 경계가 어떻게 복잡해지나요?</li><li>최근접 이웃에서 k를 1과 15로 바꾸어 보세요. 훈련 정확도가 100%인 쪽이 언제나 더 좋은 모델일까요?</li><li>‘가운데와 바깥’에서 깊이 1인 결정트리로 나눌 수 있나요? 깊이가 몇이면 되나요?</li><li>초록 무리 한가운데에 주황 점을 하나 찍어 보세요. 어느 모델이 더 크게 흔들리나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>결정트리(decision tree)</strong>는 한 번에 한 가지 특징만 물어봅니다. 그래서 경계가 가로와 세로 선으로 이루어집니다.</li><li><strong>최근접 이웃(k-NN)</strong>은 가장 가까운 점 k개를 보고 많은 쪽을 따릅니다.</li><li>여기에 나오는 정확도는 <strong>훈련 정확도</strong>입니다. 새 자료에서의 실력은 따로 확인해야 합니다.</li></ul></section>
+</div>
+</main>
+<script src="classify.js?v=1"></script>
+</body>
+</html>

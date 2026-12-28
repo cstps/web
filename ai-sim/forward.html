@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>입력에서 출력까지: 순전파와 소프트맥스 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>입력에서 출력까지: 순전파와 소프트맥스</h1>
+<p class="lead">단맛과 아삭함을 바꾸면 신경망 속의 수가 차례로 바뀝니다. 노드를 누르면 계산 과정을 볼 수 있습니다.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas><p id="calc" class="mono under" aria-live="polite"></p></section><section class="box"><div id="ui"></div><h2>확률(probability)</h2><div id="bars"></div><p class="msg" id="msg"></p></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>‘사과’와 ‘새우’를 눌러 은닉 노드의 값이 어떻게 달라지는지 보세요. 값이 0이 되는 노드가 있나요?</li><li>출력 노드를 눌러 점수가 확률로 바뀌는 과정을 읽어 보세요. 세 확률의 합은 얼마인가요?</li><li>단맛을 5로 두고 아삭함을 0에서 10까지 움직여 보세요. 답이 바뀌는 곳에서 확률은 어떻게 되나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>순전파(forward propagation)</strong>는 입력층에서 출력층까지 차례로 계산하는 것입니다.</li><li><strong>ReLU</strong>는 0보다 작은 값을 0으로 바꾸고, 0보다 큰 값은 그대로 둡니다.</li><li><strong>소프트맥스(softmax)</strong>는 점수들을 모두 더해 1이 되는 확률로 바꿉니다.</li><li>이 신경망의 가중치는 교과서의 식품 15가지로 학습한 뒤 소수 첫째 자리로 줄인 것입니다. 입력은 10으로 나누어 넣습니다.</li></ul></section>
+</div>
+</main>
+<script src="forward.js?v=1"></script>
+</body>
+</html>

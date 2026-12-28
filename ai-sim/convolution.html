@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>필터로 훑기: 합성곱과 풀링 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>필터로 훑기: 합성곱과 풀링</h1>
+<p class="lead">작은 필터가 그림 위를 한 칸씩 움직이며 특징을 찾습니다. 결과의 칸을 누르면 그 값이 어떻게 나왔는지 보여 줍니다.</p>
+<div class="cols half"><section class="box"><h2>입력 그림 (12 × 12)</h2><canvas id="cv"></canvas><p class="name under">칸을 누르거나 끌어 그림을 고칠 수 있습니다.</p><div id="ui"></div></section><section class="box"><h2>합성곱 결과 (10 × 10)</h2><canvas id="cv2"></canvas><p id="calc" class="mono under" aria-live="polite"></p></section></div><div class="cols half"><section class="box"><h2>필터 (3 × 3)</h2><div id="uf"></div><canvas id="cvf"></canvas><p class="name under">칸을 누르면 -1, 0, 1로 바뀝니다.</p></section><section class="box"><h2>최대 풀링 결과 (5 × 5)</h2><canvas id="cv3" class="scroll"></canvas><p class="under">합성곱 결과를 2 × 2칸씩 묶어 가장 큰 값만 남긴 것입니다.</p></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>‘네모’ 그림에 ‘세로 윤곽’과 ‘가로 윤곽’ 필터를 번갈아 써 보세요. 어느 곳의 값이 커지나요?</li><li>결과에서 가장 진한 칸을 눌러 계산을 읽어 보세요.</li><li>그림을 오른쪽으로 한 칸 옮기고 풀링 결과를 비교하세요. 합성곱 결과보다 적게 바뀌나요?</li><li>필터를 직접 고쳐 대각선을 찾는 필터를 만들어 보세요.</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>합성곱(convolution)</strong>: 겹친 칸끼리 곱해 모두 더하는 일을 자리마다 되풀이합니다. 퍼셉트론의 가중합과 같은 계산입니다.</li><li><strong>필터(filter, kernel)</strong>는 가중치입니다. 합성곱 신경망은 필터의 수를 <strong>스스로 배웁니다</strong>.</li><li>여기서는 0보다 작은 값을 0으로 바꾸는 ReLU까지 한 결과를 보여 줍니다.</li><li><strong>풀링(pooling)</strong>은 크기를 줄이고, 조금 옮겨져도 비슷한 결과가 나오게 합니다.</li></ul></section>
+</div>
+</main>
+<script src="convolution.js?v=1"></script>
+</body>
+</html>

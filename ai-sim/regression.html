@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직선 맞추기: 선형 회귀 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>직선 맞추기: 선형 회귀</h1>
+<p class="lead">점들을 가장 잘 나타내는 직선은 무엇일까요? 먼저 손으로 맞추고, 다음에는 컴퓨터가 스스로 찾게 합니다. 자료는 지어낸 것입니다.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div><div class="cols"><section class="box"><h2>오차 곡선</h2><p>절편을 지금 값으로 두고 기울기만 바꿀 때 평균 제곱 오차(MSE)가 어떻게 달라지는지 그린 것입니다. 주황색 점이 지금의 직선입니다.</p><canvas id="cv2" class="scroll"></canvas></section><section class="box"><h2>스스로 배우기</h2><p>오차가 줄어드는 쪽으로 기울기와 절편을 조금씩 고칩니다. 이 방법을 경사 하강법이라고 하고, 16차시에 자세히 배웁니다.</p><div id="ui2"></div><div id="nums2"></div></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>‘오차 제곱 보이기’를 켜고, 네모의 넓이가 모두 작아지도록 기울기와 절편을 맞추어 보세요.</li><li>내가 찾은 가장 작은 MSE를 적은 뒤 ‘가장 좋은 직선’을 눌러 비교하세요.</li><li>그림의 빈 곳을 눌러 다른 점들과 멀리 떨어진 점을 하나 넣으세요. 가장 좋은 직선이 어떻게 움직이나요?</li><li>학습률을 0.05, 0.5, 1.1로 바꾸어 배우게 해 보세요. 무엇이 다른가요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>오차(error)</strong>는 실젯값에서 예측값을 뺀 것입니다. 그림에서는 점과 직선 사이의 세로 길이입니다.</li><li><strong>평균 제곱 오차(MSE)</strong>는 오차를 제곱해 평균 낸 값입니다. 작을수록 잘 맞습니다.</li><li>직선이 모든 점을 지날 필요는 없습니다.</li><li>주어진 자료의 범위를 벗어난 곳에서는 예측을 믿기 어렵습니다.</li></ul></section>
+</div>
+</main>
+<script src="regression.js?v=1"></script>
+</body>
+</html>

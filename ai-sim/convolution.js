@@ -1,0 +1,20 @@
+(function () {
+'use strict';
+var N = 12, im, out, pool, cur = [3, 1], pen = 1, FL = { v: ['세로 윤곽', [-1, 0, 1, -1, 0, 1, -1, 0, 1]], h: ['가로 윤곽', [-1, -1, -1, 0, 0, 0, 1, 1, 1]], d: ['대각선', [1, -1, -1, -1, 1, -1, -1, -1, 1]], s: ['흐리게', [1, 1, 1, 1, 1, 1, 1, 1, 1]] }, f = FL.v[1].slice();
+function preset(k) { im = []; for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) im.push(k === 'box' ? +(i > 2 && i < 9 && j > 2 && j < 9) : k === 'seven' ? +((i === 2 && j > 2 && j < 9) || (i > 2 && i < 10 && (j === 8 - Math.floor((i - 2) / 2)))) : k === 'x' ? +((i === j || i + j === 11) && i > 1 && i < 10) : 0); }
+function run() { out = []; pool = []; var i, j, a, b, s; for (i = 0; i < 10; i++) for (j = 0; j < 10; j++) { s = 0; for (a = 0; a < 3; a++) for (b = 0; b < 3; b++) s += im[(i + a) * N + j + b] * f[a * 3 + b]; out.push(s); } for (i = 0; i < 5; i++) for (j = 0; j < 5; j++) pool.push(Math.max(0, out[i * 20 + j * 2], out[i * 20 + j * 2 + 1], out[i * 20 + 10 + j * 2], out[i * 20 + 11 + j * 2])); }
+function grid(p, n, val, color, label, size) { var g = p.g, c = p.W / n, i; for (i = 0; i < n * n; i++) { var x = p.L + (i % n) * c, y = p.T + Math.floor(i / n) * c; g.fillStyle = color(val[i]); g.fillRect(x, y, c, c); g.strokeStyle = '#d6dde1'; g.lineWidth = 1; g.strokeRect(x, y, c, c); if (label) p.text(label(val[i]), x + c / 2, y + c / 2 + 1, label.dark && label.dark(val[i]) ? '#fff' : S.C.ink, Math.min(size || 16, c * .5)); } return c; }
+function box(p, c, i, j, n, col) { p.g.strokeStyle = col; p.g.lineWidth = 4; p.g.strokeRect(p.L + j * c, p.T + i * c, n * c, n * c); }
+function red(v) { return v <= 0 ? '#fff' : 'rgba(20,107,83,' + Math.min(1, .15 + v / 3.4) + ')'; } function num(v) { return Math.max(0, v); } num.dark = function (v) { return v >= 2; };
+preset('box'); run();
+var p1 = new S.Plot('cv', { x: [0, 12], y: [12, 0], bare: 1, ratio: 1, draw: function (p) { box(p, grid(p, N, im, function (v) { return v ? '#2c353b' : '#fff'; }), cur[0], cur[1], 3, S.C.b); }, tap: function (x, y) { var i = Math.floor(y) * N + Math.floor(x); if (x < 0 || y < 0 || x >= 12 || y >= 12) return; pen = im[i] ? 0 : 1; im[i] = pen; show(); }, drag: function (x, y) { if (x < 0 || y < 0 || x >= 12 || y >= 12) return; im[Math.floor(y) * N + Math.floor(x)] = pen; show(); } });
+function pick(x, y) { cur = [Math.max(0, Math.min(9, Math.floor(y))), Math.max(0, Math.min(9, Math.floor(x)))]; show(); }
+var p2 = new S.Plot('cv2', { x: [0, 10], y: [10, 0], bare: 1, ratio: 1, draw: function (p) { box(p, grid(p, 10, out, red, num), cur[0], cur[1], 1, S.C.b); }, tap: pick, drag: pick });
+var pf = new S.Plot('cvf', { x: [0, 3], y: [3, 0], margin: [4, 4, 4, 4], ratio: function (w) { return w; }, draw: function (p) { grid(p, 3, f, function (v) { return v > 0 ? S.C.la : v < 0 ? S.C.lb : '#fff'; }, function (v) { return v; }, 26); }, tap: function (x, y) { var i = Math.floor(y) * 3 + Math.floor(x); f[i] = f[i] >= 1 ? -1 : f[i] + 1; fc.set(''); show(); } });
+var p3 = new S.Plot('cv3', { x: [0, 5], y: [5, 0], bare: 1, ratio: 1, draw: function (p) { grid(p, 5, pool, red, num, 24); } });
+S.choice('ui', '그림', [['box', '네모'], ['seven', '숫자 7'], ['x', '엑스'], ['none', '빈칸']], 'box', function (k) { preset(k); show(); }); S.buttons('ui', [['← 옮기기', function () { shift(-1); }], ['옮기기 →', function () { shift(1); }]]);
+function shift(d) { im = im.map(function (_, i) { var j = i % N - d; return j < 0 || j >= N ? 0 : im[i - d]; }); show(); }
+var fc = S.choice('uf', '', Object.keys(FL).map(function (k) { return [k, FL[k][0]]; }), 'v', function (k) { f = FL[k][1].slice(); show(); });
+function show() { run(); [p1, p2, pf, p3].forEach(function (p) { p.redraw(); }); var t = [], a, b, v = out[cur[0] * 10 + cur[1]]; for (a = 0; a < 3; a++) { var r = []; for (b = 0; b < 3; b++) { var q = f[a * 3 + b]; r.push(im[(cur[0] + a) * N + cur[1] + b] + '×' + (q < 0 ? '(' + q + ')' : q)); } t.push(r.join(' + ')); } S.$('calc').textContent = '주황 테두리의 계산\n' + t.join(' +\n') + '\n= ' + v + (v < 0 ? '\nReLU를 거쳐 0' : ''); }
+show();
+})();

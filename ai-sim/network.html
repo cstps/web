@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>은닉층이 하는 일: 다층 신경망 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>은닉층이 하는 일: 다층 신경망</h1>
+<p class="lead">은닉층의 노드를 늘리면 직선 하나로 나눌 수 없던 문제도 풀 수 있습니다. 신경망이 배우는 모습을 지켜보세요.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div><div class="cols"><section class="box"><h2>은닉 노드가 저마다 보는 것</h2><canvas id="cv3" class="scroll"></canvas><p class="under">진한 곳일수록 그 노드의 값이 큽니다. 노드 하나는 직선 하나를 긋고, 출력층이 이것들을 섞어 위의 경계를 만듭니다.</p></section><section class="box"><h2>손실(loss)</h2><canvas id="cv2" class="scroll"></canvas></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>은닉 노드를 0개로 하고 XOR를 배우게 하세요. 점들이 나누어지나요?</li><li>노드를 2개, 4개로 늘려 다시 해 보세요. 정확도가 100%가 되는 데 몇 에폭쯤 걸리나요?</li><li>노드가 2개일 때 ‘가중치 새로 뽑기’를 여러 번 해 보세요. 늘 성공하나요?</li><li>‘가운데와 바깥’은 노드가 적어도 몇 개 있어야 잘 나누어지나요? 활성화 함수를 ‘없음’으로 바꾸면 어떻게 되나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>은닉층(hidden layer)</strong>은 입력층과 출력층 사이의 층입니다.</li><li><strong>활성화 함수(activation function)</strong>가 없으면 층을 아무리 쌓아도 직선 하나로 나누는 것과 같습니다.</li><li><strong>역전파(backpropagation)</strong>로 오차를 뒤쪽 층에서 앞쪽 층으로 나누어 전하며 모든 가중치를 고칩니다.</li><li>시작 가중치에 따라 배우는 데 실패할 수도 있습니다.</li></ul></section>
+</div>
+</main>
+<script src="network.js?v=1"></script>
+</body>
+</html>

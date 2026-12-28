@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이상한 값과 상관계수 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>이상한 값과 상관계수</h1>
+<p class="lead">점 하나가 잘못 적히면 평균과 상관계수가 얼마나 달라질까요? 점을 끌어 움직여 보세요. 자료는 지어낸 것입니다.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>주황색 점을 오른쪽 아래로 끌어 보세요. 상관계수가 어떻게 바뀌나요?</li><li>같은 점을 위아래로 움직이며 평균과 중앙값 가운데 어느 쪽이 더 많이 바뀌는지 보세요.</li><li>상관계수를 0에 가깝게 만들어 보세요. 점을 몇 개나 움직여야 했나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>상관계수(correlation coefficient)</strong>는 두 값이 직선처럼 함께 변하는 정도입니다. -1에서 1 사이입니다.</li><li><strong>이상치(outlier)</strong>는 다른 값들과 많이 떨어진 값입니다. 잘못 적은 값인지, 정말 특별한 값인지 먼저 확인합니다.</li><li>상관계수가 크다고 해서 한쪽이 다른 쪽의 <strong>원인</strong>이라는 뜻은 아닙니다.</li></ul></section>
+</div>
+</main>
+<script src="outlier.js?v=1"></script>
+</body>
+</html>

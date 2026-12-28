@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퍼셉트론 하나로 나누기 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>퍼셉트론 하나로 나누기</h1>
+<p class="lead">가중치와 편향을 움직여 1과 0을 직선 하나로 나누어 보세요. 스스로 배우게 할 수도 있습니다.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>AND를 고르고 네 점이 모두 맞게 만들어 보세요. 편향만 바꾸면 직선은 어떻게 움직이나요?</li><li>‘한 번 고치기’를 누르며 어느 점에서 틀렸고 무엇이 바뀌었는지 읽어 보세요.</li><li>XOR를 손으로도, 배우게 해서도 맞혀 보세요. 되나요? 왜 그럴까요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>가중합</strong>에 <strong>편향(bias)</strong>을 더한 값이 0보다 크면 1, 아니면 0입니다.</li><li>틀렸을 때만 고칩니다. 가중치에 학습률 × 오차 × 입력을 더합니다. 여기의 학습률은 0.5입니다.</li><li>퍼셉트론 하나는 직선 하나만 그을 수 있습니다.</li></ul></section>
+</div>
+</main>
+<script src="perceptron.js?v=1"></script>
+</body>
+</html>
