@@ -57,7 +57,11 @@
 .nb-editor .cm-content { padding: 10px 0; min-height: 44px; }
 .nb-editor .cm-gutters { border-right: 0; background: var(--nb-soft); color: #7a8794; }
 .nb-editor .cm-activeLine, .nb-editor .cm-activeLineGutter { background: transparent; }
-.nb-editor .cm-focused .cm-activeLine, .nb-editor .cm-focused .cm-activeLineGutter { background: #eef5f9; }
+/* 선택 색은 글자 뒤에 칠해지므로 현재 줄의 배경은 비치는 색으로 둔다. */
+.nb-editor .cm-focused .cm-activeLine { background: rgba(11, 110, 153, .07); }
+.nb-editor .cm-focused .cm-activeLineGutter { background: #eef5f9; }
+.nb-editor .cm-editor .cm-selectionLayer .cm-selectionBackground { background: #c9dfea !important; }
+.nb-editor .cm-editor.cm-focused .cm-selectionLayer .cm-selectionBackground { background: #85cff2 !important; }
 
 .nb-keys { display: none; }
 @media (hover: none), (pointer: coarse) {

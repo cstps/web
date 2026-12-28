@@ -12,7 +12,7 @@ $notebook_visible = intval($view_notebook['lesson_visible']) === 1 && intval($vi
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - 평가 관리</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=9">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=10">
 </head>
 <body class="nb-page">
 <header class="nb-top">
