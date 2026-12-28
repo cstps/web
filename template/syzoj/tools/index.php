@@ -9,12 +9,64 @@ $ai_tools_registry = require(
     __DIR__ . "/../../../include/ai_tools_registry.inc.php"
 );
 
+// 편의 도구를 묶음별로 나눈다. 묶음을 적지 않은 도구는 마지막 ‘그 밖의 도구’에 보인다.
+$utility_groups = [
+    'class' => ['title' => '수업 운영', 'items' => []],
+    'office' => ['title' => '글, 숫자, 주소', 'items' => []],
+    'explore' => ['title' => '탐구와 체험', 'items' => []],
+    'etc' => ['title' => '그 밖의 도구', 'items' => []],
+];
+
+foreach ($tools_registry as $tool) {
+    if (
+        isset($tool['message_var']) &&
+        isset(${$tool['message_var']})
+    ) {
+        $tool['title'] = ${$tool['message_var']};
+    }
+
+    $group = isset($tool['group']) && isset($utility_groups[$tool['group']])
+        ? $tool['group']
+        : 'etc';
+    $utility_groups[$group]['items'][] = $tool;
+}
+
+$tools_escape = function ($text) {
+    return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
+};
+
+$tools_print_groups = function ($groups) use ($tools_escape) {
+    ?>
+    <div class="tools-groups">
+        <?php foreach ($groups as $group): ?>
+            <?php if (!$group['items']) { continue; } ?>
+            <div class="tools-group">
+                <h3><?php echo $tools_escape($group['title']); ?></h3>
+                <ul>
+                    <?php foreach ($group['items'] as $item): ?>
+                        <li>
+                            <a href="<?php echo $tools_escape($item['url']); ?>">
+                                <i class="<?php echo $tools_escape($item['icon']); ?> icon" aria-hidden="true"></i>
+                                <span>
+                                    <strong><?php echo $tools_escape($item['title']); ?></strong>
+                                    <?php echo $tools_escape($item['description']); ?>
+                                </span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+};
+
 include(__DIR__ . "/../header.php");
 ?>
 
 <link
     rel="stylesheet"
-    href="/template/syzoj/tools/tools.css?v=20261228-1">
+    href="/template/syzoj/tools/tools.css?v=20261228-2">
 
 <div class="ui container tools-page">
     <section class="tools-hero">
@@ -38,121 +90,23 @@ include(__DIR__ . "/../header.php");
         </nav>
     </section>
 
-    <h2 class="tools-section-title" id="utility">
-        편의 도구
-    </h2>
+    <section class="tools-section" id="utility">
+        <h2>편의 도구</h2>
+        <?php $tools_print_groups($utility_groups); ?>
+    </section>
 
-    <div class="tools-grid">
-        <?php foreach ($tools_registry as $tool): ?>
-            <?php
-            $tool_title = $tool['title'];
-
-            if (
-                isset($tool['message_var']) &&
-                isset(${$tool['message_var']})
-            ) {
-                $tool_title = ${$tool['message_var']};
-            }
-            ?>
-
-            <a
-                class="tools-card"
-                href="<?php
-                echo htmlspecialchars(
-                    $tool['url'],
-                    ENT_QUOTES,
-                    'UTF-8'
-                );
-                ?>">
-
-                <div class="tools-card-icon">
-                    <i class="<?php
-                    echo htmlspecialchars(
-                        $tool['icon'],
-                        ENT_QUOTES,
-                        'UTF-8'
-                    );
-                    ?> icon"></i>
-                </div>
-
-                <div class="tools-card-title">
-                    <?php
-                    echo htmlspecialchars(
-                        $tool_title,
-                        ENT_QUOTES,
-                        'UTF-8'
-                    );
-                    ?>
-                </div>
-
-                <div class="tools-card-meta">
-                    <?php
-                    echo htmlspecialchars(
-                        $tool['meta'],
-                        ENT_QUOTES,
-                        'UTF-8'
-                    );
-                    ?>
-                </div>
-
-                <div class="tools-card-description">
-                    <?php
-                    echo htmlspecialchars(
-                        $tool['description'],
-                        ENT_QUOTES,
-                        'UTF-8'
-                    );
-                    ?>
-                </div>
-
-                <div class="tools-card-footer">
-                    <span>
-                        <?php
-                        echo htmlspecialchars(
-                            $tool['category'],
-                            ENT_QUOTES,
-                            'UTF-8'
-                        );
-                        ?>
-                    </span>
-
-                    <span>
-                        열기
-                        <i class="right chevron icon"></i>
-                    </span>
-                </div>
-            </a>
-        <?php endforeach; ?>
-    </div>
-
-    <section class="tools-ai" id="ai">
-        <div class="tools-ai-head">
-            <h2 class="tools-section-title">인공지능 도구</h2>
+    <section class="tools-section tools-section-ai" id="ai">
+        <div class="tools-section-head">
+            <h2>인공지능 도구</h2>
             <a href="/ai-sim/">그림과 함께 모두 보기 <i class="right chevron icon"></i></a>
         </div>
 
-        <p class="tools-ai-description">
+        <p>
             직접 움직여 보며 인공지능의 원리를 살펴보는 시뮬레이터입니다.
             로그인하지 않아도 쓸 수 있습니다.
         </p>
 
-        <div class="tools-ai-grid">
-            <?php foreach ($ai_tools_registry as $group): ?>
-                <div class="tools-ai-group">
-                    <h3><?php echo htmlspecialchars($group['title'], ENT_QUOTES, 'UTF-8'); ?></h3>
-                    <ul>
-                        <?php foreach ($group['items'] as $item): ?>
-                            <li>
-                                <a href="<?php echo htmlspecialchars($item['url'], ENT_QUOTES, 'UTF-8'); ?>">
-                                    <strong><?php echo htmlspecialchars($item['title'], ENT_QUOTES, 'UTF-8'); ?></strong>
-                                    <span><?php echo htmlspecialchars($item['description'], ENT_QUOTES, 'UTF-8'); ?></span>
-                                </a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                </div>
-            <?php endforeach; ?>
-        </div>
+        <?php $tools_print_groups($ai_tools_registry); ?>
     </section>
 </div>
 
