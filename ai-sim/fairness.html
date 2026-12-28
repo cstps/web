@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>누구에게 잘 맞는 인공지능인가 | 인공지능 기초 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=1">
+<script src="sim.js?v=1"></script>
+</head>
+<body>
+<main>
+<h1>누구에게 잘 맞는 인공지능인가</h1>
+<p class="lead">말끝이 올라가면 ‘묻는 말’로 알아듣는 인공지능입니다. 어린이는 어른보다 목소리가 높습니다. 누구의 목소리로 배웠는지에 따라 결과가 어떻게 달라지는지 보세요. 자료는 모두 지어낸 수입니다.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas><p class="name under">선보다 위에 있으면 ‘묻는 말’이라고 답합니다. 테두리가 검은 점은 틀린 것입니다.</p></section><section class="box"><div id="ui"></div><h2>정확도</h2><div id="bars"></div><p class="msg" id="msg" aria-live="polite"></p></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>‘말끝의 높이만’ 볼 때 훈련 자료의 어린이 비율을 0%에서 100%까지 움직여 보세요. 두 집단이 모두 잘 맞는 곳이 있나요?</li><li>선을 직접 움직여도 두 집단을 모두 맞힐 수 있는지 찾아보세요.</li><li>‘평소 높이와의 차이’를 보게 하면 무엇이 달라지나요? 집단을 알려 주는 정보를 지우는 것이 늘 좋은가요?</li><li>훈련 속 어린이를 0%로 두고, 실제로 쓰는 사람 가운데 어린이의 비율을 바꾸어 보세요. 전체 정확도만 보면 무엇을 놓치나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>데이터 편향(bias)</strong>: 훈련 자료에 적게 들어 있는 집단은 규칙을 정할 때 거의 고려되지 않습니다.</li><li>전체 정확도는 쓰는 사람이 많은 집단의 정확도에 가깝습니다. <strong>집단마다 따로</strong> 구해야 합니다.</li><li>더 많이 모으는 것과 더 알맞은 특징을 쓰는 것이 모두 도움이 됩니다.</li><li>여기서 인공지능은 훈련 자료를 가장 많이 맞히는 곳에 선을 긋습니다.</li></ul></section>
+</div>
+</main>
+<script src="fairness.js?v=1"></script>
+</body>
+</html>

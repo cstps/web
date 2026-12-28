@@ -235,6 +235,8 @@ function course_copy_create(PDO $db, array $course, array $lessons, array $activ
                     SELECT ?, max_score, 0, ? FROM course_notebook_grading WHERE activity_id = ?', array($to, $user, $from));
                 course_copy_run($db, 'INSERT INTO course_notebook_exam (activity_id, minutes, only_open, lock_others, record_leave, answer_key, updated_by)
                     SELECT ?, minutes, only_open, lock_others, record_leave, answer_key, ? FROM course_notebook_exam WHERE activity_id = ?', array($to, $user, $from));
+                course_copy_run($db, 'INSERT INTO course_notebook_keep (activity_id, updated_by)
+                    SELECT ?, ? FROM course_notebook_keep WHERE activity_id = ?', array($to, $user, $from));
                 course_copy_files($db, 'course_notebook_file', $from, $to, $created);
             }
         } else {

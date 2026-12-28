@@ -74,6 +74,10 @@ try {
                 'leave' => course_notebook_leave_summary($activity_id, $user_id)
             ),
             'answers' => course_notebook_answer_cells((string)$view_notebook['content_json']),
+            'keep' => !course_notebook_keeps($activity_id) ? null : array(
+                'files' => course_notebook_kept_files($activity_id, intval($view_notebook['course_id']), $user_id),
+                'can_save' => $open && $context === ''
+            ),
             'submissions' => course_notebook_with_grades(
                 course_notebook_submissions($activity_id, $user_id, $context), $activity_id, $user_id
             )

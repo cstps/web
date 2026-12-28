@@ -31,6 +31,7 @@ try {
     exit;
 }
 
+$view_keeps = course_notebook_keeps($activity_id);
 $view_token = course_notebook_token();
 
 course_notebook_page_headers();

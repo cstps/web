@@ -64,6 +64,19 @@ try {
 
     if ($view_work) {
         $view_files = course_notebook_files(intval($view_work['activity_id']));
+
+        // 학생이 보관한 파일도 함께 넣어 교사가 같은 자료로 다시 실행할 수 있게 한다.
+        if (course_notebook_keeps(intval($view_work['activity_id']))) {
+            $names = array_column($view_files, 'name');
+            foreach (course_notebook_kept_files(
+                intval($view_work['activity_id']), intval($view_notebook['course_id']), (string)$view_work['user_id']
+            ) as $file) {
+                if (!in_array($file['name'], $names, true)) {
+                    $view_files[] = $file + array('note' => '학생이 보관한 파일');
+                }
+            }
+        }
+
         $rows = pdo_query('SELECT nick FROM users WHERE user_id = ? LIMIT 1', $view_work['user_id']);
         $view_name = (string)($rows[0]['nick'] ?? '');
         $view_is_manager = $access === 'manager';

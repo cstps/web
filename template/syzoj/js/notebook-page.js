@@ -9,10 +9,40 @@
     const edit = data.edit || null;
     const MAX_IMPORT = 10000000;
     const work = data.work || null;
+    // 다시 열어도(되돌리기, 되살리기) 방금 보관한 목록을 잃지 않게 한 곳에 둔다.
+    const keep = work && work.keep ? {
+        files: work.keep.files, canSave: work.keep.can_save,
+        save: function (name, blob) { return askKeep({ action: "save", data_file: new File([blob], name) }); },
+        remove: function (id) { return askKeep({ action: "delete", file_id: String(id) }); }
+    } : null;
     let notebook = null;
     let keeper = null;
     let dirty = false;
     let version = 0;
+
+    async function send(url, fields, base) {
+        const body = new FormData();
+        body.append("token", base.token);
+        body.append("activity_id", String(base.activity_id));
+        Object.keys(fields).forEach(function (name) { body.append(name, fields[name]); });
+
+        let answer = null;
+        try {
+            const response = await fetch(url, { method: "POST", body: body, credentials: "same-origin" });
+            answer = await response.json();
+        } catch (error) {
+            throw new Error("서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.");
+        }
+        if (!answer || answer.ok !== true) {
+            throw new Error(answer && answer.message || "처리하지 못했습니다.");
+        }
+        return answer;
+    }
+
+    async function askKeep(fields) {
+        keep.files = (await send("course_notebook_keep.php", fields, work)).files;
+        return keep.files;
+    }
 
     function open(content) {
         if (notebook) notebook.dispose();
@@ -20,7 +50,7 @@
             root: $("notebook"), content: content, files: data.files,
             authoring: edit !== null, readOnly: data.read_only === true,
             uploads: !(work && (work.context || work.exam && work.exam.left > 0 && work.exam.lock_others)),
-            simple: data.simple === true,
+            simple: data.simple === true, keep: keep,
             onChange: function () {
                 version += 1;
                 dirty = edit !== null;
@@ -71,24 +101,7 @@
         status.classList.toggle("nb-warning", bad === true);
     }
 
-    async function post(url, fields) {
-        const body = new FormData();
-        body.append("token", edit.token);
-        body.append("activity_id", String(edit.activity_id));
-        Object.keys(fields).forEach(function (name) { body.append(name, fields[name]); });
-
-        let answer = null;
-        try {
-            const response = await fetch(url, { method: "POST", body: body, credentials: "same-origin" });
-            answer = await response.json();
-        } catch (error) {
-            throw new Error("서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.");
-        }
-        if (!answer || answer.ok !== true) {
-            throw new Error(answer && answer.message || "처리하지 못했습니다.");
-        }
-        return answer;
-    }
+    function post(url, fields) { return send(url, fields, edit); }
 
     // 실행 결과는 저장하지 않으므로 보내지 않는다.
     function withoutOutputs(content) {
@@ -188,6 +201,19 @@
         paintData();
         notebook.setFiles(data.files);
     }
+
+    $("nb-keep").addEventListener("change", async function () {
+        const box = this;
+        box.disabled = true;
+        try {
+            await post("course_notebook_keep.php", { action: "switch", on: box.checked ? "1" : "0" });
+            say(box.checked ? "학생 파일 보관을 켰습니다." : "학생 파일 보관을 껐습니다. 이미 보관한 파일은 남아 있습니다.");
+        } catch (error) {
+            box.checked = !box.checked;
+            say(error.message, true);
+        }
+        box.disabled = false;
+    });
 
     paintData();
     $("nb-data-add").addEventListener("click", function () { $("nb-data-file").click(); });

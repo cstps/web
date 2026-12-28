@@ -8,6 +8,8 @@
  *       authoring: false,             // true이면 교사 편집: 잠금을 무시하고, 셀마다 학생 잠금을 정한다
  *       readOnly: false,              // true이면 실행만 할 수 있다 (제출본 보기)
  *       uploads: true,                // false이면 내 기기의 파일을 추가할 수 없다
+ *       keep: { files: [{ id, name, size, url }], canSave: true, save(name, blob), remove(id) },
+ *                                     // 서버에 보관하는 학생 파일 (선택). save와 remove는 새 목록을 돌려준다
  *       onChange: function () {}      // 내용이나 결과가 바뀔 때마다 호출
  *   });
  *   notebook.setFiles([{ name, url }]);   // 교사가 제공하는 자료 목록 바꾸기
@@ -18,6 +20,8 @@
  */
 (function () {
     "use strict";
+
+    const FILE_TYPES = /\.(csv|tsv|txt|json|xlsx|xls)$/i;
 
     const KEYS = [
         ["들여쓰기", "indent"], ["내어쓰기", "outdent"], ["되돌리기", "undo"], ["다시", "redo"],
@@ -205,15 +209,29 @@
         });
         fileBox.appendChild(fileInput);
         if (options.uploads !== false) fileBox.appendChild(button("내 기기에서 파일 추가", "", function () { fileInput.click(); }));
-        if (options.uploads !== false) fileBox.appendChild(element("p", "nb-dim",
-            "추가한 파일은 이 화면을 여는 동안만 쓸 수 있습니다. CSV, Excel, 글 파일을 20MB까지 추가할 수 있습니다."));
+        const keep = options.keep || null;
+        const canKeep = keep !== null && keep.canSave && options.uploads !== false;
+        if (options.uploads !== false) fileBox.appendChild(element("p", "nb-dim", canKeep
+            ? "추가한 파일은 보관되어 다음 차시에도 쓸 수 있습니다. 코드로 만든 파일은 ‘보관’을 눌러야 남습니다. CSV, Excel, 글 파일을 5개, 모두 합쳐 20MB까지 보관합니다."
+            : "추가한 파일은 이 화면을 여는 동안만 쓸 수 있습니다. CSV, Excel, 글 파일을 20MB까지 추가할 수 있습니다."));
 
         // 재시작하면 Python의 파일도 사라지므로, 넣은 파일을 기억했다가 다시 넣는다.
         const inputs = new Map();
         let workFiles = [];
         (options.files || []).forEach(function (file) {
-            inputs.set(file.name, { url: file.url, given: true });
+            inputs.set(file.name, { url: file.url, given: true, note: file.note });
         });
+        function setKept(files) {
+            inputs.forEach(function (input, name) {
+                if (input.kept && !files.some(function (file) { return file.name === name; })) input.kept = null;
+            });
+            files.forEach(function (file) {
+                const input = inputs.get(file.name);
+                if (!input) inputs.set(file.name, { url: file.url, given: false, kept: file });
+                else if (!input.given) input.kept = file;
+            });
+        }
+        if (keep) setKept(keep.files);
 
         const list = root.appendChild(element("div", "nb-cells"));
         const footer = root.appendChild(element("div", "nb-add"));
@@ -253,7 +271,8 @@
         function paintFiles() {
             const names = new Map();
             inputs.forEach(function (input, name) {
-                names.set(name, { size: null, note: input.error ? "불러오지 못함" : input.given ? "수업 자료" : "내가 추가" });
+                names.set(name, { size: null, note: input.error ? "불러오지 못함" :
+                    input.note || (input.given ? "수업 자료" : input.kept ? "보관됨" : "내가 추가") });
             });
             workFiles.forEach(function (file) {
                 const known = names.get(file.name);
@@ -269,7 +288,38 @@
                 if (file.size !== null) {
                     row.appendChild(button("내려받기", "", function () { download(name); }));
                 }
+                const input = inputs.get(name) || {};
+                if (!canKeep || input.given || !FILE_TYPES.test(name)) return;
+                // 보관한 뒤 코드로 고쳐 쓴 파일은 다시 보관할 수 있게 한다.
+                if (file.size !== null && (!input.kept || input.kept.size !== file.size)) {
+                    row.appendChild(button(input.kept ? "바뀐 내용 보관" : "보관", "", function () { keepFile(name); }));
+                }
+                if (input.kept) row.appendChild(button("보관 삭제", "", function () { dropFile(name, input.kept); }));
             });
+        }
+
+        async function keepFile(name, blob) {
+            try {
+                const file = blob || new Blob([await runtime.getFile(name)]);
+                const files = await keep.save(name, file);
+                inputs.set(name, { blob: file, given: false });
+                setKept(files);
+                showNotice("‘" + name + "’ 파일을 보관했습니다.");
+            } catch (error) {
+                showNotice("‘" + name + "’ 파일을 보관하지 못했습니다. " + error.message);
+            }
+            paintFiles();
+        }
+
+        async function dropFile(name, file) {
+            if (!confirm("보관한 ‘" + name + "’ 파일을 지울까요? 다른 차시에서도 사라지며 되돌릴 수 없습니다.")) return;
+            try {
+                setKept(await keep.remove(file.id));
+                showNotice("‘" + name + "’ 파일을 보관함에서 지웠습니다. 이 화면을 닫을 때까지는 쓸 수 있습니다.");
+            } catch (error) {
+                showNotice(error.message);
+            }
+            paintFiles();
         }
 
         async function download(name) {
@@ -311,14 +361,16 @@
                 const name = file.name.normalize("NFC").replace(/[\/\\\0]/g, "_").replace(/^\.+/, "").slice(-120);
                 if (
                     file.size > 20 * 1024 * 1024 ||
-                    !/\.(csv|tsv|txt|json|xlsx|xls)$/i.test(name) ||
+                    !FILE_TYPES.test(name) ||
                     (inputs.get(name) && inputs.get(name).given)
                 ) {
                     skipped.push(name);
                     continue;
                 }
-                inputs.set(name, { blob: file, given: false });
+                const old = inputs.get(name);
+                inputs.set(name, { blob: file, given: false, kept: old ? old.kept : null });
                 if (ready) await putInput(name);
+                if (canKeep) await keepFile(name, file);
             }
             paintFiles();
             if (skipped.length) {

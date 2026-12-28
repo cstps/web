@@ -42,6 +42,8 @@ $notebook_visible = intval($view_notebook['activity_visible']) === 1;
         <input type="file" id="nb-data-file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls" hidden>
         <button type="button" class="nb-button" id="nb-data-add">자료 등록</button>
         <p class="nb-dim">등록하면 바로 저장되며, 학생은 코드에서 파일 이름으로 읽습니다. CSV는 UTF-8과 CP949를 모두 쓸 수 있습니다. 파일마다 20MB, 모두 합쳐 10개와 50MB까지입니다.</p>
+        <label class="nb-check"><input type="checkbox" id="nb-keep" <?= $view_keeps ? 'checked' : '' ?>> 학생 파일 보관</label>
+        <p class="nb-dim">켜면 학생이 받은 자료와 코드로 만든 파일을 5개, 20MB까지 보관하고, 이 기능을 켠 같은 수업의 다른 Notebook에서도 이어서 씁니다. 바꾸면 바로 저장됩니다.</p>
     </details>
     <p>
         <input type="file" id="nb-import-file" accept=".ipynb,application/json" hidden>
@@ -64,7 +66,7 @@ $notebook_visible = intval($view_notebook['activity_visible']) === 1;
 <script src="<?= $notebook_asset ?>js/vendor/notebook-editor/notebook-editor.min.js?v=1"></script>
 <script src="<?= $notebook_asset ?>js/notebook-runtime.js?v=5"></script>
 <script src="<?= $notebook_asset ?>js/notebook-markdown.js?v=5"></script>
-<script src="<?= $notebook_asset ?>js/notebook-view.js?v=8"></script>
-<script src="<?= $notebook_asset ?>js/notebook-page.js?v=8"></script>
+<script src="<?= $notebook_asset ?>js/notebook-view.js?v=9"></script>
+<script src="<?= $notebook_asset ?>js/notebook-page.js?v=9"></script>
 </body>
 </html>

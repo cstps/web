@@ -11,6 +11,8 @@ const COURSE_NOTEBOOK_MAX_SUBMISSION_BYTES = 6000000;
 const COURSE_NOTEBOOK_MAX_FILES = 10;
 const COURSE_NOTEBOOK_MAX_FILE_BYTES = 20971520;
 const COURSE_NOTEBOOK_MAX_TOTAL_BYTES = 52428800;
+const COURSE_NOTEBOOK_KEEP_FILES = 5;
+const COURSE_NOTEBOOK_KEEP_BYTES = 20971520;
 
 // 기존 학습 자료와 같은 비공개 저장소. PHP 내장 개발 서버에서만 다른 위치를 쓸 수 있다.
 function course_notebook_storage_dir()
@@ -187,6 +189,41 @@ function course_notebook_files($activity_id)
             'name' => (string)$row['original_name'],
             'size' => intval($row['file_size']),
             'url' => 'course_notebook_file.php?file_id=' . intval($row['file_id'])
+        );
+    }, $rows);
+}
+
+// 학생이 파일을 보관할 수 있는 Notebook인지 확인한다. 조회에 실패하면 쓰지 않는 것으로 본다.
+function course_notebook_keeps($activity_id)
+{
+    $rows = pdo_query('SELECT activity_id FROM course_notebook_keep WHERE activity_id = ? LIMIT 1', $activity_id);
+
+    return is_array($rows) && isset($rows[0]);
+}
+
+// 학생이 이 수업에 보관한 파일. 같은 수업의 다른 Notebook에서도 같은 목록을 쓴다.
+function course_notebook_kept_files($activity_id, $course_id, $user_id)
+{
+    $rows = pdo_query(
+        "SELECT file_id, original_name, file_size
+         FROM course_notebook_student_file
+         WHERE course_id = ? AND user_id = ?
+         ORDER BY original_name",
+        $course_id,
+        $user_id
+    );
+
+    if ($rows === false) {
+        throw new RuntimeException('보관한 파일 목록 조회 실패');
+    }
+
+    return array_map(function ($row) use ($activity_id) {
+        return array(
+            'id' => intval($row['file_id']),
+            'name' => (string)$row['original_name'],
+            'size' => intval($row['file_size']),
+            'url' => 'course_notebook_keep.php?activity_id=' . intval($activity_id) .
+                '&file_id=' . intval($row['file_id'])
         );
     }, $rows);
 }
