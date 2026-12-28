@@ -68,9 +68,9 @@ var S = (function () {
   function mean(a) { return a.reduce(function (s, v) { return s + v; }, 0) / a.length; }
   var timer; window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(function () { draws.forEach(function (p) { p.redraw(); }); }, 80); });
   document.addEventListener('DOMContentLoaded', function () {
-    var h = el('header'), a = el('a', '← 돌아가기'), b = el('a', '시뮬레이터 목록'); a.href = './'; b.href = './';
+    var h = el('header'), a = el('a', '← 돌아가기'), b = el('a', '시뮬레이터 목록'), c = el('a', '도구'); a.href = './'; b.href = './'; c.href = '/tools/#ai';
     if (history.length > 1) a.addEventListener('click', function (e) { e.preventDefault(); history.back(); }); else a = null;
-    if (a) h.appendChild(a); h.appendChild(b); document.body.insertBefore(h, document.body.firstChild);
+    if (a) h.appendChild(a); h.appendChild(b); h.appendChild(c); document.body.insertBefore(h, document.body.firstChild);
   });
   return { C: C, $: $, el: el, fmt: fmt, Plot: Plot, slider: slider, buttons: buttons, choice: choice, nums: nums, bars: bars, msg: msg, rng: rng, normal: normal, mean: mean };
 })();

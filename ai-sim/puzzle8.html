@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8퍼즐: 가장 짧은 길 찾기 | 인공지능 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=2">
+<script src="sim.js?v=2"></script>
+</head>
+<body>
+<main>
+<h1>8퍼즐: 가장 짧은 길 찾기</h1>
+<p class="lead">빈칸 옆의 숫자를 밀어 목표 모습을 만듭니다. 직접 풀어 본 뒤, 컴퓨터가 상태를 몇 개나 살펴보고 푸는지 비교하세요.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas><p class="name under" id="cap"></p></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div><div class="cols half"><section class="box"><h2>지금 밀 수 있는 숫자</h2><div id="next"></div></section><section class="box"><h2>이 문제에서의 비교</h2><div id="cmp"></div></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>‘쉬움’을 직접 풀어 보고, 움직인 횟수를 가장 짧은 횟수와 비교하세요.</li><li>‘어려움’에서 세 방법으로 모두 풀고 살펴본 상태의 수를 비교하세요. 몇 배 차이가 나나요?</li><li>‘지금 밀 수 있는 숫자’의 표에서 어림값이 가장 작은 쪽으로만 밀어 보세요. 언제나 풀리나요?</li><li>어림값과 실제로 남은 횟수를 견주어 보세요. 어림값이 더 큰 때가 있나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>너비 우선 탐색</strong>은 한 번, 두 번, 세 번 움직여 갈 수 있는 상태를 차례로 모두 봅니다.</li><li><strong>A* 탐색</strong>은 지금까지 움직인 횟수와 남은 횟수의 어림값을 더해, 가장 작은 것부터 봅니다.</li><li>어림값(휴리스틱)이 실제보다 크지 않으면 A*도 가장 짧은 길을 찾습니다.</li><li>서로 오갈 수 있는 상태는 181,440가지이고, 가장 먼 것도 30번이면 풀립니다.</li></ul></section>
+</div>
+</main>
+<script src="puzzle8.js?v=2"></script>
+</body>
+</html>

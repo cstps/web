@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>틱택토: 상대의 수까지 내다보기 | 인공지능 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=2">
+<script src="sim.js?v=2"></script>
+</head>
+<body>
+<main>
+<h1>틱택토: 상대의 수까지 내다보기</h1>
+<p class="lead">가로, 세로, 대각선 가운데 한 줄을 먼저 채우면 이깁니다. 인공지능이 몇 수 앞을 내다보는지에 따라 얼마나 강해지는지 겨루어 보세요.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas><p class="name under" id="cap"></p></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>‘아무 곳이나’와 ‘끝까지 내다보기’를 각각 상대해 보세요. ‘끝까지 내다보기’를 이길 수 있나요?</li><li>‘칸마다의 결과 보기’를 켜고 두어 보세요. 첫 수로 어디에 두면 좋을까요?</li><li>인공지능이 먼저 두게 하고, ‘모두 살펴보기’와 ‘필요 없는 길 버리기’가 살펴본 판의 수를 비교하세요.</li><li>‘아무 곳이나’ 두는 상대와 100판을 겨루게 해 보세요. 한 번이라도 지나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>미니맥스(minimax)</strong>: 나는 내게 가장 좋은 수를, 상대는 내게 가장 나쁜 수를 둔다고 보고 끝까지 내다보는 방법입니다.</li><li><strong>알파베타 가지치기(alpha-beta pruning)</strong>: 이미 찾은 수보다 나을 수 없는 길은 더 보지 않습니다. 답은 같고 살펴보는 판만 줄어듭니다.</li><li>서로 가장 좋은 수만 두면 언제나 비깁니다.</li><li>바둑은 경우가 너무 많아 끝까지 볼 수 없습니다. 그래서 신경망으로 좋은 자리와 이길 가능성을 어림합니다.</li></ul></section>
+</div>
+</main>
+<script src="tictactoe.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N-Queen: 막히면 되돌아가기 | 인공지능 시뮬레이터</title>
+<link rel="stylesheet" href="sim.css?v=2">
+<script src="sim.js?v=2"></script>
+</head>
+<body>
+<main>
+<h1>N-Queen: 막히면 되돌아가기</h1>
+<p class="lead">퀸은 가로, 세로, 대각선으로 몇 칸이든 갈 수 있습니다. N × N칸의 판에 서로 잡을 수 없게 퀸 N개를 놓아 보세요.</p>
+<div class="cols"><section class="box"><canvas id="cv"></canvas><p class="name under" id="cap"></p></section><section class="box"><div id="ui"></div><div id="nums"></div><p class="msg" id="msg" aria-live="polite"></p></section></div>
+<div class="cols half">
+<section class="box"><h2>해 보기</h2><ol><li>4칸 판에서 직접 답을 찾아보세요. 구석에 퀸을 놓아도 답이 있나요?</li><li>‘되돌아가기’를 한 단계씩 눌러 보세요. 언제 앞줄로 되돌아가나요?</li><li>8칸 판에서 ‘되돌아가기’와 ‘조금씩 고치기’의 횟수를 비교하세요. ‘조금씩 고치기’는 새로 시작할 때마다 횟수가 달라지나요?</li><li>N을 하나씩 키우며 답의 수를 세어 보세요. 고르게 늘어나나요?</li></ol></section>
+<section class="box"><h2>알아 두기</h2><ul><li><strong>되돌아가기(백트래킹, backtracking)</strong>: 한 줄에 하나씩 놓다가 놓을 곳이 없으면 앞줄로 돌아가 다음 자리를 살펴봅니다. 답이 있으면 반드시 찾습니다.</li><li><strong>조금씩 고치기(지역 탐색, local search)</strong>: 아무렇게나 모두 놓은 뒤, 겹치는 퀸을 가장 덜 겹치는 칸으로 옮깁니다. 판이 클수록 빠를 때가 많지만 드물게 제자리를 맴돌 수 있습니다.</li><li>8칸 판에 퀸 8개를 아무렇게나 놓는 방법은 약 44억 가지입니다. 안 되는 길을 일찍 버리는 것이 중요합니다.</li><li>같은 생각을 시간표 짜기, 자리 배치처럼 조건이 많은 문제에 씁니다.</li></ul></section>
+</div>
+</main>
+<script src="nqueen.js?v=2"></script>
+</body>
+</html>

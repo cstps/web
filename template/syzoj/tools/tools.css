@@ -297,3 +297,126 @@
     font-weight: 600;
     color: #0f766e;
 }
+
+
+/* ============================================================
+ * 인공지능 도구: 분야마다 한 상자에 시뮬레이터를 모아 보여 준다.
+ * ============================================================ */
+
+h2.tools-section-title {
+    margin-top: 0;
+    scroll-margin-top: 80px;
+}
+
+.tools-jump {
+    display: flex;
+    margin-top: 1.2rem;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.tools-jump a {
+    padding: 0.55rem 1rem;
+    border: 1px solid #99c9c3;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f766e;
+    font-weight: 600;
+}
+
+.tools-jump a:hover,
+.tools-jump a:focus {
+    background: #e6fffb;
+    color: #0f766e;
+}
+
+.tools-ai {
+    margin-top: 3rem;
+    scroll-margin-top: 80px;
+}
+
+.tools-ai-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+}
+
+.tools-ai-head .tools-section-title {
+    margin-bottom: 0.4rem;
+}
+
+.tools-ai-head a {
+    color: #0f766e;
+    font-weight: 600;
+}
+
+.tools-ai-description {
+    color: #4b5563;
+    line-height: 1.7;
+}
+
+.tools-ai-grid {
+    columns: 3;
+    column-gap: 1rem;
+}
+
+.tools-ai-group {
+    margin-bottom: 1rem;
+    padding: 1.2rem 0.6rem 0.6rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    background: #ffffff;
+    break-inside: avoid;
+}
+
+.tools-ai-group h3 {
+    margin: 0 0 0.4rem;
+    padding: 0 0.7rem;
+    color: #0f766e;
+    font-size: 1.05rem;
+}
+
+.tools-ai-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tools-ai-group li a {
+    display: block;
+    padding: 0.55rem 0.7rem;
+    border-radius: 8px;
+    color: inherit;
+}
+
+.tools-ai-group li a:hover,
+.tools-ai-group li a:focus {
+    background: #f0fdfa;
+}
+
+.tools-ai-group strong {
+    display: block;
+    color: #111827;
+}
+
+.tools-ai-group span {
+    display: block;
+    color: #4b5563;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    word-break: keep-all;
+}
+
+@media (max-width: 1100px) {
+    .tools-ai-grid {
+        columns: 2;
+    }
+}
+
+@media (max-width: 700px) {
+    .tools-ai-grid {
+        columns: 1;
+    }
+}
