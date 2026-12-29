@@ -279,10 +279,9 @@ include(__DIR__ . '/../header.php');
         <?php } ?>
 
         <?php if (!isset($_SESSION[$OJ_NAME . '_user_id'])) { ?>
-            <div class="ui info message">
-                비로그인 상태에서는 생성 보안키를 입력하면 방을 만들 수 있습니다.
-            </div>
-        <?php } ?>
+            <p>방은 로그인한 뒤에 만들 수 있습니다. 단어 내기는 공유받은 주소에서 바로 할 수 있습니다.</p>
+            <a class="ui primary button" href="/loginpage.php">로그인</a>
+        <?php } else { ?>
 
             <form class="ui form" method="post" action="/tools/wordcloud.php">
                 <?php echo $wordcloud_csrf_html; ?>
@@ -298,28 +297,13 @@ include(__DIR__ . '/../header.php');
                            placeholder="예: 오늘 수업에서 기억나는 단어">
                 </div>
 
-                <?php if (!isset($_SESSION[$OJ_NAME . '_user_id'])) { ?>
-                    <div class="field">
-                        <label for="wordcloud-create-key">생성 보안키</label>
-                        <input id="wordcloud-create-key"
-                               type="password"
-                               name="create_key"
-                               maxlength="8"
-                               inputmode="numeric"
-                               placeholder="생성 보안키">
-                    </div>
-                <?php } ?>
-
                 <div class="field">
                     <label for="wordcloud-room-password">관리 비밀번호</label>
                     <input id="wordcloud-room-password"
                            type="password"
                            name="manage_password"
                            maxlength="72"
-                           <?php echo isset($_SESSION[$OJ_NAME . '_user_id']) ? '' : 'required'; ?>
-                           placeholder="<?php echo isset($_SESSION[$OJ_NAME . '_user_id'])
-                               ? '선택 입력, 4자 이상'
-                               : '비로그인 생성 시 필수, 4자 이상'; ?>">
+                           placeholder="선택 입력, 4자 이상">
                 </div>
 
                 <div class="field">
@@ -333,6 +317,7 @@ include(__DIR__ . '/../header.php');
                     방 만들기
                 </button>
             </form>
+        <?php } ?>
     </section>
 
     <?php if (isset($_SESSION[$OJ_NAME . '_user_id'])) { ?>

@@ -73,11 +73,6 @@ function wordcloud_text_length($value)
     return strlen($value);
 }
 
-function wordcloud_today_create_key()
-{
-    return date('Ymd');
-}
-
 function wordcloud_can_manage_room(array $room, $password)
 {
     global $OJ_NAME;
@@ -133,14 +128,11 @@ try {
 
         if ($action === 'create') {
             $is_logged_in = isset($_SESSION[$OJ_NAME . '_user_id']);
-            $create_key = trim((string)($_POST['create_key'] ?? ''));
 
-            if (
-                !$is_logged_in &&
-                !hash_equals(wordcloud_today_create_key(), $create_key)
-            ) {
+            // 로그인한 사용자만 방을 만들 수 있다. 단어 내기는 방 설정을 따른다.
+            if (!$is_logged_in) {
                 $view_create_error =
-                    '일일 보안키가 일치하지 않거나 로그인 정보가 없습니다.';
+                    '워드클라우드 방은 로그인한 뒤에 만들 수 있습니다.';
 
                 $view_code = wordcloud_normalize_code($_GET['code'] ?? '');
                 $view_room = null;
@@ -171,13 +163,6 @@ try {
             }
 
             if (
-                !$is_logged_in &&
-                $password === ''
-            ) {
-                wordcloud_fail('비로그인으로 방을 만들 때는 관리 비밀번호가 필요합니다.');
-            }
-
-            if (
                 $password !== '' &&
                 (
                     strlen($password) < 4 ||
@@ -202,9 +187,7 @@ try {
             );
 
             $stmt->execute(array(
-                $is_logged_in
-                    ? (string)$_SESSION[$OJ_NAME . '_user_id']
-                    : null,
+                (string)$_SESSION[$OJ_NAME . '_user_id'],
                 $title,
                 $code,
                 $password_hash,

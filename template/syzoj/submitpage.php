@@ -9,8 +9,6 @@ $student_draft_context = coding_draft_context((string)$_SESSION[$OJ_NAME.'_user_
 	rel="stylesheet"
 	href="template/<?php echo $OJ_TEMPLATE; ?>/css/submitpage.css">
 
-<script src="<?php echo $OJ_CDN_URL ?>include/checksource.js"></script>
-
 
 <div class="submit-page">
 
