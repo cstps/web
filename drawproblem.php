@@ -14,6 +14,7 @@ require_once('./scripts/simulation_problem_submission_token.php');
 require_once('./scripts/simulation_problem_submission_history_view.php');
 require_once('./scripts/simulation_execution_config.php');
 require_once('./include/course_content_sanitizer.inc.php');
+require_once('./include/course_functions.inc.php');
 
 $view_title = '그림 문제';
 $show_title = $view_title;
@@ -68,8 +69,17 @@ try {
     $draw_reader_draft_token = '';
     $draw_reader_has_draft = false;
 
+    // 차시별 평가 중에는 저장해 둔 코드를 보내지 않고 저장도 받지 않는다.
+    // 저장된 코드는 그대로 두며 평가가 끝나면 다시 보인다.
+    $draw_reader_draft_hidden =
+        $draw_reader_logged_in &&
+        !$draw_reader_actor['administrator'] &&
+        !isset($_SESSION[$OJ_NAME . '_source_browser']) &&
+        course_is_user_in_lesson_exam($draw_reader_actor['user_id']);
+
     if (
         $draw_reader_logged_in &&
+        !$draw_reader_draft_hidden &&
         (string)$draw_reader_problem['status'] === '1' &&
         (string)$draw_reader_problem['allow_edit'] === '1'
     ) {

@@ -310,42 +310,18 @@
         });
     }
 
-    // 이전 제출 코드를 편집기에 불러온다.
-    // DB의 기존 제출 및 임시 저장 기록은 변경하지 않는다.
-    const historyButtons = document.querySelectorAll(
-        ".simulation-history-load"
-    );
+    // 제출 이력 창에서 고른 코드를 편집기에 넣는다.
+    // DB의 기존 제출 기록은 변경하지 않는다.
+    document.addEventListener("simulation:load-source", function (event) {
+        if (editor.readOnly || !event.detail ||
+            typeof event.detail.code !== "string") return;
 
-    historyButtons.forEach(function (button) {
-        button.addEventListener("click", function () {
-
-            if (editor.readOnly) {
-                setStatus("현재 코드를 편집할 수 없습니다.");
-                return;
-            }
-
-            const sourceId = button.getAttribute(
-                "data-source-id"
-            );
-
-            const sourceElement = document.getElementById(
-                sourceId
-            );
-
-            if (!sourceElement) {
-                setStatus("이전 제출 코드를 찾을 수 없습니다.");
-                return;
-            }
-
-            setEditorCode(sourceElement.value);
-
-            stopSimulation();
-
-            setStatus(
-                "이전 제출 코드를 불러왔습니다. " +
-                "실행 버튼으로 확인할 수 있습니다."
-            );
-        });
+        setEditorCode(event.detail.code);
+        stopSimulation();
+        setStatus(
+            "이전 제출 코드를 불러왔습니다. " +
+            "실행 버튼으로 확인할 수 있습니다."
+        );
     });
 
     runButton.addEventListener("click", runSimulation);

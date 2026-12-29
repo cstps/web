@@ -34,6 +34,7 @@ $canvas_height = intval($view_simulation['canvas_height']);
     rel="stylesheet"
     href="template/<?php echo $simulation_escape($OJ_TEMPLATE); ?>/css/course.css"
 >
+<link rel="stylesheet" href="/template/syzoj/css/drawproblem-region-dialog.css?v=2">
 
 <style>
 .simulation-action-toolbar {
@@ -313,11 +314,21 @@ $canvas_height = intval($view_simulation['canvas_height']);
         $can_save_draft = (
             $is_student &&
             $can_edit_code &&
+            empty($view_simulation_code_hidden) &&
             intval($view_activity['course_status']) === 1 &&
             intval($view_activity['lesson_visible']) === 1 &&
             intval($view_activity['activity_visible']) === 1
         );
         ?>
+
+        <?php if ($can_edit_code && !empty($view_simulation_code_hidden)) { ?>
+
+            <div class="ui warning message">
+                평가 중에는 저장해 둔 코드를 보여 주지 않으며, 지금 쓰는 코드도 저장하지 않습니다.
+                저장해 둔 코드는 지워지지 않았습니다. 평가가 끝난 뒤 화면을 새로고침하면 다시 보입니다.
+            </div>
+
+        <?php } ?>
 
         <?php if ($can_save_draft) { ?>
 
@@ -635,31 +646,28 @@ $canvas_height = intval($view_simulation['canvas_height']);
                                                 평가 중 볼 수 없음
                                             </span>
 
-                                        <?php } elseif ($can_edit_code) { ?>
+                                        <?php } else { ?>
 
                                             <button
                                                 type="button"
-                                                class="ui small basic teal button simulation-history-load"
+                                                class="ui small basic teal button simulation-history-view"
                                                 data-source-id="<?php
                                                     echo $history_id;
                                                 ?>"
+                                                data-submission-no="<?php echo intval(
+                                                    $submission['submission_no']
+                                                ); ?>"
                                             >
                                                 <i class="code icon"></i>
-                                                코드 불러오기
+                                                코드 보기
                                             </button>
 
                                             <textarea
                                                 id="<?php echo $history_id; ?>"
                                                 hidden
-                                            ><?php echo $simulation_escape(
+                                            ><?php echo "\n" . $simulation_escape(
                                                 (string)$submission['source_code']
                                             ); ?></textarea>
-
-                                        <?php } else { ?>
-
-                                            <span class="ui small grey text">
-                                                코드 편집 불가
-                                            </span>
 
                                         <?php } ?>
 
@@ -678,8 +686,8 @@ $canvas_height = intval($view_simulation['canvas_height']);
                     ></script>
 
                     <p class="ui small message">
-                        이전 코드를 불러와도 기존 제출 기록과
-                        임시 저장 데이터는 변경되지 않습니다.
+                        코드를 보기만 하면 편집기는 바뀌지 않습니다.
+                        ‘편집기에 넣기’를 누르면 지금 편집 중인 코드가 바뀝니다.
                     </p>
 
                 <?php } ?>
@@ -736,7 +744,8 @@ $canvas_height = intval($view_simulation['canvas_height']);
 <?php } ?>
 <script src="/ace/theme-chrome.js"></script>
 <script src="/template/syzoj/js/course-simulation-python-runner.js?v=1"></script>
-<script src="/template/syzoj/js/course-simulation-runner.js?v=9"></script>
+<script src="/template/syzoj/js/course-simulation-runner.js?v=10"></script>
+<script src="/template/syzoj/js/course-simulation-submission-source.js?v=1" defer></script>
 <script src="/template/syzoj/js/course-simulation-autosave.js?v=5" defer></script>
 
 <?php

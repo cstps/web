@@ -85,6 +85,15 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
         <h3 class="ui header">
             <label for="drawproblem-source">기본 코드</label>
         </h3>
+        <?php if (
+            $draw_reader_draft_hidden &&
+            (string)$draw_reader_problem['allow_edit'] === '1'
+        ): ?>
+            <div class="ui warning message">
+                평가 중에는 저장해 둔 코드를 보여 주지 않으며, 지금 쓰는 코드도 저장하지 않습니다.
+                저장해 둔 코드는 지워지지 않았습니다. 평가가 끝난 뒤 화면을 새로고침하면 다시 보입니다.
+            </div>
+        <?php endif; ?>
         <?php if ($draw_reader_draft_token !== ''): ?>
             <div id="drawproblem-draft-config" hidden
                  data-problem-id="<?= drawproblem_escape($draw_reader_problem['problem_id']) ?>"

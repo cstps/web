@@ -336,11 +336,13 @@ if (
     }
 }
 
+$view_simulation_code_hidden = $view_simulation_code_hidden ?? false;
 $view_draft_code = null;
 $view_draft_revision = '0';
 
 if (
     $is_student &&
+    !$view_simulation_code_hidden &&
     intval($view_simulation['allow_edit']) === 1
 ) {
     require_once(
