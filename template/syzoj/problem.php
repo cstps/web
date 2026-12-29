@@ -54,7 +54,7 @@ if ($pr_flag) {
       <?php
       if ($pr_flag) {
         echo "$id: " . $row['title'];
-        // <%= problem.title %><% if (problem.allowedEdit && !problem.is_public) { %><span class="ui tiny red label">未公开</span><% } %>";
+        // <%= problem.title %><% if (problem.allowedEdit && !problem.is_public) { %><span class="ui tiny red label">비공개</span><% } %>";
         //echo "<title>$MSG_PROBLEM".$row['problem_id']."--". $row['title']."</title>";
         //echo "<center><h2><strong>$id: ".$row['title']."</strong></h2>";
       } else {
@@ -68,8 +68,8 @@ if ($pr_flag) {
     </h1>
   </div>
   <div class="row" style="margin-top: -15px">
-    <span class="ui label yellow">메모리：<?php echo $row['memory_limit']; ?> MB</span>
-    <span class="ui label purple">시간：<?php echo $row['time_limit']; ?> S</span>
+    <span class="ui label yellow">메모리: <?php echo $row['memory_limit']; ?> MB</span>
+    <span class="ui label purple">시간: <?php echo $row['time_limit']; ?> S</span>
     <!-- <span class="ui label">문제 타입：interaction</span> -->
     <!-- <span class="ui label">input file: <%= problem.file_io_input_name %></span>
           <span class="ui label">output file: <%= problem.file_io_output_name %></span> -->
@@ -79,13 +79,13 @@ if ($pr_flag) {
   </div>
   <div class="row" style="margin-top: -23px">
     <span class="ui label">문제유형</span>
-    <span class="ui label">채점방법：<?php if ($row['spj']) echo "Special Judge";
+    <span class="ui label">채점방법: <?php if ($row['spj']) echo "Special Judge";
                                 else echo "일반"; ?></span>
-    <span class="ui label"><?php echo $MSG_Creator; ?>：<span id='creator'></span></span>
+    <span class="ui label"><?php echo $MSG_Creator; ?>: <span id='creator'></span></span>
   </div>
   <div class="row" style="margin-top: -23px">
-    <span class="ui label">제출：<?php echo $row['submit']; ?></span>
-    <span class="ui label">통과：<?php echo $row['accepted']; ?></span>
+    <span class="ui label">제출: <?php echo $row['submit']; ?></span>
+    <span class="ui label">통과: <?php echo $row['accepted']; ?></span>
   </div>
 </div>
 <div class="ui grid">
@@ -339,7 +339,7 @@ if ($pr_flag) {
         <h4 class="ui top attached block header">입력예시
           <span class="copy" id="copyin" data-clipboard-text="<?php echo ($sinput); ?>">복사</span>
         </h4>
-        <!-- <span class=copy id=\"copyin\" data-clipboard-text=\"".($sinput)."\">复制</span> -->
+        <!-- <span class=copy id=\"copyin\" data-clipboard-text=\"".($sinput)."\">복사</span> -->
         <div class="ui bottom attached segment font-content">
           <!-- <pre><?php echo ($sinput); ?></pre> -->
           <pre style="margin-top: 0; margin-bottom: 0; "><code class="lang-plain"><?php echo ($sinput); ?></code></pre>
@@ -353,7 +353,7 @@ if ($pr_flag) {
         <h4 class="ui top attached block header">출력예시
           <span class="copy" id="copyout" data-clipboard-text="<?php echo ($soutput); ?>">복사</span>
         </h4>
-        <!-- <span class=copy id=\"copyout\" data-clipboard-text=\"".($soutput)."\">复制</span> -->
+        <!-- <span class=copy id=\"copyout\" data-clipboard-text=\"".($soutput)."\">복사</span> -->
         <div class="ui bottom attached segment font-content">
           <!-- <div class="ui existing segment"> -->
           <pre style="margin-top: 0; margin-bottom: 0; "><code class="lang-plain"><?php echo ($soutput); ?></code></pre>

@@ -284,12 +284,12 @@ function sort(rows){
 }
  function swapNode(node1,node2)
         {
-          var parent = node1.parentNode;//父节点
-          var t1 = node1.nextSibling;//两节点的相对位置
+          var parent = node1.parentNode;//부모 노드
+          var t1 = node1.nextSibling;//두 노드의 상대 위치
           var t2 = node2.nextSibling;
 $(node1).fadeToggle("slow");          
 $(node2).fadeToggle("slow");          
-          //如果是插入到最后就用appendChild
+          //맨 끝에 넣을 때는 appendChild를 쓴다
           if(t1) parent.insertBefore(node2,t1);
           else parent.appendChild(node2);
           if(t2) parent.insertBefore(node1,t2);
@@ -304,7 +304,7 @@ function cmp(a,b){
    if(parseInt(a.cells[3].innerHTML)==parseInt(b.cells[3].innerHTML))
 	return str2sec(a.cells[4].innerHTML)<str2sec(b.cells[4].innerHTML);
 }
- function trim(str){ //删除左右两端的空格
+ function trim(str){ //문자열 양쪽 빈칸 지우기
 　　     return str.replace(/(^\s*)|(\s*$)/g, "");
 　　 }
 function newrow(tab,solution){

@@ -1,6 +1,6 @@
 /**
  * scrollboard.js
- * ACM竞赛滚榜展示插件，基于JQuery、Bootstrap
+ * ACM대회 순위를 한 칸씩 공개하는 화면, jQuery와 Bootstrap 사용
  *
  * Version 1.0.0
  * Author: qinshaoxuan qsxuan.com
@@ -12,8 +12,8 @@
 
 
 /**
- * 从服务器获取提交列表，可按后台json格式修改
- * @return {Array<Submit>} 初始化后的Submit对象数组
+ * 서버에서 제출 목록을 가져온다. 서버의 json 형식에 맞게 고칠 수 있다
+ * @return {Array<Submit>} 초기화한 Submit 객체 배열
  */
 /*function getSubmitList() {
     var data = new Array();
@@ -27,13 +27,13 @@
         success: function(result) {
             for (var key in result.data) {
                 var sub = result.data[key];
-                // 提交ID，用户ID，题号，提交时间，结果
+                // 제출 번호, 사용자 번호, 문제 번호, 제출 시각, 결과
                 data.push(new Submit(sub.submitId, sub.userId, sub.alphabetId, sub.subTime, sub.resultId));
             }
 
         },
         error: function() {
-            alert("获取Submit数据失败");
+            alert("제출 자료를 가져오지 못했습니다.");
         }
     });
     return data;
@@ -51,13 +51,13 @@ function getSubmitList(cid) {
         success: function(result) {
             for (var key in result) {
                 var sub = result[key];
-                // 提交ID，用户ID，题号，提交时间，结果
+                // 제출 번호, 사용자 번호, 문제 번호, 제출 시각, 결과
                 data.push(new Submit(sub.submitID, sub.userID, sub.alphabetID, sub.subTime, sub.resultID));
             }
 
         },
         error: function() {
-            alert("获取Submit数据失败");
+            alert("제출 자료를 가져오지 못했습니다.");
         }
     });
     return data;
@@ -65,8 +65,8 @@ function getSubmitList(cid) {
 
 
 /**
- * 从服务器获取队伍列表，可按后台json格式修改
- * @return {Array<Team>} 初始化后的Team对象数组
+ * 서버에서 팀 목록을 가져온다. 서버의 json 형식에 맞게 고칠 수 있다
+ * @return {Array<Team>} 초기화한 Team 객체 배열
  */
 /*function getTeamList() {
     var data = new Array();
@@ -80,12 +80,12 @@ function getSubmitList(cid) {
         success: function(result) {
             for (var key in result.data) {
                 var team = result.data[key];
-                // 队伍ID ，队伍名称，真名，offical
+                // 팀 번호, 팀 이름, 실명, 공식 참가 여부
                 data[team.teamId] = new Team(team.teamId, team.nickname, team.realname, team.official);
             }
         },
         error: function() {
-            alert("获取Team数据失败");
+            alert("팀 자료를 가져오지 못했습니다.");
         }
     });
     return data;
@@ -103,7 +103,7 @@ function getTeamList(cid) {
         success: function(result) {
             for (var key in result) {
                 var team = result[key];
-                // 队伍ID ，队伍名称，真名，offical
+                // 팀 번호, 팀 이름, 실명, 공식 참가 여부
                 data[team.userID] = new Team(team.userID, team.nickName, team.realName, team.official);
             }
         },
@@ -115,8 +115,8 @@ function getTeamList(cid) {
 }
 
 /**
- * yyyy-mm-dd hh:mm:ss格式转Date
- * @param {Date} s 字符串对应的日期
+ * yyyy-mm-dd hh:mm:ss 형식의 문자열을 Date로 바꾼다
+ * @param {Date} s 날짜를 나타내는 문자열
  */
 function StringToDate(s) {
     var d = new Date();
@@ -132,20 +132,20 @@ function StringToDate(s) {
 
 
 /**
- * Submit对象
- * @param {int}     submitId    全局runID
- * @param {int}     teamId      队伍ID
- * @param {String}  alphabetId  比赛中的题目ID：A,B,C...
- * @param {int}     subTime     提交时间
- * @param {int}     resultId    判题结果ID
+ * Submit 객체
+ * @param {int}     submitId    전체 제출 번호
+ * @param {int}     teamId      팀 번호
+ * @param {String}  alphabetId  대회 안의 문제 번호: A,B,C...
+ * @param {int}     subTime     제출 시각
+ * @param {int}     resultId    채점 결과 번호
  */
 function Submit(submitId, teamId, alphabetId, subTime, resultId) {
-    this.submitId = submitId; //全局runID
-    this.teamId = teamId; //队伍ID
-    this.alphabetId = alphabetId; //比赛中的题目ID：A,B,C,D...
+    this.submitId = submitId; //전체 제출 번호
+    this.teamId = teamId; //팀 번호
+    this.alphabetId = alphabetId; //대회 안의 문제 번호: A,B,C,D...
     this.subTime = new Date(subTime);
     /**
-     * 判题结果ID
+     * 채점 결과 번호
      * @type {int}
      * @value 0 Accepted
      * @value 1 Presentation Error
@@ -163,72 +163,72 @@ function Submit(submitId, teamId, alphabetId, subTime, resultId) {
 }
 
 /**
- * TeamProblem对象，用来存放每个队伍的每道题的提交情况
+ * TeamProblem 객체. 팀별로 문제마다 제출 상황을 담는다
  */
 function TeamProblem() {
     this.alphabetId = "";
     this.isAccepted = false;
-    this.penalty = 0; //罚时毫秒数
-    this.acceptedTime = new Date(); //AC时间
-    this.submitCount = 0; //AC前提交次数，如果AC了，值加1
-    this.isUnkonwn = false; //是否为封榜后提交，如果封榜前已AC，也为false
+    this.penalty = 0; //벌점 시간(밀리초)
+    this.acceptedTime = new Date(); //AC 시각
+    this.submitCount = 0; //AC 전까지 제출한 횟수. 맞으면 1을 더한다
+    this.isUnkonwn = false; //순위를 가린 뒤의 제출인지 여부. 가리기 전에 맞았으면 false
 }
 
 /**
- * Team对象
- * @param {int}     teamId      队伍ID
- * @param {String}  teamName    队伍名
- * @param {String}  teamMember  队员
- * @param {boolean} official     是否计入排名
+ * Team 객체
+ * @param {int}     teamId      팀 번호
+ * @param {String}  teamName    팀 이름
+ * @param {String}  teamMember  팀원
+ * @param {boolean} official     순위에 넣을지 여부
  */
 function Team(teamId, teamName, teamMember, official) {
-    this.teamId = teamId; //队伍ID
-    this.teamName = teamName; //队伍名
-    this.teamMember = teamMember; //队员
-    this.official = true; //计入排名
-    this.solved = 0; //通过数
-    this.penalty = 0; //罚时,单位为毫秒
-    this.gender = false; //女队,默认否
-    this.submitProblemList = []; //提交题目列表
-    this.unkonwnAlphabetIdMap = new Array(); //未知的题目AlphabetId列表
-    this.submitList = []; //提交列表
-    this.lastRank = 0; //最终排名
-    this.nowRank = 0; //当前排名
+    this.teamId = teamId; //팀 번호
+    this.teamName = teamName; //팀 이름
+    this.teamMember = teamMember; //팀원
+    this.official = true; //순위에 넣음
+    this.solved = 0; //맞은 문제 수
+    this.penalty = 0; //벌점 시간(밀리초)
+    this.gender = false; //여학생 팀 여부. 기본은 아님
+    this.submitProblemList = []; //제출한 문제 목록
+    this.unkonwnAlphabetIdMap = new Array(); //결과를 모르는 문제의 AlphabetId 목록
+    this.submitList = []; //제출 목록
+    this.lastRank = 0; //최종 순위
+    this.nowRank = 0; //현재 순위
 }
 
 /**
- * Team对象初始化函数，更新到封榜时的状态
- * @param  {Date}   startTime       比赛开始时间
- * @param  {Date}   freezeBoardTime 封榜时间
+ * Team 객체를 초기화하고 순위를 가린 시점의 상태로 맞춘다
+ * @param  {Date}   startTime       대회 시작 시각
+ * @param  {Date}   freezeBoardTime 순위를 가린 시각
  */
 Team.prototype.init = function(startTime, freezeBoardTime) {
-    //按提交顺序排序
+    //제출 순서대로 정렬
     this.submitList.sort(function(a, b) {
         return a.submitId - b.submitId;
     });
     for (var key in this.submitList) {
         var sub = this.submitList[key];
-        //创建对象
+        //객체 만들기
         var p = this.submitProblemList[sub.alphabetId];
         if (!p) p = new TeamProblem();
-        //设置alphabetId
+        //alphabetId 설정
         p.alphabetId = sub.alphabetId;
-        //已经AC的题目不再计算
+        //이미 맞은 문제는 더 계산하지 않음
         if (p.isAccepted) continue;
-        //封榜后的提交设置isUnkonwn为true
+        //순위를 가린 뒤의 제출은 isUnkonwn을 true
         if (sub.subTime > freezeBoardTime) {
             p.isUnkonwn = true;
             this.unkonwnAlphabetIdMap[p.alphabetId] = true;
         }
-        //增加提交次数
+        //제출 횟수 늘리기
         p.submitCount++;
-        //更新AC状态
+        //AC 상태 갱신
         p.isAccepted = (sub.resultId == 0);
-        //如果当前提交AC
+        //이번 제출이 AC
         if (p.isAccepted) {
-            //则保存AC时间
+            //맞은 시각 저장
             p.acceptedTime = sub.subTime.getTime() - startTime.getTime();
-            //如果为封榜前AC，则计算罚时,且队伍通过题数加1
+            //순위를 가리기 전에 맞았으면 벌점을 계산하고 맞은 문제 수에 1을 더한다
             if (p.acceptedTime < freezeBoardTime - startTime) {
                 p.penalty += p.acceptedTime + (p.submitCount - 1) * 20 * 60 * 1000;
                 this.solved++;
@@ -236,14 +236,14 @@ Team.prototype.init = function(startTime, freezeBoardTime) {
             }
         }
 
-        //更新submitProblemList
+        //갱신: submitProblemList
         this.submitProblemList[p.alphabetId] = p;
     }
 }
 
 /**
- * 计算Team中有多少道题状态未知
- * @return {int} 未知状态题目的数量
+ * 팀에서 결과를 아직 모르는 문제 수를 센다
+ * @return {int} 결과를 모르는 문제 수
  */
 Team.prototype.countUnkonwnProblme = function() {
     var count = 0;
@@ -254,18 +254,18 @@ Team.prototype.countUnkonwnProblme = function() {
 }
 
 /**
- * 滚榜时，更新一个队伍的一个题的状态
- * @return {boolean} true:当前队伍排名上升,false:排名无变化
+ * 순위를 공개할 때 한 팀의 한 문제 상태를 갱신한다
+ * @return {boolean} true:팀 순위가 올라감, false: 순위 변화 없음
  */
 Team.prototype.updateOneProblem = function() {
     for (var key in this.submitProblemList) {
         var subProblem = this.submitProblemList[key];
-        //如果题目结果未知
+        //문제 결과를 아직 모르면
         if (subProblem.isUnkonwn) {
-            //更新题目状态
+            //문제 상태 갱신
             subProblem.isUnkonwn = false;
             delete this.unkonwnAlphabetIdMap[subProblem.alphabetId];
-            //如果AC，则更新题目状态
+            //맞았으면 문제 상태 갱신
             if (subProblem.isAccepted) {
                 subProblem.penalty += subProblem.acceptedTime + (subProblem.submitCount - 1) * 20 * 60 * 1000;
                 this.solved++;
@@ -279,63 +279,63 @@ Team.prototype.updateOneProblem = function() {
 
 
 /**
- * 队伍排位函数
+ * 팀 순위를 비교하는 함수
  * @param {Team} a Team a
  * @param {Team} b Team b
- * @return {int} 负数a排位高，正数b排位高
+ * @return {int} 음수이면 a가 위, 양수이면 b가 위
  */
 function TeamCompare(a, b) {
-    if (a.solved != b.solved) //第一关键字，通过题数高者排位高
+    if (a.solved != b.solved) //첫째 기준: 맞은 문제가 많은 팀이 위
         return a.solved > b.solved ? -1 : 1;
-    if (a.penalty != b.penalty) //第二关键字，罚时少者排位高
+    if (a.penalty != b.penalty) //둘째 기준: 벌점이 적은 팀이 위
         return a.penalty < b.penalty ? -1 : 1;
-    //return a.teamId < b.teamId ? -1 : 1; //第三关键字，队伍ID小者排位高
+    //return a.teamId < b.teamId ? -1 : 1; //셋째 기준: 팀 번호가 작은 팀이 위
     return a.teamId.localeCompare(b.teamId);
 }
 
 
 
 /**
- * Board对象
- * @param {int}         problemCount    题目数量
- * @param {Array<int>}  medalCounts     奖牌数,无特等奖则为3个数,有特等奖则为4个数,第一个为特等奖
- * @param {Date}        startTime       比赛开始时间
- * @param {Date}        freezeBoardTime 封榜时间
+ * Board 객체
+ * @param {int}         problemCount    문제 수
+ * @param {Array<int>}  medalCounts     상의 개수. 특별상이 없으면 3개, 있으면 4개이고 첫째가 특별상
+ * @param {Date}        startTime       대회 시작 시각
+ * @param {Date}        freezeBoardTime 순위를 가린 시각
  */
 function Board(problemCount, medalCounts, startTime, freezeBoardTime, cid) {
-    this.problemCount = problemCount; //题目数量
-    this.medalCounts = medalCounts; //奖牌数数组,无特等奖则为3个数,有特等奖则为4个数，第一个为特等奖
-    this.medalRanks = []; //每个奖牌的最后一名的RANK值
+    this.problemCount = problemCount; //문제 수
+    this.medalCounts = medalCounts; //상의 개수 배열. 특별상이 없으면 3개, 있으면 4개이고 첫째가 특별상
+    this.medalRanks = []; //상마다 마지막 순위의 RANK 값
     this.medalStr = ["gold", "silver", "bronze"];
-    this.problemList = []; //题目alphabetId编号列表
+    this.problemList = []; //문제 alphabetId 목록
     this.startTime = startTime;
     this.freezeBoardTime = freezeBoardTime;
-    this.teamList = []; //从服务器获取的teamList，为teamId与Team对象的映射
-    this.submitList = []; //从服务器获取的所有的submitList,Submit对象数组
-    this.teamNowSequence = []; //当前队伍排名，存队伍ID
-    this.teamNextSequence = []; //下一步队伍排名，存队伍ID
-    this.teamCount = 0; //队伍数量
-    this.displayTeamPos = 0; //当前展示的队伍位置
-    this.noAnimate = true; //当前无动画进行
+    this.teamList = []; //서버에서 가져온 teamList. teamId와 Team 객체를 잇는다
+    this.submitList = []; //서버에서 가져온 모든 submitList. Submit 객체 배열
+    this.teamNowSequence = []; //현재 팀 순위. 팀 번호를 담는다
+    this.teamNextSequence = []; //다음 단계의 팀 순위. 팀 번호를 담는다
+    this.teamCount = 0; //팀 수
+    this.displayTeamPos = 0; //지금 보여 주는 팀의 위치
+    this.noAnimate = true; //움직이는 효과가 없는 상태
 
-    //根据题目数量设置alphabetId
+    //문제 수에 맞게 alphabetId 설정
     var ACode = 65;
     for (var i = 0; i < problemCount; i++)
         this.problemList.push(String.fromCharCode(ACode + i));
 
-    //计算medalRanks
+    //계산: medalRanks
     this.medalRanks[0] = medalCounts[0];
     for (var i = 1; i < this.medalCounts.length; ++i) {
         this.medalRanks[i] = this.medalCounts[i] + this.medalRanks[i - 1];
     }
 
-    //从服务器得到submitList和teamList
+    //서버에서 submitList와 teamList를 가져온다
     this.submitList = getSubmitList(cid);
     this.teamList = getTeamList(cid);
 
 
 
-    //将submit存到对应的Team对象里
+    //submit을 해당하는 Team 객체에 담는다
     for (var key in this.submitList) {
         var sub = this.submitList[key];
         this.teamList[sub.teamId].submitList.push(sub);
@@ -343,7 +343,7 @@ function Board(problemCount, medalCounts, startTime, freezeBoardTime, cid) {
 
 
 
-    //初始化Team对象，同时将队伍ID放入序列
+    //Team 객체를 초기화하고 팀 번호를 순서에 넣는다
     for (var key in this.teamList) {
         var team = this.teamList[key];
         team.init(this.startTime, this.freezeBoardTime);
@@ -352,7 +352,7 @@ function Board(problemCount, medalCounts, startTime, freezeBoardTime, cid) {
     }
     this.displayTeamPos = this.teamCount - 1;
 
-    //队伍排序
+    //팀 정렬
     this.teamNowSequence.sort(function(a, b) {
         return TeamCompare(a, b);
     });
@@ -362,17 +362,17 @@ function Board(problemCount, medalCounts, startTime, freezeBoardTime, cid) {
 
 
 /**
- * 更新队伍排序,得到下一个队伍移动后的序列
- * @return {int} 排名上升的队伍要插入的位置，如果无变化返回-1
+ * 팀 순서를 갱신하고 다음 팀이 움직인 뒤의 순서를 구한다
+ * @return {int} 순위가 오른 팀이 들어갈 위치. 변화가 없으면 -1을 돌려준다
  */
 Board.prototype.updateTeamSequence = function() {
-    var teamSequence = this.teamNextSequence.slice(0); //复制数组，js为引用传递
+    var teamSequence = this.teamNextSequence.slice(0); //배열 복사. js는 참조로 전달하기 때문
     teamSequence.sort(function(a, b) {
         return TeamCompare(a, b);
     });
 
 
-    //找到第一个改变的位置，即为排名上升的队伍要插入的位置
+    //처음 바뀐 위치, 곧 순위가 오른 팀이 들어갈 위치를 찾는다
     var toPos = -1;
     for (var i = 0; i < this.teamCount; i++) {
         if (this.teamNextSequence[i].teamId != teamSequence[i].teamId) {
@@ -381,7 +381,7 @@ Board.prototype.updateTeamSequence = function() {
         }
     }
 
-    //更新队列
+    //순서 갱신
     this.teamNowSequence = this.teamNextSequence.slice(0);
     this.teamNextSequence = teamSequence.slice(0);
 
@@ -390,19 +390,19 @@ Board.prototype.updateTeamSequence = function() {
 
 
 /**
- * 不断更新最后一个unkonwn队伍的题目状态，直到排名发生变化或者无题目可更新
- * @return {Team} 返回正在更新的Team对象，没有则返回null
+ * 순위가 바뀌거나 갱신할 문제가 없을 때까지 마지막 unkonwn 팀의 문제 상태를 갱신한다
+ * @return {Team} 갱신 중인 Team 객체. 없으면 null
  */
 Board.prototype.UpdateOneTeam = function() {
-    //得到需要更新的队伍在当前排名中的的位置
+    //갱신할 팀의 현재 순위 위치를 구한다
     var updateTeamPos = this.teamCount - 1;
     while (updateTeamPos >= 0 && this.teamNextSequence[updateTeamPos].countUnkonwnProblme() < 1)
         updateTeamPos--;
-    //如果有队伍可更新
+    //갱신할 팀이 있으면
     if (updateTeamPos >= 0) {
-        //不断更新队伍题目状态，直到排名发生变化或者无题目可更新
+        //순위가 바뀌거나 갱신할 문제가 없을 때까지 문제 상태를 갱신한다
         while (this.teamNextSequence[updateTeamPos].countUnkonwnProblme() > 0) {
-            //更新一个题目状态
+            //문제 하나의 상태 갱신
             var result = this.teamNextSequence[updateTeamPos].updateOneProblem();
             return this.teamNextSequence[updateTeamPos];
         }
@@ -411,18 +411,18 @@ Board.prototype.UpdateOneTeam = function() {
 }
 
 /**
- * 显示封榜时的状态
+ * 순위를 가린 시점의 상태를 보여 준다
  */
 Board.prototype.showInitBoard = function() {
 
-    //设置表头宽度百分比
-    var rankPer = 5; //Rank列宽度百分比
-    var teamPer = 25; //Team列宽度百分比
-    var solvedPer = 4; //Solved列宽度百分比
-    var penaltyPer = 7; //Penalty列宽度百分比
-    var problemStatusPer = (100.0 - rankPer - teamPer - solvedPer - penaltyPer) / this.problemCount; //Problem列宽度百分比
+    //표 머리의 너비 비율 설정
+    var rankPer = 5; //Rank 열 너비 비율
+    var teamPer = 25; //Team 열 너비 비율
+    var solvedPer = 4; //Solved 열 너비 비율
+    var penaltyPer = 7; //Penalty 열 너비 비율
+    var problemStatusPer = (100.0 - rankPer - teamPer - solvedPer - penaltyPer) / this.problemCount; //Problem 열 너비 비율
 
-    //表头
+    //표 머리
     var headHTML =
         "<div id=\"timer\"></div>\
         <div class=\"ranktable-head\">\
@@ -438,7 +438,7 @@ Board.prototype.showInitBoard = function() {
         </div>";
     $('body').append(headHTML + footHTML);
 
-    //题目列
+    //문제 열
     for (var i = 0; i < this.problemList.length; i++) {
         var alphabetId = this.problemList[i];
         var bodyHTML = "<th width=\"" + problemStatusPer + "%\">" + alphabetId + "</th>";
@@ -447,12 +447,12 @@ Board.prototype.showInitBoard = function() {
 
     var maxRank = 0;
 
-    //队伍
+    //팀
     for (var i = 0; i < this.teamCount; i++) {
 
         var team = this.teamNowSequence[i];
 
-        //计算每支队伍的排名和奖牌情况
+        //팀마다 순위와 상을 계산
         var rank = 0;
         var medal = -1;
         if (team.solved != 0) {
@@ -468,7 +468,7 @@ Board.prototype.showInitBoard = function() {
         }
 
 
-        //构造HTML
+        //HTML 만들기
         var headHTML =
             "<div id=\"team_" + team.teamId + "\" class=\"team-item\" team-id=\"" + team.teamId + "\"> \
                     <table class=\"table\"> \
@@ -499,16 +499,16 @@ Board.prototype.showInitBoard = function() {
                     </div>";
 
         var HTML = headHTML + rankHTML + teamHTML + solvedHTML + penaltyHTML + problemHTML + footHTML;
-        //填充HTML
+        //HTML 채우기
         $('body').append(HTML);
-        //设置奖牌对应的CSS样式
+        //상에 맞는 CSS 설정
         if (medal != -1)
             $("#team_" + team.teamId).addClass(this.medalStr[medal]);
 
     }
 
 
-    //构造一个空的队伍，填充底部
+    //빈 팀을 만들어 아래쪽을 채운다
     var headHTML =
         "<div id=\"team-void\" class=\"team-item\"> \
                     <table class=\"table\"> \
@@ -527,34 +527,34 @@ Board.prototype.showInitBoard = function() {
                     </div>";
 
     var HTML = headHTML + rankHTML + teamHTML + solvedHTML + penaltyHTML + problemHTML + footHTML;
-    //填充HTML
+    //HTML 채우기
     $('body').append(HTML);
 
 
 
-    //按排名对队伍的div进行排序
-    var headerHeight = 44; //表头的高度
-    var teamHeight = 68; //队伍行的高度
+    //순위대로 팀 div 정렬
+    var headerHeight = 44; //표 머리의 높이
+    var teamHeight = 68; //팀 한 줄의 높이
     for (var i = 0; i < this.teamCount; ++i) {
         //var teamId = this.teamList[this.teamNowSequence[i]].teamId;
         var teamId = this.teamNowSequence[i].teamId;
         $("div[team-id=\"" + teamId + "\"]").stop().animate({ top: i * teamHeight + headerHeight }, 800);
     }
-    //移到底部
+    //맨 아래로 이동
     $("#team-void").stop().animate({ top: this.teamCount * teamHeight + headerHeight }, 800);
 }
 
 /**
- * 更新队伍的表现状态，即改变HTML样式
- * @param  {Team} team 要改变的Team对象
- * @return {boolean} 要更新的题目是否AC
+ * 팀이 보이는 상태를 갱신한다. HTML 모양을 바꾼다
+ * @param  {Team} team 바꿀 Team 객체
+ * @return {boolean} 갱신할 문제가 맞았는지 여부
  */
 Board.prototype.updateTeamStatus = function(team) {
     var thisBoard = this;
-    //更新ProblemStatus
+    //갱신: ProblemStatus
     for (var key in team.submitProblemList) {
         var tProblem = team.submitProblemList[key];
-        //构造题目状态HTML
+        //문제 상태 HTML 만들기
         problemHTML = "";
         if (tProblem.isUnkonwn)
             problemHTML = "<span class=\"label label-warning\">" + tProblem.submitCount + "</td>";
@@ -571,55 +571,55 @@ Board.prototype.updateTeamStatus = function(team) {
         var $statusSpan = $problemStatus.children('span[class="label label-warning"]');
 
 
-        //让题目状态闪烁，并更新状态
+        //문제 상태를 깜박이게 하고 갱신한다
         if (tProblem.isUnkonwn == false) {
 
-            //加高亮边框前去掉所有高亮边框
+            //강조 테두리를 넣기 전에 기존 테두리를 모두 없앤다
             $('.team-item.hold').removeClass("hold");
             var $team = $("div[team-id=\"" + team.teamId + "\"]");
-            //加高亮边框
+            //강조 테두리 넣기
             $team.addClass("hold");
 
-            //得到TeamDiv距顶部的高度
+            //TeamDiv가 맨 위에서 떨어진 높이를 구한다
             var clientHeight = document.documentElement.clientHeight || document.body.clientHeight || 0;
             var teamTopHeight = $team.offset().top - clientHeight + 100;
 
 
-            //移动视点
+            //화면 위치 이동
             $('body,html').stop().animate({
                     scrollTop: teamTopHeight
                 },
                 500);
 
-            //传参，不懂原理，用此可以在动画的回调函数使用参数
+            //움직임이 끝난 뒤 부르는 함수에서 쓰도록 값을 전달한다
             (function(thisBoard, tProblem, problemHTML) {
-                //闪烁两次后显示未知题目的结果
-                var speed = 100; //闪烁速度
+                //두 번 깜박인 뒤 결과를 보여 준다
+                var speed = 100; //깜박이는 속도
                 $statusSpan.fadeOut(speed).fadeIn(speed, function() {
-                    //更新题目表现状态
+                    //문제가 보이는 상태 갱신
                     $(this).parent().html(problemHTML);
                 });
             })(thisBoard, tProblem, problemHTML);
         }
     }
 
-    //延时更新榜单
-    //传参，不懂原理，用此可以在动画的回调函数使用参数
+    //잠시 뒤 순위표 갱신
+    //움직임이 끝난 뒤 부르는 함수에서 쓰도록 값을 전달한다
     (function(thisBoard, team) {
-        //延时0.2s
+        //0.2초 뒤
         $('#timer').animate({ margin: 0 }, 200, function() {
 
             /*
-            更新Rank
+            갱신: Rank
              */
             var maxRank = 0;
 
-            //移除div中的奖牌样式
+            //div에서 상 모양 없애기
             for (var i in thisBoard.medalStr) {
                 $(".team-item").removeClass(thisBoard.medalStr[i]);
             }
 
-            //对于每个队计算排名和奖牌情况
+            //팀마다 순위와 상을 계산
             for (var i = 0; i < thisBoard.teamCount; i++) {
                 var t = thisBoard.teamNextSequence[i];
                 var medal = -1;
@@ -645,10 +645,10 @@ Board.prototype.updateTeamStatus = function(team) {
 
             }
 
-            //更新Solved
+            //갱신: Solved
             $("#team_" + team.teamId + " .solved").html(team.solved);
 
-            //更新Penaly
+            //갱신: Penaly
             $("#team_" + team.teamId + " .penalty").html(parseInt(team.penalty / 1000.0 / 60.0));
         }, false);
 
@@ -658,18 +658,18 @@ Board.prototype.updateTeamStatus = function(team) {
 
 
 /**
- * 更新队伍div的位置
- * @param  {int} toPos 当前关注队伍在序列中的终点位置，-1为不移动
+ * 팀 div의 위치 갱신
+ * @param  {int} toPos 옮길 팀이 도착할 순서. -1이면 움직이지 않음
  */
 Board.prototype.moveTeam = function(toPos) {
     var thisBoard = this;
-    //传参，不懂原理，用此可以在动画的回调函数使用参数
+    //움직임이 끝난 뒤 부르는 함수에서 쓰도록 값을 전달한다
     (function(thisBoard) {
         var headerHeight = 44;
         var teamHeight = 68;
         for (var i = 0; i < thisBoard.teamCount; ++i) {
             var teamId = thisBoard.teamNextSequence[i].teamId;
-            //延时1.2s更新位置，为了等待题目状态更新完成
+            //문제 상태가 바뀐 뒤 움직이도록 1.2초 뒤 위치를 갱신한다
             if(toPos != -1)
                 $("div[team-id=\"" + teamId + "\"]").animate({ margin: 0 }, 200).animate({ top: i * teamHeight + headerHeight }, 1000, function() {
                     thisBoard.noAnimate = true;
@@ -683,23 +683,23 @@ Board.prototype.moveTeam = function(toPos) {
 }
 
 /**
- * 按下按键时调用的函数，包括榜更新一步的过程
+ * 키를 눌렀을 때 부르는 함수. 순위표를 한 단계 갱신한다
  */
 Board.prototype.keydown = function() {
-    //等动画结束后再进行下一步
+    //움직임이 끝나면 다음 단계로 간다
     if (this.noAnimate) {
         this.noAnimate = false;
-        //更新一支队伍的状态,没有则team==null
+        //팀 하나의 상태를 갱신한다. 없으면 team==null
         var team = this.UpdateOneTeam();
         if (team) {
-            //根据现在的状态更新序列
+            //현재 상태에 맞게 순서 갱신
             var toPos = this.updateTeamSequence();
-            //更新队伍HTML内容
+            //팀 HTML 갱신
             this.updateTeamStatus(team);
-            //移动队伍
+            //팀 이동
             this.moveTeam(toPos);
         } else {
-            //无队伍可更新时取消高亮边框
+            //갱신할 팀이 없으면 강조 테두리를 없앤다
             $('.team-item.hold').removeClass("hold");
         }
     }

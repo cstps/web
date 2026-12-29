@@ -29,7 +29,7 @@ if(!isset($_GET['sid'])){
 function is_valid($str2){
   global $_SESSION,$OJ_NAME,$OJ_FRIENDLY_LEVEL;
   if(isset($_SESSION[$OJ_NAME.'_'.'source_browser'])) return true;
-    //return true; // 如果希望能让任何人都查看对比和RE,放开行首注释，并设定$OJ_SHOW_DIFF=true; if you fail to view diff , try remove the // at beginning of this line.
+    //return true; // 누구나 비교 결과와 실행 오류를 보게 하려면 이 줄 맨 앞의 주석을 풀고 $OJ_SHOW_DIFF=true;로 설정한다. if you fail to view diff , try remove the // at beginning of this line.
   if($OJ_FRIENDLY_LEVEL>3) return true;
 
   $n = strlen($str2);
@@ -206,10 +206,10 @@ if (
 }
 if(  ($ok && $OJ_FRIENDLY_LEVEL>2) ||
     (
-      isset($_SESSION[$OJ_NAME.'_'.'source_browser']) || ($ok&&$lang!=3&&$contest_id==0&& // 防止打表过数据弱的题目
-  !(                                                                                   // 默认禁止java和比赛中查看WA对比和RE详情
-    (isset($OJ_EXAM_CONTEST_ID)&&$OJ_EXAM_CONTEST_ID>0)||                              // 如果希望教学中无论练习或比赛均开放数据对比与运行错误，可以将这里
-    (isset($OJ_ON_SITE_CONTEST_ID)&&$OJ_ON_SITE_CONTEST_ID>0)                          // 的所有条件简化为 $ok，即63行到69行简化为: if($ok){
+      isset($_SESSION[$OJ_NAME.'_'.'source_browser']) || ($ok&&$lang!=3&&$contest_id==0&& // 테스트 자료가 약한 문제에서 답만 모아 내는 것을 막음
+  !(                                                                                   // 기본으로 Java와 대회에서는 틀린 답 비교와 실행 오류를 보여 주지 않음
+    (isset($OJ_EXAM_CONTEST_ID)&&$OJ_EXAM_CONTEST_ID>0)||                              // 연습과 대회에서 모두 보여 주려면 여기 있는
+    (isset($OJ_ON_SITE_CONTEST_ID)&&$OJ_ON_SITE_CONTEST_ID>0)                          // 모든 조건을 다음처럼 $ok 하나로 줄인다: if($ok){
   ))
      )                   // if you want a friendly WA and RE, change line 63-69 to "if($ok){"
   ){
@@ -256,7 +256,7 @@ if(  ($ok && $OJ_FRIENDLY_LEVEL>2) ||
   }
   else{
     $view_errors = $MSG_WARNING_ACCESS_DENIED;
-    //$view_reinfo = "出于数据保密原因，当前错误提示不可查看，如果希望能让任何人都查看对比和运行错误,请管理员配置\$OJ_SHOW_DIFF=true;<br>然后编辑本文件，开放18行首注释，令is_valid总是返回true。 <br>\n Sorry , not available (RE:".$isRE.",OJ_SHOW_DIFF:".$OJ_SHOW_DIFF.",TR:".$OJ_TEST_RUN.",valid:".is_valid($row['error']).")";
+    //$view_reinfo = "자료 보호를 위해 이 오류 내용은 볼 수 없습니다. 누구나 보게 하려면 관리자가 \$OJ_SHOW_DIFF=true;로 설정하고<br>이 파일의 is_valid가 항상 true를 돌려주도록 주석을 풀어야 합니다.  <br>\n Sorry , not available (RE:".$isRE.",OJ_SHOW_DIFF:".$OJ_SHOW_DIFF.",TR:".$OJ_TEST_RUN.",valid:".is_valid($row['error']).")";
   }
 }
 else{

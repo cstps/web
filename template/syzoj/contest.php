@@ -123,7 +123,7 @@
 
                         echo ($view_private=='0') ? "<span class=\"ui small button blue\">공개</span>" : "<span class=\"ui small button pink\">비공개</span>";
                     ?>
-                    <span class="ui small button">현재시간：<span id=nowdate><?php echo date("Y-m-d H:i:s")?></span></span>
+                    <span class="ui small button">현재시간: <span id=nowdate><?php echo date("Y-m-d H:i:s")?></span></span>
                 </div>
             </div>
         </div>

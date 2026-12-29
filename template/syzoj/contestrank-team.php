@@ -158,8 +158,8 @@ var tb=window.document.getElementById('rank');
 var rows=tb.rows;
 try{
   <?php 
-    //若有队伍从未进行过任何提交，数据库solution表里不会有数据，榜单上该队伍不存在，总rows数量不等于报名参赛队伍数量，奖牌比例的计算会出错
-    //解决办法：可以为现场赛采用人为设定有效参赛队伍数$OJ_ON_SITE_TEAM_TOTAL，值为0时则采用榜单计算。详情见db_info.inc.php
+    //한 번도 제출하지 않은 팀은 solution 표에 자료가 없어 순위표에 나오지 않는다. 그러면 전체 줄 수가 참가 팀 수와 달라 상의 비율이 틀릴 수 있다
+    //현장 대회에서는 $OJ_ON_SITE_TEAM_TOTAL에 실제 참가 팀 수를 정한다. 0이면 순위표의 팀 수로 계산한다. 자세한 내용은 db_info.inc.php 참고
     if($OJ_ON_SITE_TEAM_TOTAL!=0)
       echo "var total=".$OJ_ON_SITE_TEAM_TOTAL.";";
     else

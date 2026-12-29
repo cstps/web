@@ -28,7 +28,7 @@ if (!isset($_SESSION[$OJ_NAME.'_'.'user_id'])){
 	}
 }
 
-//检查用户当前是否在参加NOIP模式比赛，如果是则不显示用户信息以防看到提交结果 2020.7.25
+//사용자가 NOIP 방식 대회에 참가 중인지 확인하고, 참가 중이면 제출 결과를 볼 수 없도록 정보를 보여 주지 않는다 2020.7.25
 $now = date('Y-m-d H:i', time());
 $sql = "select 1 from `solution` where  `user_id`=? and  problem_id>0 and `contest_id` IN (select `contest_id` from `contest` where `start_time` < ? and `end_time` > ? and `title` like ?)";
 $rrs = pdo_query($sql, $user ,$now , $now , "%$OJ_NOIP_KEYWORD%");

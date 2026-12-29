@@ -45,7 +45,7 @@ $sql.="WHERE `user_id`=?";
 pdo_query($sql,$email,$user_id);
 ?>
 <script>
-    alert("修改成功！");
+    alert("이메일을 바꾸었습니다.");
     location.href="userinfo.php?user=<?php echo $user_id;?>";
 </script>
 <?php

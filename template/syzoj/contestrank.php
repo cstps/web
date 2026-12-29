@@ -45,10 +45,10 @@ $end_time = isset($end_time) ? $end_time : "";
   <!-- 시간은 오른쪽 정렬 -->
   <div class="time-wrapper">
     <div class="time-label endtime">
-      종료시간：<span id="endtime"><?php echo date("Y-m-d H:i:s", $end_time) ?></span>
+      종료시간: <span id="endtime"><?php echo date("Y-m-d H:i:s", $end_time) ?></span>
     </div>
     <div class="time-label nowtime">
-      현재시간：<span id="nowdate"><?php echo date("Y-m-d H:i:s")?></span>
+      현재시간: <span id="nowdate"><?php echo date("Y-m-d H:i:s")?></span>
     </div>
   </div>
 

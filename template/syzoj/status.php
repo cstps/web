@@ -6,12 +6,12 @@
   <!-- <form action="" class="ui mini form" method="get" role="form" id="form"> -->
   <form id=simform class="ui mini form" action="status.php" method="get">
     <div class="inline fields" style="margin-bottom: 25px; white-space: nowrap; ">
-      <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_PROBLEM_ID?>：</label>
+      <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_PROBLEM_ID?>: </label>
       <div class="field"><input name="problem_id" style="width: 100px; " type="text" value="<?php echo  htmlspecialchars($problem_id, ENT_QUOTES) ?>"></div>
-        <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_USER?>：</label>
+        <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_USER?>: </label>
         <div class="field"><input name="user_id" style="width: 100px; " type="text" value="<?php echo  htmlspecialchars($user_id, ENT_QUOTES) ?>"></div>
 
-        <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_LANG?>：</label>
+        <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_LANG?>: </label>
         <select class="form-control" size="1" name="language" style="width: 110px;font-size: 1em ">
           <option value="-1">All</option>
           <?php
@@ -31,7 +31,7 @@
           }
           ?>
         </select>
-        <label style="font-size: 1.2em; margin-right: 1px;margin-left: 10px; ">상태：</label>
+        <label style="font-size: 1.2em; margin-right: 1px;margin-left: 10px; ">상태: </label>
         <select class="form-control" size="1" name="jresult" style="width: 110px;">
           <?php if (isset($_GET['jresult'])) $jresult_get=intval($_GET['jresult']);
           else $jresult_get=-1;
@@ -50,7 +50,7 @@
             $showsim=intval($_GET['showsim']);
             else
             $showsim=0;
-            echo "<label style=\"font-size: 1.2em; margin-right: 1px;margin-left: 10px; \">유사성：</label>";
+            echo "<label style=\"font-size: 1.2em; margin-right: 1px;margin-left: 10px; \">유사성: </label>";
           echo "
           <select id=\"appendedInputButton\" class=\"form-control\" name=showsim onchange=\"document.getElementById('simform').submit();\" style=\"width: 110px;\">
           <option value=0 ".($showsim==0?'selected':'').">All</option>

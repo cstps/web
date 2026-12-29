@@ -19,7 +19,7 @@
         <form method="get" action="contest.php" class="ui bottom attached segment" style="border:0; box-shadow:none;">
           <input type="hidden" name="scope" value="<?php echo htmlspecialchars($scope); ?>">
           <div class="ui search" style="width: 280px; height: 28px; margin-top: -5.3px; ">
-            <span class="ui left label">현재시간：<span id=nowdate><?php echo date("Y-m-d H:i:s")?></span></span>
+            <span class="ui left label">현재시간: <span id=nowdate><?php echo date("Y-m-d H:i:s")?></span></span>
             <div class="ui left icon input" style="width: 100%; ">
               <input class="prompt" style="width: 100%; " type="text" value="<?php echo isset($_GET['keyword'])?htmlspecialchars($_GET['keyword']):''; ?>" placeholder=" 대회이름 …" name="keyword">
               <i class="search icon"></i>

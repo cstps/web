@@ -270,7 +270,7 @@ $header_is_course_manage_page =
             </a>
 
             <!--<a class="item <?php //if ($url=="contest.php") echo "active";
-                                ?>" href="/discussion/global"><i class="comments icon"></i> 讨论</a>-->
+                                ?>" href="/discussion/global"><i class="comments icon"></i> 토론</a>-->
             <div
                 id="help-dropdown"
                 class="ui dropdown item"

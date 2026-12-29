@@ -12,7 +12,7 @@ require_once("./include/my_func.inc.php");
 $user_id=$_SESSION[$OJ_NAME.'_'.'user_id'];
 
 
-/************************  数据库  *******************************/
+/************************  데이터베이스  *******************************/
 function getShareCodeListByPage($user_id){
     $sql = "SELECT `share_id`, `title`, `language`, `share_time` FROM share_code WHERE `user_id` = ? ORDER BY share_time DESC";
     $share_list = pdo_query($sql, $user_id);
@@ -22,14 +22,14 @@ function getShareCodeListByPage($user_id){
 
 
 
-/*****************************  路由 *******************************/
-// 如果有比赛正在进行，则不可用
+/*****************************  요청 처리 *******************************/
+// 진행 중인 대회가 있으면 쓸 수 없음
 if(
     (isset($OJ_EXAM_CONTEST_ID)&&$OJ_EXAM_CONTEST_ID>0)||
     (isset($OJ_ON_SITE_CONTEST_ID)&&$OJ_ON_SITE_CONTEST_ID>0)||
     (isset($OJ_SHARE_CODE)&&!$OJ_SHARE_CODE)
 ){
-    $view_errors= "代码分享功能当前不可用！";
+    $view_errors= "지금은 코드 공유 기능을 쓸 수 없습니다.";
     require("template/".$OJ_TEMPLATE."/error.php");
     exit (0);
 }

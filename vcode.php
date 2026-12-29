@@ -1,14 +1,14 @@
 <?php
 require_once('include/db_info.inc.php');
-        //ob_clean()清除缓存区,否则有可能不显示gif
+        //ob_clean()은 출력 버퍼를 비운다. 비우지 않으면 gif가 보이지 않을 수 있다
         ob_clean(); 
 	/****************************************
-	*  验证码 v0.9
+	*  확인코드 v0.9
 	*  Powerd by awaysoft.com
-	*  本组件采用GPLv3发布
+	*  이 파일은 GPLv3로 공개되었다
 	*  2011-07-15
 	****************************************/
-	/* $len 为随机字符串长度，$type为类型，a为字符数字，c为字符,n为数字， 已经去除可能误导的字符 */
+	/* $len은 글자 수, $type은 종류(a: 글자와 숫자, c: 글자, n: 숫자). 헷갈리기 쉬운 글자는 뺐다  */
 	function get_rand_string($len=4, $type="n"){
 		if ($len < 0) $len = 4;
 		if ($type == 'a') $chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz023456789';
@@ -30,14 +30,14 @@ header("Cache-Control: no-cache, must-revalidate");
 header("Pramga: no-cache");
 
 	
-	/* 输出图片类型，字符长度，类型 */
+	/* 이미지 형식, 글자 수, 종류  */
 	$imgtype = 'gif';
 	$len = 4;
 	$vcodetype = 'n';
 	
 	$width = 15 * $len;
 	$height = 24;
-	/* 生成随机字符串并写入SESSION */
+	/* 무작위 글자를 만들어 SESSION에 저장 */
 	$vcode = get_rand_string($len, $vcodetype);
 	$_SESSION[$OJ_NAME.'_'.'vcode'] = $vcode;
 	header("Content-type: image/".$imgtype);
@@ -51,22 +51,22 @@ header("Pramga: no-cache");
 	$r = mt_rand(0, 255);
 	$g = mt_rand(0, 255);
 	$b = mt_rand(0, 255);
-	/* 生成背景颜色 */
+	/* 배경색 만들기  */
 	$backColor = ImageColorAllocate($im, $r, $g, $b);
-	/* 生成边框颜色 */
+	/* 테두리 색 만들기  */
 	$borderColor = ImageColorAllocate($im, 0, 0, 0);
-	/* 生成干扰点颜色 */
+	/* 방해 점 색 만들기  */
 	$pointColor = ImageColorAllocate($im, mt_rand(0, 255), mt_rand(0, 255), mt_rand(0, 255));
 	
-	/* 背景位置 */
+	/* 배경 위치  */
 	imagefilledrectangle($im, 0, 0, $width - 1, $height - 1, $backColor);
-	/* 边框位置 */
+	/* 테두리 위치  */
 	imagerectangle($im, 0, 0, $width - 1, $height - 1, $borderColor);
 	
-	/* 字符串颜色(背景反色) */
+	/* 글자 색(배경의 반대색) */
 	$stringColor = ImageColorAllocate($im, 255 - $r, 255 - $g, 255 - $b);
 	
-	/* 产生干扰点 */
+	/* 방해 점 찍기  */
 	$pointNumber = mt_rand($len * 25, $len * 50);
 	for($i=0; $i<=$pointNumber; $i++){
 		$pointX = mt_rand(2,$width-2);

@@ -1,6 +1,6 @@
-<!-- jQuery文件。务必在bootstrap.min.js 之前引入 -->
+<!-- jQuery 파일. 반드시 bootstrap.min.js보다 먼저 불러온다 -->
 <script src="<?php echo $OJ_CDN_URL.$path_fix."template/$OJ_TEMPLATE/"?>jquery.min.js"></script>
-<!-- 最新的 Bootstrap 核心 JavaScript 文件 -->
+<!-- Bootstrap 핵심 JavaScript 파일 -->
 <script src="<?php echo $OJ_CDN_URL.$path_fix."template/$OJ_TEMPLATE/"?>bootstrap.min.js"></script>
 
 <?php
@@ -33,7 +33,7 @@ $(document).ready(function(){
   $(".jumbotron").prepend(msg);
   $("form").append("<div id='csrf' />");
   $("#csrf").load("<?php echo $path_fix?>csrf.php");
-  $("body").append("<div class=center ><a href=setlang.php?lang=cn>中文</a>&nbsp;&nbsp;<a href=setlang.php?lang=en>English</a>&nbsp;&nbsp;</div>");
+  $("body").append("<div class=center ><a href=setlang.php?lang=ko>한국어</a>&nbsp;&nbsp;<a href=setlang.php?lang=en>English</a>&nbsp;&nbsp;</div>");
   $("body").append("<div id=footer class=center >GPLv2 licensed by <a href='https://github.com/zhblue/hustoj'  target='_blank'>HUSTOJ</a> "+(new Date()).getFullYear()+" </div>");
   $("body").append("<div>&nbsp;&nbsp;</div>");
 });

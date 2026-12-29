@@ -36,9 +36,9 @@ if ($rows_cnt==0){
 $len=strlen($_POST['new1-password']);
 if ($len<6 && $len>0){
 	$err_cnt++;
-	$err_str=$err_str."密码长度至少6位\\n";
+	$err_str=$err_str."비밀번호는 6자 이상이어야 합니다.\\n";
 }else if (strcmp($_POST['new1-password'],$_POST['new2-password'])!=0){
-	$err_str=$err_str."密码不一致！";
+	$err_str=$err_str."새 비밀번호가 서로 다릅니다.";
 	$err_cnt++;
 }
 if ($err_cnt>0){
@@ -59,7 +59,7 @@ $sql.="WHERE `user_id`=?";
 pdo_query($sql,$password,$user_id);
 ?>
 <script>
-    alert("修改成功！");
+    alert("비밀번호를 바꾸었습니다.");
     history.back(-1);
 </script>
 <?php

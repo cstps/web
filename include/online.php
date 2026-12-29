@@ -1,6 +1,6 @@
 <?php
 /*
-数据库
+데이터베이스
 CREATE TABLE `online` (
   `hash` varchar(32) collate utf8_unicode_ci NOT NULL,
   `ip` varchar(20) character set utf8 NOT NULL default '',
@@ -15,7 +15,7 @@ CREATE TABLE `online` (
 
  */
 /**
- * 判定多久未响应的用户为已经离开的用户
+ * 이 시간(초) 동안 응답이 없으면 나간 사용자로 본다
  * @var int
  */
 
@@ -23,7 +23,7 @@ define('ONLINE_DURATION', 600);
 
 /**
  * 
- * 本类用来对在线用户进行统计
+ * 접속 중인 사용자를 세는 클래스
  * 
  * @package online
  * @author freefcw

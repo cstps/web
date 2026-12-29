@@ -26,6 +26,6 @@
         <?php } ?>
       </tbody>
     </table>
-    <div>최근 대회 정보：<a href="http://contests.acmicpc.info/contests.json" target="_blank">http://contests.acmicpc.info/contests.json</a>&nbsp;&nbsp;&nbsp;&nbsp;作者：<a href="http://contests.acmicpc.info"  target="_blank" >doraemonok</a></div>
+    <div>최근 대회 정보: <a href="http://contests.acmicpc.info/contests.json" target="_blank">http://contests.acmicpc.info/contests.json</a>&nbsp;&nbsp;&nbsp;&nbsp;만든 사람: <a href="http://contests.acmicpc.info"  target="_blank" >doraemonok</a></div>
 
 <?php include("template/$OJ_TEMPLATE/footer.php");?>

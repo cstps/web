@@ -437,10 +437,10 @@ if (isset($_GET['sid'])) {
 				$start_time = strtotime($row['start_time']);
 				$end_time = strtotime($row['end_time']);
 				$now=time();
-				if( $end_time < $now ){ // 当前提交，属于已经结束的比赛，考察是否有进行中的比赛在使用。
+				if( $end_time < $now ){ // 이미 끝난 대회의 제출. 진행 중인 다른 대회에서 쓰는 문제인지 확인
 					$need_check_using=true;
 					
-				}else{			// 属于进行中的比赛，可以看
+				}else{			// 진행 중인 대회의 제출이므로 볼 수 있음
 							
 		//			echo $now.'-'.$end_time;
 					$need_check_using=false;
@@ -448,14 +448,14 @@ if (isset($_GET['sid'])) {
 				}
 			}
 
-		}else{ //非比赛提交.考察是否有进行中的比赛在使用
+		}else{ //대회가 아닌 제출. 진행 중인 대회에서 쓰는 문제인지 확인
 		//			echo $now.'+'.$end_time;
 			if(isset($_SESSION[$OJ_NAME.'_'.'source_browser']))
 				$need_check_using=false;
 			else
 				$need_check_using=true;
 		}
-		// 检查是否使用中
+		// 쓰이고 있는지 확인
 		//echo $now.'*'.$end_time;
 		$now = date('Y-m-d H:i', time());
 		$sql="select contest_id from contest where contest_id in (select contest_id from contest_problem where problem_id=?) 

@@ -77,7 +77,7 @@
                                 <div class="ui pagination menu" style="box-shadow: none; ">
                                   <?php
                                     // <a class="icon item" href="status.php?" id="page_prev">  
-                                    // 首页
+                                    // 첫 화면
                                     // </a>
                                     echo "<a class=\"item\" href='problemstatus.php?id=$id'>첫페이지</a>";
                                     if ($page>$pagemin){
@@ -90,9 +90,9 @@
                                       echo "<a class=\"item\" href='problemstatus.php?id=$id&page=$page'>다음페이지</a>";
                                       $page--;
                                       }
-                                    // <a class="item" href="status.php?&amp;top=65577">上一页</a>      
+                                    // <a class="item" href="status.php?&amp;top=65577">이전 화면</a>      
                                     // <a class="icon item" href="status.php?&amp;top=65538&amp;prevtop=65557" id="page_next">
-                                    //   下一页
+                                    //   다음 화면
                                     // </a>
                                   ?>
                                 </div>

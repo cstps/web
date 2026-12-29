@@ -11,9 +11,9 @@ require_once("./include/my_func.inc.php");
 require_once("./include/course_functions.inc.php");
 require_once("./include/memcache.php");
 
-/************************  数据库  *******************************/
+/************************  데이터베이스  *******************************/
 /**
- * 获得该比赛的提交记录
+ * 대회의 제출 기록을 가져온다
  * @param $OJ_MEMCACHE
  * @param $cid
  * @return mixed
@@ -30,7 +30,7 @@ function getSubmitByCid($OJ_MEMCACHE,$cid){
 }
 
 /**
- * 获得提交过该比赛的账号
+ * 대회에 제출한 적이 있는 계정을 가져온다
  * @param $OJ_MEMCACHE
  * @param $cid
  * @return mixed
@@ -47,7 +47,7 @@ function getTeamByCid($OJ_MEMCACHE,$cid){
 }
 
 /**
- * 获得题目ID与 比赛中序号的Map
+ * 문제 번호와 대회 안의 순서를 잇는 표를 가져온다
  * @param $OJ_MEMCACHE
  * @param $cid
  * @return array
@@ -69,9 +69,9 @@ function getProblemMapByCid($OJ_MEMCACHE,$cid) {
     return $arr;
 }
 
-/*****************************  工具 *******************************/
+/*****************************  도구 함수 *******************************/
 /**
- * 前端界面的判题结果与oj不同，所以需要转换
+ * 화면에서 쓰는 채점 결과 번호가 OJ와 달라 바꿔 준다
  * @param $result
  * @return int
  */
@@ -91,7 +91,7 @@ function changeResult($result){
 }
 
 /**
- * 转换一条提交记录成json
+ * 제출 기록 하나를 json으로 바꾼다
  * @param $submit
  * @param $problemMap
  */
@@ -107,7 +107,7 @@ function submit2Array($submit,$problemMap){
 }
 
 /**
- * 转换一个队伍信息成json
+ * 팀 정보 하나를 json으로 바꾼다
  * @param $team
  */
 function team2Array($team) {
@@ -122,7 +122,7 @@ function team2Array($team) {
 
 
 
-// 请求未带参数
+// 요청에 값이 없을 때
 if (!isset($_GET['cid'])) {
     $view_errors = "No Such Contest";
     require("template/" . $OJ_TEMPLATE . "/error.php");
@@ -167,7 +167,7 @@ if (
 }
 
 
-// 非管理员不能访问
+// 관리자가 아니면 볼 수 없음
 /*if (!isset($_SESSION[$OJ_NAME.'_'.'administrator'])) {
     $view_errors = "Access Deny";
     require("template/" . $OJ_TEMPLATE . "/error.php");
@@ -181,14 +181,14 @@ if(isset($_GET['lock_percent'])){
 if(isset($_SESSION[$OJ_NAME."_lock_percent"])){
    $OJ_RANK_LOCK_PERCENT=$_SESSION[$OJ_NAME."_lock_percent"];
 }
-// 不封榜，就不能滚榜
+// 순위를 가리지 않으면 하나씩 공개할 수 없음
 if (!isset($OJ_RANK_LOCK_PERCENT)||$OJ_RANK_LOCK_PERCENT==0) {
     $view_errors = "The Ranking is Unlocked";
     require("template/" . $OJ_TEMPLATE . "/error.php");
     exit(0);
 }
 
-//  查询比赛是否存在
+//  대회가 있는지 확인
 if ($OJ_MEMCACHE) {
     $sql = "SELECT `start_time`,`title`,`end_time` FROM `contest` WHERE `contest_id`='$cid'";
     $result = mysql_query_cache($sql);
@@ -197,18 +197,18 @@ if ($OJ_MEMCACHE) {
     $result = pdo_query($sql, $cid);
 }
 
-// 统计查询到的个数
+// 찾은 개수
 if ($result) {
     $rows_cnt = count($result);
 }else {
     $rows_cnt = 0;
 }
 
-// 比赛开始时间和比赛结束时间
+// 대회 시작 시각과 끝 시각
 $start_time = 0;
 $end_time = 0;
 
-// 如果比赛存在
+// 대회가 있으면
 if ($rows_cnt > 0) {
     $row = $result[0];
     $start_time = strtotime($row['start_time']);
@@ -218,7 +218,7 @@ if ($rows_cnt > 0) {
 
 
 if (!$OJ_MEMCACHE) {
-    // 开始时间仍然为零 说明 比赛不存在
+    // 시작 시각이 그대로 0이면 대회가 없는 것
     if ($start_time == 0) {
         $view_errors = "No Such Contest";
         require("template/" . $OJ_TEMPLATE . "/error.php");
@@ -226,14 +226,14 @@ if (!$OJ_MEMCACHE) {
     }
 }
 
-// 还未开始
+// 아직 시작하지 않음
 if ($start_time > time()) {
     $view_errors = "Contest Not Started!";
     require("template/" . $OJ_TEMPLATE . "/error.php");
     exit(0);
 }
 
-// 还未结束
+// 아직 끝나지 않음
 if ($end_time > time()) {
     $view_errors = "Contest Not Finished!";
     require("template/" . $OJ_TEMPLATE . "/error.php");
@@ -251,7 +251,7 @@ if($noip){
       require("template/".$OJ_TEMPLATE."/error.php");
       exit(0);
 }
-// json 请求时
+// json을 요청했을 때
 if (isset($_GET['type'])&&$_GET['type']=='json') {
     header('Content-Type:application/json');
 
@@ -277,7 +277,7 @@ if (isset($_GET['type'])&&$_GET['type']=='json') {
 	    exit(0);
 	}
 
-	//普通请求时
+	//일반 화면을 요청했을 때
 	$lock = $end_time - ($end_time - $start_time) * $OJ_RANK_LOCK_PERCENT;
 	$start_time_str = date("Y-m-d H:i:s",$start_time);
 	$lock_time_str = date("Y-m-d H:i:s",$lock);

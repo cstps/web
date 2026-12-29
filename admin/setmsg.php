@@ -35,7 +35,7 @@ include("kindeditor.php");
     <input type='hidden' name='do' value='do'>
     <center><input type='submit' value='<?php echo $MSG_SAVE?>'></center>
 <!--    <br>
-      如果升级无法修改公告，发送“修改公告”到微信公众号onlinejudge看解决方案。<br>
+      공지를 고칠 수 없으면 아래 명령을 확인하세요.<br>
       if this does not work, try run "sudo chown -R www-data /home/judge/src/web " in terminal.
 -->
     <?php require_once("../include/set_post_key.php");?>

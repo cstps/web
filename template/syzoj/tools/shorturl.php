@@ -30,6 +30,12 @@ include(__DIR__ . "/../header.php");
             </div>
         <?php } ?>
 
+        <?php if (!isset($_SESSION[$OJ_NAME . '_user_id'])) { ?>
+            <p>단축 URL은 로그인한 뒤에 만들 수 있습니다.</p>
+            <a class="ui teal button" href="/loginpage.php">
+                <i class="sign in icon"></i> 로그인
+            </a>
+        <?php } else { ?>
         <form class="ui form" method="post" action="shorturl.php">
             <input type="hidden" name="action" value="create">
 
@@ -38,21 +44,11 @@ include(__DIR__ . "/../header.php");
                 <input type="text" name="url" placeholder="한글.한글 또는 https://docs.google.com/..." required>
             </div>
 
-            <!-- 비로그인 사용자인 경우 일일 보안키 입력란 노출 -->
-            <?php if (!isset($_SESSION[$OJ_NAME . '_user_id'])) { ?>
-                <div class="field" style="margin-top: 1em;">
-                    <label>
-                        <i class="key orange icon"></i> 일일 보안키 입력
-                        <span style="font-weight: normal; color: #666; font-size: 0.9em;">(비회원 이용 시 교사가 안내한 오늘의 암호를 입력하세요)</span>
-                    </label>
-                    <input type="text" name="passkey" placeholder="오늘의 보안키 입력" style="max-width: 250px;" required>
-                </div>
-            <?php } ?>
-
             <button class="ui teal button" type="submit" style="margin-top: 1em;">
                 <i class="magic icon"></i> 단축 주소 생성
             </button>
         </form>
+        <?php } ?>
 
         <!-- [1회성 결과 표시] 생성 성공 시 이 영역만 노출 -->
         <?php if (!empty($generated_url)) { ?>
@@ -60,11 +56,6 @@ include(__DIR__ . "/../header.php");
                 <div class="header">
                     <i class="check circle icon"></i> 단축 URL이 성공적으로 생성되었습니다!
                 </div>
-                <p style="margin-top: 0.5em; color: #555;">
-                    <?php if ($is_guest_generated) { ?>
-                        * 비회원 생성 결과입니다. 생성된 주소를 지금 복사하여 저장해 두세요.
-                    <?php } ?>
-                </p>
                 <div class="ui action input fluid" style="margin-top: 1em;">
                     <input type="text" id="shortUrlInput" value="<?php echo htmlspecialchars($generated_url); ?>" readonly>
                     <button class="ui blue button" onclick="copyToClipboard('<?php echo htmlspecialchars($generated_url); ?>')">

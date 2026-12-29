@@ -9,13 +9,13 @@ $title = "";
 require_once("./include/const.inc.php");
 require_once("./include/my_func.inc.php");
 
-// 当前用户的user_id
+// 현재 사용자의 user_id
 $user_id=$_SESSION[$OJ_NAME.'_'.'user_id'];
 
-/************************  数据库  *******************************/
+/************************  데이터베이스  *******************************/
 
 /**
- * 存储用户分享的代码
+ * 사용자가 공유한 코드를 저장한다
  * @param $title
  * @param $code
  * @param $user_id
@@ -29,7 +29,7 @@ function saveShareCode($title,$code,$language,$user_id){
 }
 
 /**
- * 查询某一sid 的详情
+ * sid 하나의 자세한 내용을 가져온다
  * @param $OJ_MEMCACHE
  * @param $sid
  * @return mixed
@@ -47,7 +47,7 @@ function getShareCodeBySid($OJ_MEMCACHE,$sid){
 }
 
 /**
- * 验证某个share_id 的 代码 是不是某个用户的
+ * share_id의 코드가 그 사용자의 것인지 확인한다
  * @param $sid
  * @param $user_id
  * @return bool
@@ -63,7 +63,7 @@ function checkCodeOwner($sid, $user_id){
 }
 
 /**
- * 删除某一个sid的代码
+ * sid 하나의 코드를 지운다
  * @param $sid
  * @param $user_id
  */
@@ -73,7 +73,7 @@ function deleteShareCodeBySid($sid, $user_id){
 }
 
 /**
- * 更新某一sid 的代码
+ * sid 하나의 코드를 고친다
  * @param $sid
  * @param $code
  * @param $language
@@ -87,39 +87,39 @@ function updateShareCodeBySid($sid, $title,$code, $language, $user_id) {
 }
 
 
-/*****************************  路由 *******************************/
-// 如果有比赛正在进行，则不可用
+/*****************************  요청 처리 *******************************/
+// 진행 중인 대회가 있으면 쓸 수 없음
 if(
     (isset($OJ_EXAM_CONTEST_ID)&&$OJ_EXAM_CONTEST_ID>0)||
     (isset($OJ_ON_SITE_CONTEST_ID)&&$OJ_ON_SITE_CONTEST_ID>0)||
     (isset($OJ_SHARE_CODE)&&!$OJ_SHARE_CODE)
 ){
-    $view_errors= "代码分享功能当前不可用！";
+    $view_errors= "지금은 코드 공유 기능을 쓸 수 없습니다.";
     require("template/".$OJ_TEMPLATE."/error.php");
     exit (0);
 }
 
 
-// 删除某一个分享的代码
+// 공유한 코드 지우기
 if(isset($_POST['delete'])) {
     $sid = $_POST['delete'];
     header('Content-Type:application/json');
     if (!isset($_SESSION[$OJ_NAME.'_'.'user_id'])){
         echo '{
         "status": "error",
-        "msg": "请先登录！"
+        "msg": "먼저 로그인하세요."
        }';
     }else {
         if(!checkCodeOwner($sid, $user_id)){
             echo '{
             "status": "error",
-            "msg": "您没有权限删除！"
+            "msg": "삭제할 권한이 없습니다."
            }';
         }else {
             deleteShareCodeBySid($sid, $user_id);
             echo '{
             "status": "success",
-            "msg": "删除成功！"
+            "msg": "삭제했습니다."
            }';
         }
     }
@@ -127,14 +127,14 @@ if(isset($_POST['delete'])) {
 }
 
 
-// 查看分享的代码
+// 공유한 코드 보기
 if(isset($_GET['sid'])){
     // share_id
     $sid = intval($_GET['sid']);
     $share_info = getShareCodeBySid($OJ_MEMCACHE,$sid);
-    // 代码不存在
+    // 코드가 없음
     if(count($share_info)==0){
-        $view_errors= "该代码不存在！";
+        $view_errors= "코드를 찾을 수 없습니다.";
         require("template/".$OJ_TEMPLATE."/error.php");
     }else {
         //echo array_column($share_info,"user_id")[0] ;
@@ -155,7 +155,7 @@ if(isset($_GET['sid'])){
     exit(0);
 }
 
-// 存储提交代码，包括新提交以及修改提交
+// 코드 저장. 새로 올리기와 고치기를 모두 처리한다
 if(isset($_POST['code'])) {
     if (!isset($_SESSION[$OJ_NAME.'_'.'user_id'])){
         $view_errors= "<a href=loginpage.php>$MSG_Login</a>";
@@ -168,7 +168,7 @@ if(isset($_POST['code'])) {
             $_SESSION[$OJ_NAME.'_'."vcode"]=null;
             echo '{
             "status": "error",
-            "msg": "验证码错误"
+            "msg": "확인코드가 다릅니다."
            }';
         }else {
             if(isset($_POST['sid'])) {
@@ -187,14 +187,14 @@ if(isset($_POST['code'])) {
             }catch (Exception $e) {
                 echo '{
                 "status": "error",
-                "msg": "系统繁忙"
+                "msg": "지금은 처리할 수 없습니다. 잠시 뒤 다시 시도하세요."
                }';
                 exit(0);
             }
 
             echo '{
             "status": "success",
-            "msg": "添加成功！",
+            "msg": "등록했습니다.",
             "data": {
               "sid":'.$new_id.'
             }
@@ -204,7 +204,7 @@ if(isset($_POST['code'])) {
     exit(0);
 }
 
-// 请求未带参数，直接进入代码提交页面
+// 요청에 값이 없으면 코드 올리기 화면으로 간다
 if (!is_array($_GET)||count($_GET)==0) {
     if (!isset($_SESSION[$OJ_NAME.'_'.'user_id'])){
         $view_errors= "<a href=loginpage.php>$MSG_Login</a>";
@@ -221,7 +221,7 @@ if (!is_array($_GET)||count($_GET)==0) {
 
 
 
-// json 请求时
+// json을 요청했을 때
 if (isset($_GET['type'])&&$_GET['type']=='json') {
     header('Content-Type:application/json');
     if(isset($_GET['list'])&&$_GET['list']=='submit'){

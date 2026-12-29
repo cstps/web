@@ -10,9 +10,6 @@ require_once(__DIR__ . '/../include/const.inc.php');
 require_once(__DIR__ . '/../include/memcache.php');
 require_once(__DIR__ . '/../include/setlang.php');
 
-// 매일 변경되는 일일 보안키 (예: 오늘 날짜 MMDD -> 0920)
-$DAILY_SECRET_KEY = date('md');
-
 /**
  * 한글 및 특수문자가 포함된 URL을 표준 Percent-Encoding / Punycode 주소로 자동 변환하는 함수
  */
@@ -74,7 +71,6 @@ if (isset($_GET['code'])) {
 
 $view_title = "단축 URL 생성기";
 $generated_url = "";
-$is_guest_generated = false;
 
 // 2. POST 요청 처리
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -101,7 +97,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 생성 처리
     else if ($action === 'create') {
         $raw_input_url = trim($_POST['url'] ?? '');
-        $input_passkey = trim($_POST['passkey'] ?? '');
         $user_id = isset($_SESSION[$OJ_NAME . '_user_id']) ? $_SESSION[$OJ_NAME . '_user_id'] : '';
 
         // [핵심 1] 사용자가 http:// 또는 https:// 를 안 붙였을 경우 자동으로 https:// 붙이기
@@ -112,18 +107,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // [핵심 2] 한글 원본 주소 인코딩 변환
         $original_url = encode_korean_url($raw_input_url);
 
-        // 생성 권한 검증
-        $is_authorized = false;
-        if (!empty($user_id)) {
-            $is_authorized = true;
-        } else if ($input_passkey === $DAILY_SECRET_KEY) {
-            $is_authorized = true;
-            $user_id = 'guest_' . $_SERVER['REMOTE_ADDR'];
-            $is_guest_generated = true;
-        }
-
-        if (!$is_authorized) {
-            $error_msg = "일일 보안키가 일치하지 않거나 로그인 정보가 없습니다.";
+        // 로그인한 사용자만 만들 수 있다. 만들어진 주소로 이동하는 것은 누구나 할 수 있다.
+        if ($user_id === '') {
+            $error_msg = "단축 URL은 로그인한 뒤에 만들 수 있습니다.";
         } else if (!filter_var($original_url, FILTER_VALIDATE_URL)) {
             $error_msg = "올바른 웹 주소를 입력해주세요.";
         } else {
