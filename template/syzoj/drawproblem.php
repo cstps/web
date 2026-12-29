@@ -3,7 +3,7 @@ $show_title = $view_title;
 include('template/' . $OJ_TEMPLATE . '/header.php');
 ?>
 <link rel="stylesheet" href="/template/syzoj/css/drawproblem-runner.css?v=3">
-<link rel="stylesheet" href="/template/syzoj/css/drawproblem-region-dialog.css?v=1">
+<link rel="stylesheet" href="/template/syzoj/css/drawproblem-region-dialog.css?v=2">
 <div class="ui main container" style="margin-top:2rem;margin-bottom:3rem;">
     <section class="ui segment">
         <h2 class="ui header"><?= drawproblem_escape(
@@ -210,5 +210,6 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
     <script src="/template/syzoj/js/drawproblem-submit.js?v=2"></script>
     <script src="/template/syzoj/js/drawproblem-history.js?v=1"></script>
     <script src="/template/syzoj/js/drawproblem-region-dialog.js?v=1"></script>
+    <script src="/template/syzoj/js/drawproblem-submission-source.js?v=1"></script>
 <?php endif; ?>
 <?php include('template/' . $OJ_TEMPLATE . '/footer.php'); ?>

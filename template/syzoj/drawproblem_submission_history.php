@@ -26,6 +26,7 @@ if (
                     <th>채점 상태</th>
                     <th>점수</th>
                     <th>상세 결과</th>
+                    <th>제출 코드</th>
                 </tr>
             </thead>
             <tbody>
@@ -85,6 +86,13 @@ if (
                                 __DIR__ .
                                 '/course_simulation_student_grade_details.php'
                             ); ?>
+                        </td>
+                        <td>
+                            <button type="button" class="ui small basic button"
+                                    style="white-space:nowrap;margin:0;"
+                                    data-submission-source="<?= $simulation_escape(
+                                        $submission['submission_id']
+                                    ) ?>">코드 보기</button>
                         </td>
                     </tr>
                 <?php endforeach; ?>
