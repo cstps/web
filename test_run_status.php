@@ -23,6 +23,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
 }
 
 require_once(__DIR__ . '/include/db_info.inc.php');
+require_once(__DIR__ . '/include/exam_lock.inc.php');
+exam_lock_enforce();
 
 // 로그인 사용자 확인
 $session_key = $OJ_NAME . '_user_id';

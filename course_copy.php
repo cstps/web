@@ -136,6 +136,13 @@ function course_copy_activity(PDO $db, array $activity, $course_id, $lesson_id, 
     return $id;
 }
 
+// 평가 설정만 복사한다. 시작 시각과 끝나는 시각은 비워 두므로 아직 시작하지 않은 평가가 된다.
+function course_copy_exam(PDO $db, $from, $to, $user)
+{
+    course_copy_run($db, 'INSERT INTO course_notebook_exam (activity_id, minutes, only_open, lock_others, record_leave, answer_key, updated_by)
+        SELECT ?, minutes, only_open, lock_others, record_leave, answer_key, ? FROM course_notebook_exam WHERE activity_id = ?', array($to, $user, $from));
+}
+
 function course_copy_simulation(PDO $db, $from, $to, $user)
 {
     course_copy_run($db,
@@ -228,13 +235,13 @@ function course_copy_create(PDO $db, array $course, array $lessons, array $activ
                     SELECT ?, content_html, allow_late, allow_resubmit FROM course_assignment WHERE activity_id = ?', array($to, $from));
             } elseif ($type === 'simulation') {
                 course_copy_simulation($db, $from, $to, $user);
+                course_copy_exam($db, $from, $to, $user);
             } else {
                 course_copy_run($db, 'INSERT INTO course_notebook (activity_id, content_json, allow_submit, updated_by)
                     SELECT ?, content_json, allow_submit, updated_by FROM course_notebook WHERE activity_id = ?', array($to, $from));
                 course_copy_run($db, 'INSERT INTO course_notebook_grading (activity_id, max_score, is_released, updated_by)
                     SELECT ?, max_score, 0, ? FROM course_notebook_grading WHERE activity_id = ?', array($to, $user, $from));
-                course_copy_run($db, 'INSERT INTO course_notebook_exam (activity_id, minutes, only_open, lock_others, record_leave, answer_key, updated_by)
-                    SELECT ?, minutes, only_open, lock_others, record_leave, answer_key, ? FROM course_notebook_exam WHERE activity_id = ?', array($to, $user, $from));
+                course_copy_exam($db, $from, $to, $user);
                 course_copy_run($db, 'INSERT INTO course_notebook_keep (activity_id, updated_by)
                     SELECT ?, ? FROM course_notebook_keep WHERE activity_id = ?', array($to, $user, $from));
                 course_copy_files($db, 'course_notebook_file', $from, $to, $created);

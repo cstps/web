@@ -3,6 +3,7 @@
 require_once('./include/db_info.inc.php');
 require_once('./include/const.inc.php');
 require_once('./include/course_functions.inc.php');
+require_once(__DIR__ . '/scripts/course_simulation_performance_policy.php');
 require_once(__DIR__ . '/include/student_code_draft_scope.inc.php');
 
 header('Content-Type: application/json; charset=utf-8');
@@ -101,12 +102,7 @@ $student_rows =
         "SELECT
             cs.user_id,
             u.nick,
-            (SELECT MIN(cps.started_at)
-             FROM course_performance_session cps
-             INNER JOIN course_student pcs ON pcs.course_id = cps.course_id
-             WHERE pcs.user_id = cs.user_id
-               AND pcs.status = 1 AND cps.status = 1
-            ) AS performance_context
+            " . simulation_performance_cutoff_sql('cs.user_id') . " AS performance_context
          FROM course_student cs
          LEFT JOIN users u
                 ON u.user_id = cs.user_id
@@ -309,30 +305,14 @@ if (($_GET['include_simulation'] ?? '') === '1') {
              SELECT d.activity_id, d.user_id, d.updated_at, CAST(d.revision AS CHAR) AS revision,
                     NULL AS performance_started_at
              FROM course_simulation_draft d
-             WHERE NOT EXISTS (
-                 SELECT 1
-                 FROM course_performance_session cps
-                 INNER JOIN course_student pcs
-                   ON pcs.course_id = cps.course_id
-                  AND pcs.user_id = d.user_id
-                  AND pcs.status = 1
-                 WHERE cps.status = 1
-             )
+             WHERE " . simulation_performance_cutoff_sql('d.user_id') . " IS NULL
 
              UNION ALL
 
              SELECT d.activity_id, d.user_id, d.updated_at, CAST(d.revision AS CHAR) AS revision,
                     d.performance_started_at
              FROM course_simulation_performance_draft d
-             WHERE d.performance_started_at = (
-                 SELECT MIN(cps.started_at)
-                 FROM course_performance_session cps
-                 INNER JOIN course_student pcs
-                   ON pcs.course_id = cps.course_id
-                  AND pcs.user_id = d.user_id
-                  AND pcs.status = 1
-                 WHERE cps.status = 1
-             )
+             WHERE d.performance_started_at = " . simulation_performance_cutoff_sql('d.user_id') . "
          ) d
          INNER JOIN course_activity a
            ON a.activity_id = d.activity_id

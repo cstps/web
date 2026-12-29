@@ -36,6 +36,8 @@ function drawproblem_submission_source_fail($message, $status)
 
 try {
     require_once(__DIR__ . '/include/db_info.inc.php');
+    require_once(__DIR__ . '/include/exam_lock.inc.php');
+    exam_lock_enforce();
     require_once(__DIR__ . '/scripts/simulation_problem_submission_source.php');
 
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {

@@ -1,5 +1,7 @@
 <?php
 require_once('./include/db_info.inc.php');
+require_once(__DIR__ . '/include/exam_lock.inc.php');
+exam_lock_enforce();
 require_once('./include/setlang.php');
 require_once('./include/permission_functions.inc.php');
  ini_set("display_errors","Off");

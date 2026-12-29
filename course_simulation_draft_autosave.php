@@ -24,10 +24,13 @@ function simulation_autosave_json($data, $status = 200)
 }
 
 require_once('./include/db_info.inc.php');
+require_once(__DIR__ . '/include/exam_lock.inc.php');
+exam_lock_enforce();
 require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_simulation_exam.inc.php');
 require_once('./scripts/course_simulation_scoped_draft_store.php');
 require_once('./scripts/course_simulation_performance_policy.php');
 // 자동 저장 전용 토큰은 같은 로그인 세션에서 반복 사용할 수 있다.
@@ -273,6 +276,10 @@ try {
         $expected_performance_context,
         isset($_SESSION[$OJ_NAME.'_source_browser'])
     );
+
+    if (course_simulation_exam_refusal($activity_id, $user_id) !== '') {
+        throw new RuntimeException('평가 때문에 닫혀 있는 활동입니다.');
+    }
 
     $saved_revision = simulation_store_scoped_draft(
         $dbh,

@@ -12,7 +12,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $notebook_escape($view_notebook['title']) ?> - Notebook</title>
-    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=10">
+    <link rel="stylesheet" href="<?= $notebook_asset ?>css/notebook.css?v=11">
 </head>
 <body class="nb-page">
 <header class="nb-top">
@@ -72,7 +72,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
 <script src="<?= $notebook_asset ?>js/notebook-view.js?v=9"></script>
 <script src="<?= $notebook_asset ?>js/notebook-answer.js?v=7"></script>
 <script src="<?= $notebook_asset ?>js/notebook-work.js?v=8"></script>
-<script src="<?= $notebook_asset ?>js/notebook-exam.js?v=9"></script>
+<script src="<?= $notebook_asset ?>js/notebook-exam.js?v=10"></script>
 <script src="<?= $notebook_asset ?>js/notebook-page.js?v=9"></script>
 </body>
 </html>

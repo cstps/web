@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <?php
+require_once(dirname(__DIR__, 2) . '/include/exam_lock.inc.php');
+exam_lock_enforce();
+
 $request_path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $url = basename($request_path);
 $dir = basename(getcwd());

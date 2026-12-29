@@ -7,6 +7,8 @@ $cache_time = 2;
 $OJ_CACHE_SHARE = false;
 
 require_once('./include/db_info.inc.php');
+require_once(__DIR__ . '/include/exam_lock.inc.php');
+exam_lock_enforce();
 require_once('./include/setlang.php');
 $view_title = "$MSG_STATUS";
 

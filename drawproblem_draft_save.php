@@ -27,6 +27,8 @@ $draw_draft_db = null;
 
 try {
     require_once('./include/db_info.inc.php');
+    require_once(__DIR__ . '/include/exam_lock.inc.php');
+    exam_lock_enforce();
     require_once('./scripts/simulation_problem_draft_token.php');
 
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

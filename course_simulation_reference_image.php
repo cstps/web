@@ -30,10 +30,13 @@ function simulation_reference_image_fail($message, $status)
 
 try {
     require_once(__DIR__ . '/include/db_info.inc.php');
+    require_once(__DIR__ . '/include/exam_lock.inc.php');
+    exam_lock_enforce();
     require_once(__DIR__ . '/include/const.inc.php');
     require_once(__DIR__ . '/include/memcache.php');
     require_once(__DIR__ . '/include/setlang.php');
     require_once(__DIR__ . '/include/course_functions.inc.php');
+    require_once(__DIR__ . '/include/course_simulation_exam.inc.php');
 
     $method = $_SERVER['REQUEST_METHOD'] ?? '';
 
@@ -123,6 +126,14 @@ try {
         )
     ) {
         simulation_reference_image_fail('공개되지 않은 활동입니다.', 403);
+    }
+
+    // 시작 전이거나 끝나서 닫힌 평가의 목표 그림은 보이지 않는다.
+    if (
+        !$is_manager &&
+        course_simulation_exam_refusal($activity_id, (string)$_SESSION[$OJ_NAME . '_user_id']) !== ''
+    ) {
+        simulation_reference_image_fail('평가 때문에 닫혀 있는 활동입니다.', 403);
     }
 
     if ($activity['simulation_mode'] !== 'drawing') {

@@ -469,6 +469,17 @@ include("template/$OJ_TEMPLATE/header.php");
 
 <div class="course-activity-management">
 
+                                        <?php if (
+                                            $view_can_manage_contests &&
+                                            in_array($activity['activity_type'], array('simulation', 'notebook'), true)
+                                        ) { ?>
+                                            <a class="ui mini blue basic button"
+                                               href="course_notebook_exam.php?activity_id=<?= intval($activity['activity_id']) ?>">
+                                                <i class="clock icon"></i>
+                                                평가
+                                            </a>
+                                        <?php } ?>
+
                                             <?php
                                             if (
                                                 $view_can_manage_contests &&

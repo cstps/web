@@ -5,6 +5,8 @@
  * db_info.inc.php와 course_functions.inc.php를 먼저 불러온 뒤 사용한다.
  */
 
+require_once(__DIR__ . '/exam_lock.inc.php');
+
 const COURSE_NOTEBOOK_MAX_BYTES = 1000000;
 const COURSE_NOTEBOOK_MAX_CELLS = 200;
 const COURSE_NOTEBOOK_MAX_SUBMISSION_BYTES = 6000000;
@@ -78,26 +80,11 @@ function course_notebook_exam_left($notebook)
  */
 function course_notebook_exam_locks($user_id)
 {
-    $rows = pdo_query(
-        "SELECT x.activity_id
-         FROM course_notebook_exam x
-         INNER JOIN course_activity a
-           ON a.activity_id = x.activity_id AND a.status = 1 AND a.visible = 1
-         INNER JOIN course_lesson l
-           ON l.lesson_id = a.lesson_id AND l.status = 1 AND l.visible = 1
-         INNER JOIN course c
-           ON c.course_id = a.course_id AND c.status = 1
-         INNER JOIN course_student cs
-           ON cs.course_id = a.course_id AND cs.user_id = ? AND cs.status = 1
-         WHERE x.ends_at > NOW() AND x.lock_others = 1",
-        $user_id
-    );
-
-    return is_array($rows) ? array_map('intval', array_column($rows, 'activity_id')) : array();
+    return array_map('intval', array_column(exam_lock_exams($user_id), 'activity_id'));
 }
 
 /**
- * 평가 때문에 학생이 이 Notebook을 열 수 없으면 그 이유를, 열 수 있으면 빈 문자열을 돌려준다.
+ * 평가 때문에 학생이 이 활동(Notebook, 그림)을 열 수 없으면 그 이유를, 열 수 있으면 빈 문자열을 돌려준다.
  * 끝나는 순간에 보낸 자동 제출은 받을 수 있게 $grace초까지 기다린다.
  */
 function course_notebook_exam_block($notebook, $user_id, $grace = 0)
@@ -114,6 +101,10 @@ function course_notebook_exam_block($notebook, $user_id, $grace = 0)
         intval($notebook['grade_released']) !== 1 &&
         ($notebook['exam_left'] === null || intval($notebook['exam_left']) <= -$grace)
     ) {
+        if ($notebook['exam_left'] !== null && ($notebook['activity_type'] ?? '') === 'simulation') {
+            return '지금은 닫혀 있는 평가입니다. 선생님이 다시 열면 볼 수 있습니다.';
+        }
+
         return $notebook['exam_left'] === null
             ? '아직 시작하지 않은 평가입니다. 선생님이 시작하면 화면을 새로고침해 주세요.'
             : '지금은 닫혀 있는 평가입니다. 선생님이 다시 시작하거나 점수를 공개하면 열 수 있습니다.';

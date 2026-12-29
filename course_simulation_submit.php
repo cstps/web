@@ -4,10 +4,13 @@ require_once(__DIR__ . '/scripts/course_simulation_performance_policy.php');
 require_once(__DIR__ . '/scripts/course_simulation_grade_request.php');
 
 require_once('./include/db_info.inc.php');
+require_once(__DIR__ . '/include/exam_lock.inc.php');
+exam_lock_enforce();
 require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_simulation_exam.inc.php');
 require_once('./include/csrf_check.php');
 
 $view_title = '시뮬레이션 코드 제출';
@@ -237,11 +240,17 @@ try {
     }
 
     // 화면을 연 뒤 수행모드가 변경됐으면 기존 코드의 제출을 차단한다.
-    simulation_checked_performance_context(
+    // 평가가 막 끝난 경우의 자동 제출은 잠시 받아 준다.
+    course_simulation_exam_check_submit(
+        $activity_id,
         $user_id,
         $_POST['performance_context'] ?? null,
         isset($_SESSION[$OJ_NAME.'_source_browser'])
     );
+
+    if (course_simulation_exam_refusal($activity_id, $user_id, COURSE_SIMULATION_EXAM_GRACE) !== '') {
+        throw new RuntimeException('평가 때문에 닫혀 있는 활동입니다.');
+    }
 
     // 기존 제출은 변경하지 않고 신규 기록으로 저장
     $save = $dbh->prepare(

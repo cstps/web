@@ -36,6 +36,14 @@
             : exam.ends_at ? "평가가 끝났습니다. (" + exam.ends_at.slice(5, 16) + ")" : "아직 시작하지 않았습니다.";
         $("nb-exam-start").textContent = left > 0 ? "이 시간으로 바꾸기" : exam.ends_at ? "다시 시작" : "평가 시작";
         $("nb-exam-end").hidden = left <= 0;
+        if (data.simulation) {
+            $("nb-exam-start").textContent = left > 0 ? "이 시간으로 바꾸기" : exam.ends_at ? "새로 시작" : "평가 시작";
+            $("nb-exam-resume").hidden = left > 0 || !exam.ends_at;
+            const closed = exam.exists && exam.only_open;
+            $("nb-exam-gate").hidden = left > 0;
+            $("nb-exam-gate").textContent = closed ? "학생에게 다시 열기" : "시작 전까지 닫아 두기";
+            if (left <= 0) $("nb-exam-state").textContent += closed ? " 지금은 학생이 열 수 없습니다." : " 지금은 학생이 열 수 있습니다.";
+        }
     }
 
     function paintLeaves(cell, student) {
@@ -76,7 +84,10 @@
                 ? student.choice.score + " / " + student.choice.max + (last ? "" : " (제출 전)") : "";
             const view = row.insertCell();
             view.className = "nb-class-links";
-            if (last) link(view, "제출본", "course_notebook_submission.php?submission_id=" + last.id);
+            if (data.simulation) {
+                if (last || student.draft) link(view, last ? "제출 코드" : "저장된 코드", "course_notebook_exam.php?format=code&activity_id=" +
+                    data.activity_id + "&user_id=" + encodeURIComponent(student.id));
+            } else if (last) link(view, "제출본", "course_notebook_submission.php?submission_id=" + last.id);
             else if (student.draft) link(view, "현재 작업", "course_notebook_submission.php?activity_id=" + data.activity_id +
                 "&user_id=" + encodeURIComponent(student.id));
         });
@@ -86,7 +97,7 @@
         $("nb-exam-summary").textContent = "수강생 " + state.students.length + "명 중 시작 " +
             count(function (s) { return s.started || s.draft; }) + "명, 제출 " + count(function (s) { return s.submission; }) +
             "명, 화면을 벗어난 학생 " + count(function (s) { return s.leaves.some(function (item) { return !item.after; }); }) + "명" +
-            (scores.length ? ", 객관식 평균 " + (scores.reduce(function (a, b) { return a + b; }, 0) / scores.length).toFixed(1) + "점" : "");
+            (scores.length ? (data.simulation ? ", 채점된 학생 평균 " : ", 객관식 평균 ") + (scores.reduce(function (a, b) { return a + b; }, 0) / scores.length).toFixed(1) + "점" : "");
 
         $("nb-choice-box").hidden = !state.questions.length;
         const table = $("nb-choice-table");
@@ -135,24 +146,36 @@
     }
 
     if (form) {
-        form.addEventListener("submit", function (event) {
-            event.preventDefault();
+        const start = function (resume) {
             const running = Date.now() < endsAt;
             const minutes = $("nb-minutes").value.trim();
             if (!confirm(running ? "남은 시간을 지금부터 " + minutes + "분으로 바꿀까요?"
+                : resume ? "지난 평가를 " + minutes + "분 동안 이어서 할까요? 학생이 평가에서 쓰던 코드가 그대로 나옵니다."
                 : "이 차시의 평가를 " + minutes + "분 동안 시작할까요?")) return;
             post({
-                action: "start", minutes: minutes,
+                action: "start", minutes: minutes, resume: resume ? 1 : 0,
                 only_open: $("nb-only-open").checked ? 1 : 0, lock_others: $("nb-lock-others").checked ? 1 : 0,
                 record_leave: $("nb-record").checked ? 1 : 0
             }, $("nb-exam-status"), running ? "바꾸었습니다. 학생 화면에는 1분 안에 반영됩니다."
                 : "시작했습니다. 이미 화면을 연 학생은 새로고침해야 합니다.");
+        };
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            start(false);
         });
+        if (data.simulation) {
+            $("nb-exam-resume").addEventListener("click", function () { start(true); });
+            $("nb-exam-gate").addEventListener("click", function () {
+                const closed = data.state.exam.exists && data.state.exam.only_open;
+                post({ action: closed ? "open" : "close" }, $("nb-exam-status"),
+                    closed ? "학생이 이 활동을 다시 열 수 있습니다." : "평가를 시작할 때까지 학생이 열 수 없습니다.");
+            });
+        }
         $("nb-exam-end").addEventListener("click", function () {
             if (!confirm("평가를 지금 끝낼까요? 학생이 쓰던 내용은 1분 안에 제출됩니다.")) return;
             post({ action: "end" }, $("nb-exam-status"), "끝냈습니다.");
         });
-        $("nb-key-form").addEventListener("submit", function (event) {
+        if ($("nb-key-form")) $("nb-key-form").addEventListener("submit", function (event) {
             event.preventDefault();
             post({ action: "key", key: $("nb-key").value }, $("nb-key-status"), "저장했습니다. 점수를 다시 계산했습니다.");
         });

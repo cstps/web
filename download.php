@@ -1,6 +1,8 @@
 <?php
 ////////////////////////////Common head
 require_once('./include/db_info.inc.php');
+require_once(__DIR__ . '/include/exam_lock.inc.php');
+exam_lock_enforce();
 require_once('./include/course_functions.inc.php');
 if((!isset($OJ_DOWNLOAD))||!$OJ_DOWNLOAD){
     $view_errors="Download Disabled!";

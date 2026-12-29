@@ -1,5 +1,7 @@
 <?php 
 require_once("./include/db_info.inc.php");
+require_once(__DIR__ . '/include/exam_lock.inc.php');
+exam_lock_enforce();
 require_once("./include/course_functions.inc.php");
 if (!isset($_SESSION[$OJ_NAME.'_'.'user_id'])){
 	$view_errors= "<a href=./loginpage.php>$MSG_Login</a>";

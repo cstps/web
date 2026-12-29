@@ -1,11 +1,14 @@
 <?php
 
 /**
- * 교사용 Notebook 평가(차시별 수행모드) 관리.
+ * 교사용 활동별 평가(차시별 수행모드) 관리. Notebook과 그림(시뮬레이션) 활동이 함께 쓴다.
  *   GET                 : 화면. format=json이면 자동 새로고침용 자료
  *   POST action=start   : 평가 시작 또는 남은 시간 바꾸기 (minutes, only_open, lock_others, record_leave)
  *   POST action=end     : 평가 끝내기
- *   POST action=key     : 객관식 정답과 배점 저장
+ *   POST action=key     : 객관식 정답과 배점 저장 (Notebook)
+ *   POST action=close   : 평가를 시작할 때까지 닫아 두기 (그림 활동)
+ *   POST action=open    : 끝난 평가를 학생에게 다시 열기 (그림 활동)
+ *   GET  format=code    : 이번 평가에서 학생이 저장하고 제출한 코드 (그림 활동, user_id)
  */
 
 ob_start();
@@ -17,13 +20,22 @@ require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
 require_once('./include/course_notebook.inc.php');
 require_once('./include/course_notebook_work.inc.php');
+require_once('./include/course_simulation_exam.inc.php');
 
 // 화면에 보여 줄 현황. 정답을 넣었으면 학생별 객관식 점수와 문항별 결과도 계산한다.
 function notebook_exam_state($activity_id, $notebook)
 {
     $exam = course_notebook_exam($activity_id);
+
+    if (($notebook['activity_type'] ?? '') === 'simulation') {
+        $students = course_simulation_exam_progress($activity_id, intval($notebook['course_id']), $exam['started_at']);
+        return array(
+            'exam' => $exam, 'students' => notebook_exam_records($activity_id, $students),
+            'questions' => array(), 'answered' => 0, 'has_key' => false, 'key_error' => ''
+        );
+    }
+
     $students = course_notebook_class_progress($activity_id, intval($notebook['course_id']));
-    $leaves = course_notebook_leaves($activity_id);
     $cells = course_notebook_choice_cells(course_notebook_answer_cells((string)$notebook['content_json']));
     $error = '';
     $key = array();
@@ -45,11 +57,9 @@ function notebook_exam_state($activity_id, $notebook)
         );
     }
 
-    $list = array();
     $total = 0;
 
     foreach ($students as $index => $student) {
-        $last = end($student['submissions']);
         $score = null;
 
         if ($cells && $answers[$index]['started']) {
@@ -65,6 +75,23 @@ function notebook_exam_state($activity_id, $notebook)
             }
         }
 
+        $students[$index]['choice'] = $score;
+    }
+
+    return array(
+        'exam' => $exam, 'students' => notebook_exam_records($activity_id, $students), 'questions' => $questions,
+        'answered' => $total, 'has_key' => (bool)$key, 'key_error' => $error
+    );
+}
+
+// 학생별 마지막 제출과 화면 이탈 기록
+function notebook_exam_records($activity_id, $students)
+{
+    $leaves = course_notebook_leaves($activity_id);
+    $list = array();
+
+    foreach ($students as $student) {
+        $last = end($student['submissions']);
         $started = null;
         $records = array();
         foreach ($leaves[strtolower($student['id'])] ?? array() as $leave) {
@@ -80,23 +107,21 @@ function notebook_exam_state($activity_id, $notebook)
         $list[] = array(
             'id' => $student['id'], 'no' => $student['no'], 'name' => $student['name'],
             'draft' => $student['draft'], 'submission' => $last ?: null,
-            'started' => $started, 'leaves' => $records, 'choice' => $score
+            'started' => $started, 'leaves' => $records, 'choice' => $student['choice']
         );
     }
 
-    return array(
-        'exam' => $exam, 'students' => $list, 'questions' => $questions, 'answered' => $total,
-        'has_key' => (bool)$key, 'key_error' => $error
-    );
+    return $list;
 }
 
-$view_title = 'Notebook 평가 관리';
+$view_title = '평가 관리';
 $is_post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 $as_json = $is_post || ($_GET['format'] ?? '') === 'json';
 $activity_id = course_notebook_id(($is_post ? $_POST : $_GET)['activity_id'] ?? null);
 $view_notebook = isset($_SESSION[$OJ_NAME . '_user_id']) && $activity_id > 0
-    ? course_notebook_load($activity_id)
+    ? (course_notebook_load($activity_id) ?? course_simulation_exam_load($activity_id))
     : null;
+$view_is_simulation = ($view_notebook['activity_type'] ?? '') === 'simulation';
 $view_state = null;
 
 if ($view_notebook !== null && course_notebook_access($view_notebook) !== 'manager') {
@@ -125,17 +150,19 @@ if ($is_post) {
                 $flags[] = ($_POST[$name] ?? '') === '1' ? 1 : 0;
             }
             // 평가 중에 다시 시작하면 지금부터의 시간으로 바꾸고 시작 시각은 그대로 둔다.
+            // 끝난 평가를 이어서 하면(resume) 시작 시각을 남겨, 그림 활동에서 쓰던 코드를 이어 쓴다.
+            $resume = ($_POST['resume'] ?? '') === '1' ? 1 : 0;
             $values = array_merge(array(intval($minutes)), $flags);
             $result = pdo_query(
                 "INSERT INTO course_notebook_exam
                     (activity_id, minutes, only_open, lock_others, record_leave, answer_key, started_at, ends_at, updated_by)
                  VALUES (?, ?, ?, ?, ?, '', NOW(), NOW() + INTERVAL ? MINUTE, ?)
                  ON DUPLICATE KEY UPDATE minutes = ?, only_open = ?, lock_others = ?, record_leave = ?,
-                    started_at = IF(ends_at > NOW(), started_at, NOW()),
+                    started_at = IF(ends_at > NOW() OR (? = 1 AND started_at IS NOT NULL), started_at, NOW()),
                     ends_at = NOW() + INTERVAL ? MINUTE, updated_by = ?",
                 ...array_merge(
                     array($activity_id), $values, array(intval($minutes), $teacher),
-                    $values, array(intval($minutes), $teacher)
+                    $values, array($resume, intval($minutes), $teacher)
                 )
             );
         } elseif ($action === 'end') {
@@ -144,7 +171,14 @@ if ($is_post) {
                 $teacher,
                 $activity_id
             );
-        } elseif ($action === 'key') {
+        } elseif ($view_is_simulation && ($action === 'close' || $action === 'open')) {
+            $only_open = $action === 'close' ? 1 : 0;
+            $result = pdo_query(
+                "INSERT INTO course_notebook_exam (activity_id, only_open, answer_key, updated_by) VALUES (?, ?, '', ?)
+                 ON DUPLICATE KEY UPDATE only_open = ?, updated_by = ?",
+                $activity_id, $only_open, $teacher, $only_open, $teacher
+            );
+        } elseif (!$view_is_simulation && $action === 'key') {
             $text = $_POST['key'] ?? null;
             if (!is_string($text) || strlen($text) > 5000 || !mb_check_encoding($text, 'UTF-8')) {
                 throw new InvalidArgumentException('정답을 읽을 수 없습니다.');
@@ -169,6 +203,18 @@ if ($is_post) {
         error_log('[course_notebook_exam] ' . $e->getMessage());
         course_notebook_json(array('ok' => false, 'message' => '저장하지 못했습니다. 다시 시도해 주세요.'), 500);
     }
+}
+
+if ($view_notebook !== null && $view_is_simulation && !$is_post && ($_GET['format'] ?? '') === 'code') {
+    $user_id = $_GET['user_id'] ?? '';
+    $started_at = course_notebook_exam($activity_id)['started_at'];
+    $view_code = is_string($user_id) && $user_id !== '' && $started_at !== null
+        ? course_simulation_exam_code($activity_id, $user_id, $started_at)
+        : array('draft' => null, 'submission' => null);
+    ob_end_clean();
+    course_notebook_page_headers();
+    require('template/' . $OJ_TEMPLATE . '/course_simulation_exam_code.php');
+    exit;
 }
 
 if ($view_notebook !== null) {

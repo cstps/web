@@ -373,6 +373,16 @@ $lesson_title = $simulation_escape(
         </div>
 
         <a
+            class="ui primary button"
+            href="course_notebook_exam.php?activity_id=<?php
+                echo $activity_id;
+            ?>"
+        >
+            <i class="clock icon"></i>
+            평가(수행모드) 관리
+        </a>
+
+        <a
             class="ui basic button"
             href="course_simulation_view.php?activity_id=<?php
                 echo $activity_id;

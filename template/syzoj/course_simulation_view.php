@@ -35,6 +35,9 @@ $canvas_height = intval($view_simulation['canvas_height']);
     href="template/<?php echo $simulation_escape($OJ_TEMPLATE); ?>/css/course.css"
 >
 <link rel="stylesheet" href="/template/syzoj/css/drawproblem-region-dialog.css?v=2">
+<?php if ($view_simulation_exam !== null) { ?>
+<link rel="stylesheet" href="/template/syzoj/css/notebook.css?v=11">
+<?php } ?>
 
 <style>
 .simulation-action-toolbar {
@@ -91,7 +94,13 @@ $canvas_height = intval($view_simulation['canvas_height']);
 
     </div>
 
-    <div class="ui segment">
+    <?php if (($view_simulation_exam['left'] ?? 0) > 0) { ?>
+        <noscript>평가를 치르려면 JavaScript를 켜야 합니다.</noscript>
+    <?php } ?>
+
+    <div class="ui segment" id="simulation-exam-root"<?php
+        echo ($view_simulation_exam['left'] ?? 0) > 0 ? ' hidden' : '';
+    ?>>
 
         <?php if (!empty($view_activity['description'])) { ?>
 
@@ -746,7 +755,18 @@ $canvas_height = intval($view_simulation['canvas_height']);
 <script src="/template/syzoj/js/course-simulation-python-runner.js?v=1"></script>
 <script src="/template/syzoj/js/course-simulation-runner.js?v=10"></script>
 <script src="/template/syzoj/js/course-simulation-submission-source.js?v=1" defer></script>
-<script src="/template/syzoj/js/course-simulation-autosave.js?v=5" defer></script>
+<script src="/template/syzoj/js/course-simulation-autosave.js?v=6" defer></script>
+<?php if ($view_simulation_exam !== null) { ?>
+<script type="application/json" id="simulation-exam-data"><?php echo course_notebook_embed(array(
+    'activity_id' => intval($activity_id),
+    'token' => course_notebook_token(),
+    'exam' => $view_simulation_exam,
+    'course_url' => $course_url,
+    'last_source' => $view_latest_simulation_submission['source_code'] ?? null
+)); ?></script>
+<script src="/template/syzoj/js/notebook-exam.js?v=10" defer></script>
+<script src="/template/syzoj/js/course-simulation-exam.js?v=1" defer></script>
+<?php } ?>
 
 <?php
 include("template/$OJ_TEMPLATE/footer.php");

@@ -253,6 +253,12 @@
                 event.preventDefault(); event.returnValue = "";
             }
         });
+        // 평가가 끝나면 더 저장하지 않고, 화면을 떠날 때 묻지 않는다.
+        window.addEventListener("simulation-exam-over", function () {
+            locked = true; navigating = true; clearTimeout(timer);
+            lockedMessage = "평가가 끝나 저장을 멈췄습니다.";
+            show(lockedMessage, false);
+        });
         window.addEventListener("pagehide", function () {
             suspended = true; clearTimeout(timer);
         });

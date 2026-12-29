@@ -10,6 +10,8 @@ $draw_image_body = '';
 
 try {
     require_once('./include/db_info.inc.php');
+    require_once(__DIR__ . '/include/exam_lock.inc.php');
+    exam_lock_enforce();
     require_once('./scripts/simulation_problem_reader.php');
     require_once('./scripts/simulation_problem_image_view.php');
 

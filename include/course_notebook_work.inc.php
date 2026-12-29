@@ -32,7 +32,8 @@ function course_notebook_context($user_id)
 
     return (string)simulation_performance_history_cutoff(
         $user_id,
-        isset($_SESSION[$OJ_NAME . '_source_browser'])
+        isset($_SESSION[$OJ_NAME . '_source_browser']),
+        false
     );
 }
 

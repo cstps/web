@@ -5,6 +5,7 @@ require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_simulation_exam.inc.php');
 require_once(__DIR__ . '/scripts/simulation_execution_config.php');
 
 $view_title = 'p5.js 시뮬레이션';
@@ -126,6 +127,46 @@ if (
     $view_errors = '<h2>공개되지 않은 시뮬레이션입니다.</h2>';
     require("template/".$OJ_TEMPLATE."/error.php");
     exit(0);
+}
+
+// 평가 때문에 닫혀 있는 활동인지 확인한다. 교사에게는 적용하지 않는다.
+$view_simulation_exam = null;
+
+if (!$is_manager) {
+    try {
+        $simulation_exam = course_simulation_exam_load($activity_id);
+        $simulation_exam_block = course_notebook_exam_block(
+            $simulation_exam,
+            (string)$_SESSION[$OJ_NAME.'_user_id']
+        );
+        $simulation_exam_left = course_notebook_exam_left($simulation_exam);
+
+        if (
+            $simulation_exam['exam_id'] !== null &&
+            intval($view_activity['course_status']) === 1
+        ) {
+            $view_simulation_exam = array(
+                'left' => $simulation_exam_left,
+                'only_open' => intval($simulation_exam['only_open']) === 1,
+                'lock_others' => intval($simulation_exam['lock_others']) === 1,
+                'record' => intval($simulation_exam['record_leave']) === 1,
+                'leave' => course_notebook_leave_summary(
+                    $activity_id,
+                    (string)$_SESSION[$OJ_NAME.'_user_id']
+                ),
+            );
+        }
+    } catch (Throwable $e) {
+        error_log('[course_simulation_exam] ' . $e->getMessage());
+        http_response_code(500);
+        $simulation_exam_block = '평가 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    }
+
+    if ($simulation_exam_block !== '') {
+        $view_errors = '<h2>' . $simulation_exam_block . '</h2>';
+        require("template/".$OJ_TEMPLATE."/error.php");
+        exit(0);
+    }
 }
 
 // ============================================================
@@ -287,8 +328,10 @@ if ($is_student) {
         exit(0);
     }
 
-    // 차시별 평가 중에는 이력만 보여 주고 제출한 코드는 화면에 넣지 않는다.
+    // 다른 활동의 평가 중에는 이력만 보여 주고 제출한 코드는 화면에 넣지 않는다.
+    // 이 활동의 평가 중에는 평가를 시작한 뒤의 코드만 조회되므로 그대로 보여 준다.
     $view_simulation_code_hidden =
+        ($view_simulation_exam['left'] ?? 0) <= 0 &&
         !isset($_SESSION[$OJ_NAME.'_source_browser']) &&
         !isset($_SESSION[$OJ_NAME.'_administrator']) &&
         course_is_user_in_lesson_exam(

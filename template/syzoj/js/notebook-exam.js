@@ -1,5 +1,6 @@
 /*
- * 학생의 평가 화면: 시작 안내, 남은 시간, 화면 이탈 기록 (course_notebook_view.php 전용)
+ * 학생의 평가 화면: 시작 안내, 남은 시간, 화면 이탈 기록
+ * Notebook(notebook-page.js)과 그림 활동(course-simulation-exam.js)이 함께 쓴다.
  *
  * 브라우저는 이 화면이 가려지거나 다른 창을 쓰는 것만 알 수 있고, 어디로 갔는지는 알 수 없다.
  * 시각은 서버가 정한다. 이 파일은 벗어난 때와 돌아온 때를 알릴 뿐이다.
@@ -14,6 +15,8 @@
         const work = options.work;
         const keeper = options.keeper;
         const exam = work.exam;
+        // 그림 활동은 평가가 끝나면 평가 중의 코드가 닫히므로 항상 제출한다.
+        const submitsAtEnd = Boolean(exam && (exam.only_open || options.alwaysSubmit));
         const wasOpen = Boolean(exam && exam.left > 0);
         let told = false;
 
@@ -53,10 +56,10 @@
 
         // ----- 아래쪽 안내 줄 -----
 
-        const bar = document.querySelector(".nb-main").appendChild(element("div", "nb-exam-bar"));
+        const bar = (options.bar || document.querySelector(".nb-main")).appendChild(element("div", "nb-exam-bar"));
         const clock = bar.appendChild(element("strong"));
         const count = bar.appendChild(element("span"));
-        const root = document.getElementById("notebook");
+        const root = options.root || document.getElementById("notebook");
 
         function paint() {
             const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
@@ -223,7 +226,7 @@
             if (Date.now() < endsAt - 500) return;
             over = true;
             paint();
-            if (exam.only_open) {
+            if (submitsAtEnd) {
                 let sent = false;
                 for (let turn = 0; work.can_submit && !sent && turn < 6; turn += 1) {
                     if (turn) await new Promise(function (resolve) { setTimeout(resolve, 5000); });
@@ -233,7 +236,8 @@
                 root.inert = true;
                 dialog("평가 시간이 끝났습니다", [sent
                     ? "마지막으로 쓴 내용까지 제출했습니다."
-                    : "제출하지 못했습니다. 화면을 닫지 말고 선생님께 말씀드리세요."], "확인");
+                    : "제출하지 못했습니다. 화면을 닫지 말고 선생님께 말씀드리세요."], "확인",
+                sent ? options.finished : undefined);
             } else {
                 dialog("평가 시간이 끝났습니다", ["화면 이탈 기록을 마쳤습니다. 작업한 내용은 저장되어 있습니다."], "확인");
             }
@@ -244,6 +248,8 @@
             if (Math.abs(next - endsAt) > 3000) endsAt = next;
             paint();
         };
+        // 제출하면서 화면을 다시 여는 동안에는 이탈로 기록하지 않는다.
+        keeper.hooks.quiet = function () { active = false; };
         // 제출 확인 창 때문에 초점이 옮겨진 것은 이탈로 보지 않는다.
         keeper.hooks.pause = function () {
             paused = Infinity;
@@ -284,12 +290,12 @@
 
         root.hidden = true;
         dialog("시작하기 전에 읽어 주세요", [
-            "남은 시간은 " + Math.ceil(exam.left / 60) + "분입니다." + (exam.only_open ? " 시간이 끝나면 그때까지 쓴 내용이 자동으로 제출됩니다." : ""),
+            "남은 시간은 " + Math.ceil(exam.left / 60) + "분입니다." + (submitsAtEnd ? " 시간이 끝나면 그때까지 쓴 내용이 자동으로 제출됩니다." : ""),
             "이 화면을 벗어나면(다른 사이트, 다른 앱, 다른 창, 화면 나누기, 화면 끄기) 벗어난 시각과 시간이 기록되고 선생님 화면에 표시됩니다.",
             "전화나 알림으로 화면이 바뀌어도 기록됩니다. 방해 금지 모드를 켜 주세요.",
-            "복사와 붙여넣기는 사용할 수 없습니다." + (exam.lock_others ? " 평가 중에는 다른 차시와 학습 자료를 열 수 없습니다." : ""),
+            "복사와 붙여넣기는 사용할 수 없습니다." + (exam.lock_others ? " 평가 중에는 다른 차시, 다른 수업, 일반 문제를 열 수 없습니다." : ""),
             "쓴 내용은 자동으로 저장됩니다. 문제가 생기면 화면을 그대로 두고 선생님을 부르세요."
-        ], "읽었습니다. 시작하기", function () {
+        ].concat(options.rules || []), "읽었습니다. 시작하기", function () {
             begin();
             send("begin", {}).catch(function () { setTimeout(function () { send("begin", {}).catch(function () {}); }, 5000); });
         });
