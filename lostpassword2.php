@@ -1,35 +1,8 @@
 <?php
-        require_once('./include/db_info.inc.php');
-        require_once('./include/setlang.php');
-        $view_title= "Welcome To Online Judge";
 
-require_once("./include/const.inc.php");
-require_once("./include/my_func.inc.php");
-$lost_user_id=$_POST['user_id'];
-$lost_key=$_POST['lost_key'];
-    $vcode=trim($_POST['vcode']);
-    if($lost_user_id==$_SESSION[$OJ_NAME.'_'.'lost_user_id']&&($vcode!= $_SESSION[$OJ_NAME.'_'."vcode"]||$vcode==""||$vcode==null) ){
-                echo "<script language='javascript'>\n";
-                echo "alert('Verify Code Wrong!');\n";
-                echo "history.go(-1);\n";
-                echo "</script>";
-                exit(0);
-    }
-  $sql=" update `users` set password=? WHERE `user_id`=?";
-  if(
+// 비밀번호 찾기 메일은 쓰지 않는다. 담당 선생님이 새 비밀번호를 정해 준다.
+require_once("./include/db_info.inc.php");
+require_once("./include/setlang.php");
 
-   $_SESSION[$OJ_NAME.'_'.'lost_user_id']==$lost_user_id &&
-   $_SESSION[$OJ_NAME.'_'.'lost_key']==$lost_key
-  ){
-    $result=pdo_query($sql,pwGen($lost_key),$lost_user_id);
-    $view_errors="Password Reseted to the key you've just inputed.Click <a href=index.php>Here</a> to login!";
-  }else{
-         $view_errors="Password Reset Fail";
-  }
-
-
-  require("template/".$OJ_TEMPLATE."/error.php");
-/////////////////////////Template
-
-/////////////////////////Common foot
-?>
+$view_errors = "비밀번호를 잊었다면 담당 선생님에게 새 비밀번호를 요청하세요.";
+require("template/" . $OJ_TEMPLATE . "/error.php");

@@ -33,6 +33,8 @@ function pdo_query($sql)
 			}
 		}
 		$dbh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+		// PHP 8.1부터 숫자 칸이 문자열이 아닌 숫자로 바뀐다. 7.4와 같은 값을 받도록 맞춘다.
+		$dbh->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, true);
 		$sth = $dbh->prepare($sql);
 		$sth->execute($args);
 		$result = array();

@@ -23,7 +23,7 @@ class TM {
     var $nick;
     var $total;
 
-    function TM() {
+    function __construct() {
         $this->solved = 0;
         $this->time = 0;
         $this->p_wa_num = array(0);
@@ -67,11 +67,11 @@ class TM {
 
 function s_cmp($A, $B) {
     if ($A->total != $B->total)
-        return $A->total < $B->total;
+        return $B->total <=> $A->total;
     else if ($A->solved != $B->solved)
-        return $A->solved < $B->solved;
+        return $B->solved <=> $A->solved;
     else
-        return $A->time > $B->time;
+        return $A->time <=> $B->time;
 }
 
 // contest id 체크

@@ -43,8 +43,7 @@ $is_course_performance_student =
     );
 
 
-if (isset($_GET['id']))
-  $id = intval($_GET['id']);
+$id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 
 if (isset($_GET['page']))
   $page = strval(intval($_GET['page']));

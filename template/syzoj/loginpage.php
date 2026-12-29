@@ -80,6 +80,16 @@ if (isset($errMap[$err])) {
     var img = document.getElementById('vcode-img');
     if (img) img.src = "vcode.php?" + Math.random();
   });
+  // 로그인에 실패하고 돌아오면 확인코드를 새로 받는다. (한 번만 쓸 수 있음)
+  window.addEventListener('pageshow', function(event){
+    if (!event.persisted) return;
+    var img = document.getElementById('vcode-img');
+    var code = document.querySelector("input[name=vcode]");
+    var pw = document.querySelector("input[name=password]");
+    if (img) img.src = "vcode.php?" + Math.random();
+    if (code) code.value = "";
+    if (pw) pw.value = "";
+  });
   <?php } ?>
 </script>
 

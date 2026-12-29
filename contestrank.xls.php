@@ -1,7 +1,5 @@
 <?php
-ini_set('display_errors', 1);
 ini_set('log_errors', 1);
-ini_set('error_log', '/tmp/php-error.log'); // 또는 다른 경로
 error_reporting(E_ALL);
 
 ini_set("display_errors","Off");
@@ -62,7 +60,7 @@ class TM{
     var $mark=0;
 	var $score_sum = 0; // ✅ 총점
 
-	function TM(){
+	function __construct(){
 		$this->solved=0;
 		$this->time=0;
 		$this->p_wa_num=array(0);
@@ -113,8 +111,8 @@ class TM{
 // }
 // 총점-시간방식
 function s_cmp($A,$B){
-    if ($A->score_sum != $B->score_sum) return $A->score_sum < $B->score_sum;
-    return $A->time > $B->time;
+    if ($A->score_sum != $B->score_sum) return $B->score_sum <=> $A->score_sum;
+    return $A->time <=> $B->time;
 }
 
 function normalDistribution( $x,  $u,  $s) {
@@ -131,6 +129,8 @@ function  getMark($users,  $start,  $end, $s) {
 		 $p=0;
 		 $ret = 0;
 		 $cn=count($users);
+		 // 참가자가 없으면 0으로 나누게 되므로 계산하지 않는다.
+		 if ($cn===0) return;
 
 
 		for ( $i = $end; $i > $start; $i--) {
@@ -328,7 +328,7 @@ for ($i=0;$i<$user_cnt;$i++){
 	if ($i&1) echo "<tr class=oddrow align=center>";
 	else echo "<tr class=evenrow align=center>";
 	// don't count rank while nick start with *
-	if($U[$i]->nick[0]=='*'){
+	if(substr((string)$U[$i]->nick,0,1)==='*'){
                 echo "<td>*";
         }else{
                 echo "<td>$rank";

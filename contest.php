@@ -172,7 +172,7 @@ if (isset($_GET['cid'])) {
 	$contest_ok = true;
 	$password = "";
 
-	if (isset($_POST['password']))
+	if (isset($_POST['password']) && is_string($_POST['password']))
 		$password = $_POST['password'];
 
 
@@ -184,14 +184,33 @@ if (isset($_GET['cid'])) {
 		
 		$view_private = $row['private'];
 
-		if (
-			$password != "" &&
-			$password == $row['password']
-		) {
+		if ($password !== "") {
+			require_once(__DIR__ . '/include/attempt_limiter.inc.php');
 
-			$_SESSION[
-				$OJ_NAME.'_contest_password_'.$cid
-			] = true;
+			$attempt_key = $cid . "\0" .
+				(string)($_SESSION[$OJ_NAME.'_user_id'] ?? '') . "\0" .
+				(string)($_SERVER['REMOTE_ADDR'] ?? '');
+			$attempt_wait = oj_attempt_wait('contest', $attempt_key, 10, 300);
+
+			if ($attempt_wait > 0) {
+				http_response_code(429);
+				header('Retry-After: ' . $attempt_wait);
+				$view_errors = "대회 비밀번호를 여러 번 틀렸습니다. " . $attempt_wait . "초 뒤에 다시 시도하세요.";
+				require("template/".$OJ_TEMPLATE."/error.php");
+				exit(0);
+			}
+
+			if (
+				(string)$row['password'] !== "" &&
+				hash_equals((string)$row['password'], $password)
+			) {
+				$_SESSION[
+					$OJ_NAME.'_contest_password_'.$cid
+				] = true;
+				oj_attempt_clear('contest', $attempt_key);
+			} else {
+				oj_attempt_failed('contest', $attempt_key, 300);
+			}
 		}
 
 		// ============================================================

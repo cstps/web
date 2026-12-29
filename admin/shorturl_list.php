@@ -13,6 +13,7 @@ if (!oj_can_manage_admin_system()) {
 
 // 1. 단축 URL 삭제 처리
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete') {
+    require_once(__DIR__ . '/../include/csrf_check.php');
     $del_id = intval($_POST['id'] ?? 0);
     if ($del_id > 0) {
         pdo_query("DELETE FROM short_url WHERE id = ?", $del_id);
@@ -48,6 +49,10 @@ $admin_page_title = "단축 URL 관리";
 $admin_active_menu = "shorturl_list";
 
 require(__DIR__ . "/admin-layout-start.php"); //
+
+ob_start();
+include(__DIR__ . "/../csrf.php");
+$shorturl_csrf_html = ob_get_clean();
 ?>
 
 <div class="container-fluid" style="padding: 1rem;">
@@ -128,6 +133,7 @@ require(__DIR__ . "/admin-layout-start.php"); //
                                         </button>
                                         <form method="post" action="shorturl_list.php" onsubmit="return confirm('정말 삭제하시겠습니까?');" style="display:inline;">
                                             <input type="hidden" name="action" value="delete">
+                                            <?php echo $shorturl_csrf_html; ?>
                                             <input type="hidden" name="id" value="<?php echo $row['id']; ?>">
                                             <button type="submit" class="btn btn-danger btn-sm">삭제</button>
                                         </form>

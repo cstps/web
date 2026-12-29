@@ -3,6 +3,7 @@ require_once("./include/db_info.inc.php");
 require_once("./include/cookie_helper.php"); // 안전 쿠키 헬퍼
 require_once("./include/setlang.php");
 require_once("./include/permission_functions.inc.php");
+require_once(__DIR__ . "/include/attempt_limiter.inc.php");
 
 $use_cookie = false;
 $login = false;
@@ -83,8 +84,15 @@ if (($OJ_COOKIE_LOGIN ?? false) === true
 // ------------------------------
 $vcode = "";
 if (!$use_cookie) {
-    if (isset($_POST['vcode'])) $vcode = trim($_POST['vcode']);
-    if ($OJ_VCODE && ($vcode != $_SESSION[$OJ_NAME . '_' . "vcode"] || $vcode === "" || $vcode === null)) {
+    if (isset($_POST['vcode']) && is_string($_POST['vcode'])) $vcode = trim($_POST['vcode']);
+
+    // 확인코드는 맞든 틀리든 한 번만 쓸 수 있다.
+    $expected_vcode = isset($_SESSION[$OJ_NAME . '_' . "vcode"])
+        ? (string)$_SESSION[$OJ_NAME . '_' . "vcode"]
+        : "";
+    unset($_SESSION[$OJ_NAME . '_' . "vcode"]);
+
+    if ($OJ_VCODE && ($vcode === "" || $expected_vcode === "" || !hash_equals($expected_vcode, $vcode))) {
         echo "<script>alert('Verify Code Wrong!');history.go(-1);</script>";
         exit(0);
     }
@@ -92,24 +100,35 @@ if (!$use_cookie) {
     $view_errors = "";
     require_once("./include/login-" . $OJ_LOGIN_MOD . ".php");
 
-    $user_id  = isset($_POST['user_id'])  ? $_POST['user_id']  : "";
-    $password = isset($_POST['password']) ? $_POST['password'] : "";
+    $user_id  = isset($_POST['user_id'])  && is_string($_POST['user_id'])  ? $_POST['user_id']  : "";
+    $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : "";
 
+    // 같은 곳에서 같은 아이디로 5분 안에 10번 틀리면 잠시 막는다.
+    $attempt_key = strtolower($user_id) . "\0" . (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    $attempt_wait = oj_attempt_wait('login', $attempt_key, 10, 300);
+
+    if ($attempt_wait > 0) {
+        http_response_code(429);
+        header('Retry-After: ' . $attempt_wait);
+        echo "<script>alert('비밀번호를 여러 번 틀렸습니다. " . $attempt_wait . "초 뒤에 다시 시도하세요.');history.go(-1);</script>";
+        exit(0);
+    }
 
     $login = check_login($user_id, $password); // 성공 시 user_id, 실패 시 false
+
+    if ($login) {
+        oj_attempt_clear('login', $attempt_key);
+    } else {
+        oj_attempt_failed('login', $attempt_key, 300);
+    }
 }
 
 // ------------------------------
 // 3) 로그인 성공 처리
 // ------------------------------
 if ($login) {
-    // 세션 고정 공격 방지: 최초 1회 재생성
-    if (empty($_SESSION[$OJ_NAME . '__regenerated'])) {
-        if (function_exists('session_regenerate_id')) {
-            session_regenerate_id(true);
-        }
-        $_SESSION[$OJ_NAME . '__regenerated'] = 1;
-    }
+    // 세션 고정 공격 방지: 로그인할 때마다 세션 번호를 새로 만든다.
+    session_regenerate_id(true);
 
     $_SESSION[$OJ_NAME . '_' . 'user_id'] = $login;
 

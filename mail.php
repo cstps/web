@@ -108,7 +108,7 @@ foreach($result as $row){
 	$view_mail[$i][0]=$row['mail_id'];
 	if ($row['new_mail']) $view_mail[$i][0].= "<span class=red>New</span>";
 	$view_mail[$i][1]="<a href='mail.php?vid=".$row['mail_id']."'>".
-			$row['from_user'].":".$row['title']."</a>";
+			htmlspecialchars($row['from_user'].":".$row['title'],ENT_QUOTES,"UTF-8",false)."</a>";
 	$view_mail[$i][2]=$row['in_date'];
 	$i++;
 }

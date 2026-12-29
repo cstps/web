@@ -39,6 +39,16 @@ if (
 }
 
 
+if (
+	oj_site_exam_mode_on() &&
+	!isset($_SESSION[$OJ_NAME.'_source_browser']) &&
+	!isset($_SESSION[$OJ_NAME.'_administrator'])
+) {
+	$view_errors = "수행평가 모드입니다.";
+	require("template/".$OJ_TEMPLATE."/error.php");
+	exit(0);
+}
+
 $ok=false;
 $id=strval(intval($_GET['id']));
 $sql="SELECT * FROM `solution` WHERE `solution_id`=?";

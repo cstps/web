@@ -41,6 +41,17 @@ if (
 }
 
 
+if (
+    oj_site_exam_mode_on() &&
+    !isset($_SESSION[$OJ_NAME.'_source_browser']) &&
+    !isset($_SESSION[$OJ_NAME.'_administrator'])
+) {
+    $view_errors = "<h2>수행평가 모드에서는 제출 코드를 내보낼 수 없습니다.</h2>";
+    require("template/".$OJ_TEMPLATE."/error.php");
+    exit(0);
+}
+
+
 // ============================================================
 // 모든 권한 검사를 통과한 경우에만 다운로드 시작
 // ============================================================

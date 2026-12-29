@@ -512,6 +512,21 @@ function course_should_restrict_student_history(
 
 
 // ============================================================
+// 사이트 전체 수행평가 모드 (관리자 > 시스템 설정)
+//
+// 설정 화면은 1/0을 저장하고, 예전 자료에는 Y/N이 있을 수 있다.
+// ============================================================
+
+function oj_site_exam_mode_on()
+{
+    $rows = pdo_query("SELECT `exam_mode` FROM `setting` ORDER BY `id` LIMIT 1");
+
+    return isset($rows[0]['exam_mode']) &&
+        in_array(strtoupper((string)$rows[0]['exam_mode']), array('1', 'Y'), true);
+}
+
+
+// ============================================================
 // Course 학생 관리 권한
 //
 // administrator / owner / teacher

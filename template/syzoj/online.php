@@ -33,17 +33,19 @@
 		?>
 		<tr>
 			<td><?php $l = $ip->getlocation($u['ip']);
-				echo $u['ip'].'<br />';
+				// 위치 자료가 없으면 배열이 아닌 값이 온다.
+				$l = (is_array($l) ? $l : array()) + array('area' => '', 'country' => '');
+				echo htmlspecialchars((string)$u['ip'],ENT_QUOTES,'UTF-8').'<br />';
 				if(strlen(trim($l['area']))==0)
 					echo $l['country'];
 				else
 					echo $l['area'].'@'.$l['country'];
 		            ?>
 			</td>
-			<td><?php echo $u['uri']?></td>
-			<td><?php echo $u['refer']?></td>
+			<td><?php echo htmlspecialchars((string)$u['uri'],ENT_QUOTES,'UTF-8',false)?></td>
+			<td><?php echo htmlspecialchars((string)$u['refer'],ENT_QUOTES,'UTF-8',false)?></td>
 			<td><?php echo sprintf("%dmin %dsec",($u['lastmove']-$u['firsttime'])/60,($u['lastmove']-$u['firsttime']) % 60)?></td>
-			<td><?php echo $u['ua']?></td>
+			<td><?php echo htmlspecialchars((string)$u['ua'],ENT_QUOTES,'UTF-8',false)?></td>
 		</tr>
 		<?php 
 				}

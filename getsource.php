@@ -30,10 +30,24 @@ if (
 }
 
 
+// 수행평가 모드에서는 showsource.php와 같이 코드를 보여 주지 않는다.
+if (
+    oj_site_exam_mode_on() &&
+    !isset($_SESSION[$OJ_NAME.'_source_browser']) &&
+    !isset($_SESSION[$OJ_NAME.'_administrator'])
+) {
+    echo "수행평가 모드입니다.";
+    exit(0);
+}
+
 $ok=false;
 $id=intval($_GET['id']);
 $sql="SELECT * FROM `solution` WHERE `solution_id`=?";
 $result=pdo_query($sql,$id);
+if (empty($result)) {
+    echo "No such code!";
+    exit(0);
+}
 $row=$result[0];
 $slanguage=$row['language'];
 $sresult=$row['result'];

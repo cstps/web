@@ -22,10 +22,11 @@ if (!isset($_GET['id'])){
 // ============================================================
 
 // 수행평가 모드 체크
-$exam_check_sql = "SELECT `id`,`exam_mode`,`register`FROM `setting` ";
-$exam_result = pdo_query($exam_check_sql);
-$exam_mode = $exam_result[0]['exam_mode'];
-if( ($exam_mode =='Y' && !isset($_SESSION[$OJ_NAME."_source_browser"]))){
+if (
+	oj_site_exam_mode_on() &&
+	!isset($_SESSION[$OJ_NAME."_source_browser"]) &&
+	!isset($_SESSION[$OJ_NAME."_administrator"])
+) {
 	$view_errors = "수행평가 모드입니다.";
 	require("template/".$OJ_TEMPLATE."/error.php");
 	exit(0);

@@ -16,7 +16,7 @@ class TM{
         var $p_ac_sec;
         var $user_id;
         var $nick;
-        function TM(){
+        function __construct(){
                 $this->solved=0;
                 $this->time=0;
                 $this->p_wa_num=array(0);
@@ -46,8 +46,8 @@ class TM{
 
 function s_cmp($A,$B){
 //      echo "Cmp....<br>";
-        if ($A->solved!=$B->solved) return $A->solved<$B->solved;
-        else return $A->time>$B->time;
+        if ($A->solved!=$B->solved) return $B->solved <=> $A->solved;
+        else return $A->time <=> $B->time;
 }
 
 // contest start time
