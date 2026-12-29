@@ -5,6 +5,7 @@ require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_visibility.inc.php');
 
 $view_title = "수업 정보";
 
@@ -460,5 +461,8 @@ if (!is_array($view_removed_contests)) {
 ob_start();
 include("./csrf.php");
 $view_csrf_input = ob_get_clean();
+
+// 공개 단추는 화면을 새로 열지 않고 여러 번 쓰므로 별도 토큰을 쓴다.
+$view_visibility_token = course_visibility_token();
 
 require("template/".$OJ_TEMPLATE."/course_view.php");

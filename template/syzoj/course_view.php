@@ -7,6 +7,7 @@ include("template/$OJ_TEMPLATE/header.php");
     rel="stylesheet"
     href="template/<?php echo $OJ_TEMPLATE; ?>/css/course.css">
 <link rel="stylesheet" href="/template/syzoj/css/course-activity-heading.css?v=1">
+<link rel="stylesheet" href="/template/syzoj/css/course-visibility.css?v=1">
 
 
 <div class="course-page">
@@ -321,9 +322,36 @@ include("template/$OJ_TEMPLATE/header.php");
 
                 $lesson = $group['lesson'];
                 $activities = $group['activities'];
+
+                $lesson_open = intval($lesson['visible']) === 1;
+                $lesson_changeable =
+                    intval($view_course['status']) === 1 &&
+                    intval($lesson['status']) === 1;
+                $lesson_open_count = count(array_filter(
+                    $activities,
+                    'course_activity_is_open'
+                ));
+
+                // course-visibility.js의 summary()와 같은 문구를 쓴다.
+                if (!$activities) {
+                    $lesson_summary = $lesson_open
+                        ? '차시 제목만 보입니다.'
+                        : '학생에게 보이지 않습니다.';
+                } elseif (!$lesson_open) {
+                    $lesson_summary = '학생에게 보이지 않습니다. (활동 ' .
+                        count($activities) . '개)';
+                } elseif ($lesson_open_count === count($activities)) {
+                    $lesson_summary = '활동 ' . count($activities) .
+                        '개가 모두 보입니다.';
+                } else {
+                    $lesson_summary = '활동 ' . count($activities) . '개 중 ' .
+                        $lesson_open_count . '개가 보입니다.';
+                }
             ?>
 
-                <div class="course-lesson-card">
+                <div class="course-lesson-card<?= $lesson_open ? ' is-open' : '' ?>"
+                     id="lesson-<?= intval($lesson['lesson_id']) ?>"
+                     data-lesson-id="<?= intval($lesson['lesson_id']) ?>">
 
                     <h4 class="ui dividing header course-lesson-heading">
                         <?php echo intval($lesson['lesson_no']); ?>차시
@@ -337,17 +365,6 @@ include("template/$OJ_TEMPLATE/header.php");
                         ?>
                         <span class="ui mini basic label">
                             활동 <?php echo count($activities); ?>개
-                        </span>
-
-                        <span class="ui mini basic label">
-                            <?php
-                            echo (
-                                intval($lesson['status']) === 1 &&
-                                intval($lesson['visible']) === 1
-                            )
-                                ? '차시 공개'
-                                : '차시 비공개';
-                            ?>
                         </span>
 
                         <?php
@@ -377,6 +394,39 @@ include("template/$OJ_TEMPLATE/header.php");
                         <?php } ?>
                     </h4>
 
+                    <div class="course-visibility-bar">
+                        <span class="course-visibility-title">차시</span>
+
+                        <form method="post" action="course_visibility.php"
+                              data-visibility-form="lesson">
+                            <input type="hidden" name="token" value="<?= $view_visibility_token ?>">
+                            <input type="hidden" name="course_id" value="<?= intval($course_id) ?>">
+                            <input type="hidden" name="target" value="lesson">
+                            <input type="hidden" name="lesson_id" value="<?= intval($lesson['lesson_id']) ?>">
+                            <input type="hidden" name="visible" value="<?= $lesson_open ? 0 : 1 ?>">
+                            <button type="submit" class="course-visibility-switch"
+                                    role="switch" aria-checked="<?= $lesson_open ? 'true' : 'false' ?>"
+                                    aria-label="<?= intval($lesson['lesson_no']) ?>차시 공개"
+                                    <?= $lesson_changeable ? '' : 'disabled' ?>><?= $lesson_open ? '공개' : '비공개' ?></button>
+                        </form>
+
+                        <span class="course-visibility-summary" data-visibility-summary><?= $lesson_summary ?></span>
+
+                        <form method="post" action="course_visibility.php"
+                              data-visibility-form="lesson_all"
+                              <?= !$lesson_changeable || ($lesson_open && $lesson_open_count === count($activities)) ? 'hidden' : '' ?>>
+                            <input type="hidden" name="token" value="<?= $view_visibility_token ?>">
+                            <input type="hidden" name="course_id" value="<?= intval($course_id) ?>">
+                            <input type="hidden" name="target" value="lesson_all">
+                            <input type="hidden" name="lesson_id" value="<?= intval($lesson['lesson_id']) ?>">
+                            <button type="submit" class="ui small green button course-visibility-all">
+                                차시와 활동 모두 공개
+                            </button>
+                        </form>
+
+                        <span class="course-visibility-error" role="alert" data-visibility-error hidden></span>
+                    </div>
+
                     <?php if (empty($activities)) { ?>
 
                         <p>등록된 활동이 없습니다.</p>
@@ -391,10 +441,32 @@ include("template/$OJ_TEMPLATE/header.php");
                             foreach ($activities as $activity_index => $activity) {
                             ?>
 
-                                <div class="item course-lesson-activity course-activity-item">
+                                <?php $activity_open = course_activity_is_open($activity); ?>
+                                <div class="item course-lesson-activity course-activity-item<?=
+                                        $activity_open ? ($lesson_open ? ' is-open' : ' is-waiting') : ''
+                                    ?>"
+                                     data-activity-id="<?= intval($activity['activity_id']) ?>">
                                     <div class="content">
 
                                         <?php $course_activity_teacher = true; require(__DIR__ . '/course_activity_heading.php'); ?>
+
+                                        <div class="course-activity-visibility">
+                                            <form method="post" action="course_visibility.php"
+                                                  data-visibility-form="activity">
+                                                <input type="hidden" name="token" value="<?= $view_visibility_token ?>">
+                                                <input type="hidden" name="course_id" value="<?= intval($course_id) ?>">
+                                                <input type="hidden" name="target" value="activity">
+                                                <input type="hidden" name="activity_id" value="<?= intval($activity['activity_id']) ?>">
+                                                <input type="hidden" name="visible" value="<?= $activity_open ? 0 : 1 ?>">
+                                                <button type="submit" class="course-visibility-switch"
+                                                        role="switch" aria-checked="<?= $activity_open ? 'true' : 'false' ?>"
+                                                        aria-label="활동 공개"
+                                                        <?= $lesson_changeable ? '' : 'disabled' ?>><?= $activity_open ? '공개' : '비공개' ?></button>
+                                            </form>
+                                            <span class="course-visibility-note" data-visibility-note
+                                                  <?= $activity_open && !$lesson_open ? '' : 'hidden' ?>>차시가 비공개라 아직 학생에게 보이지 않습니다.</span>
+                                        </div>
+
 <div class="course-activity-management">
 
                                             <?php
@@ -525,57 +597,6 @@ include("template/$OJ_TEMPLATE/header.php");
                                                 <i class="tasks icon"></i>
                                                 문제 구성
                                             </a>
-                                        <?php } ?>
-
-                                        <?php
-                                        // Contest Activity 공개·숨김
-                                        if (
-                                            $view_can_manage_contests &&
-                                            intval($view_course['status']) === 1 &&
-                                            intval($lesson['status']) === 1 &&
-                                            $activity['activity_type'] === 'contest' &&
-                                            intval($activity['contest_id']) > 0
-                                        ) {
-                                            $contest_is_visible =
-                                                intval($activity['contest_visible']) === 1;
-                                        ?>
-                                            <form
-                                                method="post"
-                                                action="course_contest_visibility.php"
-                                                style="display:inline;">
-                                                <?php echo $view_csrf_input; ?>
-
-                                                <input
-                                                    type="hidden"
-                                                    name="course_id"
-                                                    value="<?php echo intval($course_id); ?>">
-
-                                                <input
-                                                    type="hidden"
-                                                    name="contest_id"
-                                                    value="<?php echo intval($activity['contest_id']); ?>">
-
-                                                <input
-                                                    type="hidden"
-                                                    name="visible"
-                                                    value="<?php echo $contest_is_visible ? 0 : 1; ?>">
-
-                                                <button
-                                                    type="submit"
-                                                    class="ui mini basic <?php
-                                                                            echo $contest_is_visible
-                                                                                ? 'orange'
-                                                                                : 'teal';
-                                                                            ?> button">
-                                                    <?php if ($contest_is_visible) { ?>
-                                                        <i class="eye slash icon"></i>
-                                                        대회 숨김
-                                                    <?php } else { ?>
-                                                        <i class="eye icon"></i>
-                                                        대회 공개
-                                                    <?php } ?>
-                                                </button>
-                                            </form>
                                         <?php } ?>
 
                                         <?php
@@ -719,46 +740,6 @@ include("template/$OJ_TEMPLATE/header.php");
                                             <form
                                                 class="course-activity-visibility-form"
                                                 method="post"
-                                                action="course_activity_visibility.php">
-                                                <?php echo $view_csrf_input; ?>
-
-                                                <input
-                                                    type="hidden"
-                                                    name="course_id"
-                                                    value="<?php echo intval($view_course['course_id']); ?>">
-
-                                                <input
-                                                    type="hidden"
-                                                    name="activity_id"
-                                                    value="<?php echo intval($activity['activity_id']); ?>">
-
-                                                <input
-                                                    type="hidden"
-                                                    name="visible"
-                                                    value="<?php
-                                                            echo intval($activity['activity_visible']) === 1
-                                                                ? 0
-                                                                : 1;
-                                                            ?>">
-
-                                                <button
-                                                    type="submit"
-                                                    class="ui mini basic button">
-                                                    <?php
-                                                    if (intval($activity['activity_visible']) === 1) {
-                                                    ?>
-                                                        <i class="eye slash icon"></i>
-                                                        활동 숨김
-                                                    <?php } else { ?>
-                                                        <i class="eye icon"></i>
-                                                        활동 공개
-                                                    <?php } ?>
-                                                </button>
-                                            </form>
-
-                                            <form
-                                                class="course-activity-visibility-form"
-                                                method="post"
                                                 action="course_activity_remove.php">
                                                 <?php echo $view_csrf_input; ?>
 
@@ -781,47 +762,7 @@ include("template/$OJ_TEMPLATE/header.php");
                                             </form>
                                         <?php } ?>
 
-                                        <span class="ui mini basic <?php
-                                                                    echo intval($activity['activity_visible']) === 1
-                                                                        ? 'blue'
-                                                                        : 'grey';
-                                                                    ?> label">
-                                            <?php
-                                            echo intval($activity['activity_visible']) === 1
-                                                ? '활동 공개'
-                                                : '활동 비공개';
-                                            ?>
-                                        </span>
-
-                                        <?php if ($activity['activity_type'] === 'contest') { ?>
-                                            <span class="ui mini basic <?php
-                                                                        echo intval($activity['contest_visible']) === 1
-                                                                            ? 'teal'
-                                                                            : 'grey';
-                                                                        ?> label">
-                                                <?php
-                                                echo intval($activity['contest_visible']) === 1
-                                                    ? '대회 공개'
-                                                    : '대회 비공개';
-                                                ?>
-                                            </span>
-                                        <?php } ?>
-
-                                        <span class="ui mini basic <?php
-                                                                    echo intval($activity['visible']) === 1
-                                                                        ? 'green'
-                                                                        : 'orange';
-                                                                    ?> label">
-                                            <?php
-                                            echo intval($activity['visible']) === 1
-                                                ? '학생 표시 가능'
-                                                : '학생 표시 제한';
-                                            ?>
-                                        </span>
-
-
-
-                                    </div><!-- 관리 기능 -->
+                                        </div><!-- 관리 기능 -->
                                     </div>
                                 </div>
 
@@ -1253,6 +1194,7 @@ include("template/$OJ_TEMPLATE/header.php");
 
 </div>
 
+<script src="/template/syzoj/js/course-visibility.js?v=1" defer></script>
 
 <?php
 include("template/$OJ_TEMPLATE/footer.php");

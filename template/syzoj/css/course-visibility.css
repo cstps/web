@@ -1,0 +1,139 @@
+/* 차시와 활동의 공개 상태. 색과 함께 글자로도 상태를 알린다. */
+.course-lesson-card {
+    border-left: 6px solid #94a3b8;
+    scroll-margin-top: 70px;
+}
+
+.course-lesson-card.is-open {
+    border-left-color: #16a34a;
+}
+
+.course-visibility-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin: 0 0 1rem;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f1f5f9;
+}
+
+.course-lesson-card.is-open > .course-visibility-bar {
+    background: #f0fdf4;
+}
+
+.course-visibility-bar form,
+.course-activity-visibility form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.course-visibility-title {
+    font-weight: 600;
+}
+
+.course-visibility-summary {
+    color: #475569;
+}
+
+.course-visibility-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 4px 14px 4px 6px;
+    border: 1px solid #64748b;
+    border-radius: 999px;
+    background: #fff;
+    color: #475569;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.course-visibility-switch::before {
+    content: "";
+    flex: none;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background:
+        radial-gradient(circle at 12px 12px, #fff 8.5px, transparent 9px),
+        #94a3b8;
+}
+
+.course-visibility-switch[aria-checked="true"] {
+    border-color: #15803d;
+    background: #dcfce7;
+    color: #166534;
+}
+
+.course-visibility-switch[aria-checked="true"]::before {
+    background:
+        radial-gradient(circle at 32px 12px, #fff 8.5px, transparent 9px),
+        #16a34a;
+}
+
+.course-visibility-switch:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.course-visibility-switch[disabled] {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.course-visibility-all.ui.button {
+    margin: 0;
+    min-height: 40px;
+}
+
+.course-lesson-activities .course-lesson-activity {
+    border-left: 5px solid #94a3b8;
+}
+
+.course-lesson-activities .course-lesson-activity.is-open {
+    border-left-color: #16a34a;
+}
+
+.course-lesson-activities .course-lesson-activity.is-waiting {
+    border-left-color: #d97706;
+}
+
+.course-activity-visibility {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 10px;
+}
+
+.course-activity-item.is-waiting .course-visibility-switch[aria-checked="true"] {
+    border-color: #b45309;
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.course-activity-item.is-waiting .course-visibility-switch[aria-checked="true"]::before {
+    background:
+        radial-gradient(circle at 32px 12px, #fff 8.5px, transparent 9px),
+        #d97706;
+}
+
+.course-visibility-note {
+    color: #92400e;
+}
+
+.course-visibility-error {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.course-visibility-bar [hidden],
+.course-activity-visibility [hidden] {
+    display: none !important;
+}
