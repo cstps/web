@@ -512,6 +512,59 @@ function course_should_restrict_student_history(
 
 
 // ============================================================
+// 차시별 평가(Notebook 평가) 중인 학생인지 확인
+//
+// 공개된 차시와 활동에서 지금 진행 중인 평가만 본다.
+// 조회에 실패하면 평가 중 코드가 보이지 않도록 예외로 처리한다.
+// ============================================================
+
+function course_is_user_in_lesson_exam($user_id)
+{
+    $user_id = trim((string)$user_id);
+
+    if ($user_id === '') {
+        return false;
+    }
+
+    $rows = pdo_query(
+        "SELECT x.activity_id
+         FROM course_notebook_exam x
+         INNER JOIN course_activity a
+           ON a.activity_id = x.activity_id AND a.status = 1 AND a.visible = 1
+         INNER JOIN course_lesson l
+           ON l.lesson_id = a.lesson_id AND l.status = 1 AND l.visible = 1
+         INNER JOIN course c
+           ON c.course_id = a.course_id AND c.status = 1
+         INNER JOIN course_student cs
+           ON cs.course_id = a.course_id AND cs.user_id = ? AND cs.status = 1
+         WHERE x.started_at <= NOW() AND x.ends_at > NOW()
+         LIMIT 1",
+        $user_id
+    );
+
+    if (!is_array($rows)) {
+        throw new RuntimeException('차시별 평가 상태 조회에 실패했습니다.');
+    }
+
+    return isset($rows[0]);
+}
+
+
+// ============================================================
+// 학생이 제출한 코드를 볼 수 없는 상태인지 확인
+//
+// Course 수행모드이거나 차시별 평가 중이면 true.
+// 관리자와 source_browser 예외는 호출하는 화면에서 처리한다.
+// ============================================================
+
+function course_should_hide_submitted_code($user_id)
+{
+    return course_should_restrict_student_history($user_id) ||
+        course_is_user_in_lesson_exam($user_id);
+}
+
+
+// ============================================================
 // 사이트 전체 수행평가 모드 (관리자 > 시스템 설정)
 //
 // 설정 화면은 1/0을 저장하고, 예전 자료에는 Y/N이 있을 수 있다.

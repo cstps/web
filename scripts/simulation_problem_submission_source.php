@@ -36,14 +36,18 @@ function simulation_problem_submission_source(
 
     $source_browser = isset($_SESSION[$OJ_NAME . '_source_browser']);
 
-    // 사이트 전체 수행평가 모드에서는 일반 문제와 같이 제출 코드를 보여 주지 않는다.
+    // 일반 문제와 같이 수행모드, 차시별 평가, 사이트 전체 수행평가 모드에서는
+    // 언제 제출했는지와 관계없이 코드를 보여 주지 않는다.
     if (
         !$source_browser &&
         !$actor['administrator'] &&
-        oj_site_exam_mode_on()
+        (
+            oj_site_exam_mode_on() ||
+            course_should_hide_submitted_code($user_id)
+        )
     ) {
         throw new SimulationProblemSubmissionSourceBlockedException(
-            '수행평가 모드에서는 제출한 코드를 볼 수 없습니다.'
+            '수행평가 중에는 제출한 코드를 볼 수 없습니다.'
         );
     }
 

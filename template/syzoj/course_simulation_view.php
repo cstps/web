@@ -629,7 +629,13 @@ $canvas_height = intval($view_simulation['canvas_height']);
 
                                     <td>
 
-                                        <?php if ($can_edit_code) { ?>
+                                        <?php if (!empty($view_simulation_code_hidden)) { ?>
+
+                                            <span class="ui small grey text">
+                                                평가 중 볼 수 없음
+                                            </span>
+
+                                        <?php } elseif ($can_edit_code) { ?>
 
                                             <button
                                                 type="button"

@@ -287,6 +287,23 @@ if ($is_student) {
         exit(0);
     }
 
+    // 차시별 평가 중에는 이력만 보여 주고 제출한 코드는 화면에 넣지 않는다.
+    $view_simulation_code_hidden =
+        !isset($_SESSION[$OJ_NAME.'_source_browser']) &&
+        !isset($_SESSION[$OJ_NAME.'_administrator']) &&
+        course_is_user_in_lesson_exam(
+            (string)$_SESSION[$OJ_NAME.'_user_id']
+        );
+
+    if ($view_simulation_code_hidden) {
+        foreach ($submission_rows as $row_index => $submission_row) {
+            unset(
+                $submission_rows[$row_index]['source_code'],
+                $submission_rows[$row_index][2]
+            );
+        }
+    }
+
     $view_simulation_submissions = $submission_rows;
 
     if (!empty($view_simulation_submissions)) {

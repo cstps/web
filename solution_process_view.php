@@ -458,7 +458,7 @@ $can_view_process = (
 
 if (
     $is_owner &&
-    course_should_restrict_student_history(
+    course_should_hide_submitted_code(
         $current_user
     ) &&
     !$is_admin &&

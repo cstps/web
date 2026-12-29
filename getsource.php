@@ -19,7 +19,7 @@ if (!isset($_GET['id'])){
 
 if (
     isset($_SESSION[$OJ_NAME.'_user_id']) &&
-    course_should_restrict_student_history(
+    course_should_hide_submitted_code(
         $_SESSION[$OJ_NAME.'_user_id']
     ) &&
     !isset($_SESSION[$OJ_NAME.'_source_browser'])

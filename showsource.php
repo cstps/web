@@ -57,7 +57,7 @@ $current_user =
 
 if (
     $current_user !== '' &&
-    course_should_restrict_student_history(
+    course_should_hide_submitted_code(
         $current_user
     ) &&
     !isset($_SESSION[$OJ_NAME.'_'.'source_browser']) &&

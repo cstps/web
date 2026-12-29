@@ -387,6 +387,24 @@ if (isset($_GET['sid'])) {
     }
 
 
+    // 차시별 평가 중에는 제출한 코드를 불러올 수 없다.
+    if (
+        $is_source_owner &&
+        !$has_source_browser &&
+        course_is_user_in_lesson_exam($session_user_id)
+    ) {
+        $view_errors =
+            "<h2>평가 중에는 제출한 코드를 불러올 수 없습니다.</h2>";
+
+        require(
+            "template/".
+            $OJ_TEMPLATE.
+            "/error.php"
+        );
+        exit(0);
+    }
+
+
     $view_source_readonly = false;
 
 
