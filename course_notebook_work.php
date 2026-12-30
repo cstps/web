@@ -210,7 +210,8 @@ try {
             )->execute(array_merge(array($activity_id, $user_id, $no + 1, $content, $hash), $progress));
             $submission_id = intval($dbh->lastInsertId());
             if (notebook_problem_is($notebook)) {
-                notebook_problem_grade($dbh, $activity_id, $submission_id, $original, $content);
+                notebook_problem_grade($dbh, 'notebook', $activity_id, $submission_id,
+                    course_notebook_answer_cells($original), array_column(json_decode($content, true)['cells'], 'source', 'id'));
             }
         }
         $answer['repeat'] = (bool)$repeat;

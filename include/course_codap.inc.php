@@ -53,7 +53,8 @@ function course_codap_load($activity_id)
 {
     $rows = $activity_id > 0 ? pdo_query(
         "SELECT
-            a.activity_id, a.course_id, a.title, a.description,
+            a.activity_id, a.course_id, a.title, a.description, a.activity_type, a.created_by,
+            p.activity_id AS problem_id, p.field AS problem_field, p.sharing AS problem_sharing,
             a.visible AS activity_visible, a.status AS activity_status,
             l.lesson_no, l.title AS lesson_title,
             l.visible AS lesson_visible, l.status AS lesson_status,
@@ -67,6 +68,8 @@ function course_codap_load($activity_id)
            ON c.course_id = a.course_id
          INNER JOIN course_codap v
            ON v.activity_id = a.activity_id
+         LEFT JOIN notebook_problem p
+           ON p.activity_id = a.activity_id
          WHERE a.activity_id = ? AND a.activity_type = 'codap'
          LIMIT 1",
         $activity_id
@@ -78,6 +81,7 @@ function course_codap_load($activity_id)
 /**
  * 현재 사용자의 자격: 'manager', 'student' 또는 null.
  * 학생은 공개된 차시와 활동만 볼 수 있다. 종료된 수업도 수강 기록이 있으면 볼 수 있다.
+ * 문제은행의 문제는 수강과 관계없이 notebook_problem_can_open()의 규칙을 따른다.
  */
 function course_codap_access($codap)
 {
@@ -91,8 +95,15 @@ function course_codap_access($codap)
 
     $course_id = intval($codap['course_id']);
 
-    if (course_can_access($course_id) && course_can_manage_contests($course_id)) {
+    if (
+        (course_can_access($course_id) && course_can_manage_contests($course_id)) ||
+        notebook_problem_is_owner($codap)
+    ) {
         return 'manager';
+    }
+
+    if (notebook_problem_is($codap)) {
+        return notebook_problem_can_open($codap) ? 'student' : null;
     }
 
     return intval($codap['lesson_visible']) === 1 &&
@@ -384,10 +395,11 @@ function course_codap_student_submissions($codap, $user_id)
 }
 
 // 교사용: 활성 수강생 전체의 작업과 제출 현황. 시작하지 않은 학생도 포함한다.
+// 문제은행에는 수강생이 없으므로 작업을 시작한 회원을 보인다.
 function course_codap_class($codap)
 {
     $activity_id = intval($codap['activity_id']);
-    $students = pdo_query(
+    $students = notebook_problem_is($codap) ? notebook_problem_members($activity_id) : pdo_query(
         'SELECT cs.user_id, cs.student_no, u.nick
          FROM course_student cs LEFT JOIN users u ON u.user_id = cs.user_id
          WHERE cs.course_id = ? AND cs.status = 1

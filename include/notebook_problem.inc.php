@@ -1,17 +1,19 @@
 <?php
 
 /**
- * 데이터 과학·인공지능 문제은행.
+ * 데이터 과학·인공지능·데이터 시각화 문제은행.
  *
- * 문제는 문제은행 수업에 담은 Notebook 활동이다. 편집, 실행, 자동 저장, 제출, 채점 화면은 수업 Notebook과 같다.
+ * 문제는 문제은행 수업에 담은 Notebook 활동이나 데이터 시각화(CODAP) 활동이다.
+ * 편집, 실행, 자동 저장, 제출, 채점 화면은 수업의 활동과 같다.
  *   - 공개한 문제는 수강과 관계없이 로그인한 회원이 풀 수 있다.
  *   - 관리자와 문제를 만든 교사가 고칠 수 있다.
+ *   - 교사 공유(sharing)는 회원 공개(visible)와 별개이다. 공유한 문제만 다른 교사가 미리 보고 복사할 수 있다.
  *   - 자동 채점은 학생이 고르거나 적은 답만 비교한다. 학생 코드를 서버에서 실행하지 않는다.
  *
  * course_notebook.inc.php가 불러온다.
  */
 
-const NOTEBOOK_PROBLEM_FIELDS = array('data' => '데이터 과학', 'ai' => '인공지능');
+const NOTEBOOK_PROBLEM_FIELDS = array('data' => '데이터 과학', 'ai' => '인공지능', 'viz' => '데이터 시각화');
 const NOTEBOOK_PROBLEM_LEVELS = array(1 => '기초', 2 => '보통', 3 => '도전');
 
 function notebook_problem_user()
@@ -32,6 +34,45 @@ function notebook_problem_is_owner($notebook)
         strcasecmp((string)$notebook['created_by'], notebook_problem_user()) === 0;
 }
 
+// 분야에 따라 문제로 쓰는 활동 종류
+function notebook_problem_type($field)
+{
+    return $field === 'viz' ? 'codap' : 'notebook';
+}
+
+function notebook_problem_is_teacher()
+{
+    global $OJ_NAME;
+    static $teacher = array();
+
+    $user = notebook_problem_user();
+
+    if ($user === '') {
+        return false;
+    }
+    if (isset($_SESSION[$OJ_NAME . '_administrator'])) {
+        return true;
+    }
+    if (!isset($teacher[$user])) {
+        $rows = pdo_query(
+            "SELECT 1 FROM course_teacher WHERE user_id = ? AND status = 1 AND role IN ('owner', 'teacher') LIMIT 1",
+            $user
+        );
+        $teacher[$user] = is_array($rows) && isset($rows[0]);
+    }
+
+    return $teacher[$user];
+}
+
+// 로그인한 회원이 풀 수 있는 문제인지 확인한다. 공유한 문제는 공개 전에도 다른 교사가 미리 볼 수 있다.
+function notebook_problem_can_open($problem)
+{
+    return notebook_problem_user() !== '' && (
+        intval($problem['activity_visible']) === 1 ||
+        ($problem['problem_sharing'] === 'shared' && notebook_problem_is_teacher())
+    );
+}
+
 // 문제은행 수업과 차시. 아직 만들지 않았으면 모두 0.
 function notebook_problem_bank()
 {
@@ -48,7 +89,7 @@ function notebook_problem_bank()
     return $bank;
 }
 
-// Notebook 화면 위에 보일 이름과 돌아갈 곳
+// 활동 화면 위에 보일 이름과 돌아갈 곳
 function notebook_problem_place($notebook, $manager)
 {
     if (notebook_problem_is($notebook)) {
@@ -75,13 +116,13 @@ function notebook_problem_members($activity_id)
         "SELECT w.user_id, '' AS student_no, u.nick
          FROM (
              SELECT user_id FROM course_notebook_draft WHERE activity_id = ?
-             UNION
-             SELECT user_id FROM course_notebook_submission WHERE activity_id = ?
+             UNION SELECT user_id FROM course_notebook_submission WHERE activity_id = ?
+             UNION SELECT user_id FROM course_codap_draft WHERE activity_id = ?
+             UNION SELECT user_id FROM course_codap_submission WHERE activity_id = ?
          ) w
          LEFT JOIN users u ON u.user_id = w.user_id
          ORDER BY w.user_id",
-        $activity_id,
-        $activity_id
+        $activity_id, $activity_id, $activity_id, $activity_id
     );
 }
 
@@ -117,7 +158,7 @@ function notebook_problem_key($activity_id)
 
 /**
  * 화면에서 받은 정답을 검사한다. 정답을 비운 칸은 자동으로 채점하지 않는다.
- * $cells는 course_notebook_answer_cells()의 결과이다.
+ * $cells는 course_notebook_answer_cells()나 notebook_problem_codap_cells()의 결과이다.
  */
 function notebook_problem_read_key($cells, $answers, $points)
 {
@@ -202,13 +243,20 @@ function notebook_problem_question($markdown)
     return mb_strlen($line, 'UTF-8') > 60 ? mb_substr($line, 0, 60, 'UTF-8') . '…' : $line;
 }
 
-// 제출본을 자동으로 채점한다. 자동 채점할 문항이 없으면 null.
-function notebook_problem_score($original_json, $content_json, $key)
+// 데이터 시각화의 질문을 Notebook 답 칸과 같은 모양으로 바꾼다.
+function notebook_problem_codap_cells(array $questions)
 {
-    $answers = array_column(json_decode($content_json, true)['cells'], 'source', 'id');
+    return array_map(static function ($question) {
+        return array('id' => $question['id'], 'question' => $question['text'], 'template' => '', 'choice' => 0);
+    }, $questions);
+}
+
+// 답을 자동으로 채점한다. $answers는 답 칸 번호 => 답. 자동 채점할 문항이 없으면 null.
+function notebook_problem_score(array $cells, array $answers, array $key)
+{
     $result = array('score' => 0, 'max' => 0, 'count' => 0, 'wrong' => array());
 
-    foreach (course_notebook_answer_cells($original_json) as $cell) {
+    foreach ($cells as $cell) {
         $item = $key[$cell['id']] ?? null;
         if ($item === null) {
             continue;
@@ -226,9 +274,9 @@ function notebook_problem_score($original_json, $content_json, $key)
 }
 
 // 제출 직후에 부른다. 결과는 교사 채점과 같은 곳에 남기므로 교사가 나중에 고칠 수 있다.
-function notebook_problem_grade(PDO $db, $activity_id, $submission_id, $original_json, $content_json)
+function notebook_problem_grade(PDO $db, $type, $activity_id, $submission_id, array $cells, array $answers)
 {
-    $result = notebook_problem_score($original_json, $content_json, notebook_problem_key($activity_id));
+    $result = notebook_problem_score($cells, $answers, notebook_problem_key($activity_id));
 
     if ($result === null) {
         return;
@@ -238,7 +286,9 @@ function notebook_problem_grade(PDO $db, $activity_id, $submission_id, $original
     $feedback = '자동 채점: ' . $result['count'] . '문항 가운데 ' . $right . '문항이 맞았습니다.' .
         ($result['wrong'] ? "\n다시 볼 문항:\n- " . implode("\n- ", $result['wrong']) : '');
 
+    // 데이터 시각화의 의견은 JSON 문자열로 보관한다.
     $db->prepare(
-        "INSERT INTO course_notebook_grade (submission_id, score, feedback, graded_by) VALUES (?, ?, ?, 'system')"
-    )->execute(array($submission_id, $result['score'], $feedback));
+        'INSERT INTO ' . ($type === 'codap' ? 'course_codap_grade' : 'course_notebook_grade') .
+        " (submission_id, score, feedback, graded_by) VALUES (?, ?, ?, 'system')"
+    )->execute(array($submission_id, $result['score'], $type === 'codap' ? json_encode($feedback) : $feedback));
 }

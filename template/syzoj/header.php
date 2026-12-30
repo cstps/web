@@ -159,7 +159,7 @@ $header_is_course_manage_page =
 
             <a class="item <?php if ($url == "") echo "active"; ?>" href="/"><?php echo $MSG_HOME ?></a>
             <?php
-            // 데이터 과학, 인공지능은 공개한 문제가 있을 때만 보인다.
+            // 데이터 과학, 인공지능, 데이터 시각화는 공개한 문제가 있을 때만 보인다.
             $header_notebook_fields = notebook_problem_open_fields();
 
             if (!$header_notebook_fields) {
@@ -184,7 +184,7 @@ $header_is_course_manage_page =
                     <?php foreach ($header_notebook_fields as $header_field => $header_field_name) { ?>
                         <a class="item <?php if ($url == "notebookproblemset.php" && ($_GET['field'] ?? '') === $header_field) echo "active"; ?>"
                             href="/notebookproblemset.php?field=<?php echo $header_field ?>">
-                            <i class="<?php echo $header_field === 'ai' ? 'microchip' : 'chart bar' ?> icon"></i>
+                            <i class="<?php echo array('data' => 'chart bar', 'ai' => 'microchip', 'viz' => 'chart pie')[$header_field] ?> icon"></i>
                             <?php echo $header_field_name ?>
                         </a>
                     <?php } ?>

@@ -15,12 +15,12 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
     <div class="ui segment">
 
         <?php if ($view_can_manage) { ?>
-            <a class="ui right floated primary button" href="/notebook_problem_manage.php">문제 추가·관리</a>
+            <a class="ui right floated primary button" href="/notebook_problem_manage.php?field=<?= $view_field ?>">문제 추가·관리</a>
         <?php } ?>
 
         <h2 class="ui header" style="margin-top:0;">
             <?= $problem_escape($view_title) ?>
-            <div class="sub header">브라우저에서 Python 코드를 실행하며 풉니다. 설치할 것은 없습니다.</div>
+            <div class="sub header"><?= $view_field === 'viz' ? '마우스나 손가락으로 끌어 그래프를 만들며 풉니다.' : '브라우저에서 Python 코드를 실행하며 풉니다.' ?> 설치할 것은 없습니다.</div>
         </h2>
 
         <div class="ui secondary pointing menu">
@@ -53,7 +53,7 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
                         <tr>
                             <td><?= intval($problem['activity_id']) ?></td>
                             <td>
-                                <a href="/course_notebook_view.php?activity_id=<?= intval($problem['activity_id']) ?>"><strong><?=
+                                <a href="/course_<?= notebook_problem_type($view_field) ?>_view.php?activity_id=<?= intval($problem['activity_id']) ?>"><strong><?=
                                     $problem_escape($problem['title']) ?></strong></a>
                                 <?php if (trim((string)$problem['description']) !== '') { ?>
                                     <div style="color:#5b6773;"><?= nl2br($problem_escape($problem['description'])) ?></div>

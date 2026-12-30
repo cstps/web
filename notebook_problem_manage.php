@@ -1,15 +1,17 @@
 <?php
 
 /**
- * 데이터 과학·인공지능 문제 관리 (관리자, 담당 교사).
- *   GET                       : 문제 목록과 새 문제 만들기
- *   GET  activity_id          : 문제 설정, 자동 채점 정답, 수업으로 가져가기
- *   POST action=create        : 빈 문제를 만들거나 수업 Notebook을 복사해 만든다
- *   POST action=save          : 분야, 주제, 난이도, 공개, 정답 저장
+ * 데이터 과학·인공지능·데이터 시각화 문제 관리 (관리자, 담당 교사).
+ *   GET  field                : 분야의 문제 목록과 새 문제 만들기
+ *   GET  activity_id          : 문제 설정, 교사 공유, 자동 채점 정답, 복사
+ *   POST action=create        : 빈 문제를 만들거나 수업 활동을 복사해 만든다
+ *   POST action=save          : 분야, 주제, 난이도, 공개, 공유, 정답 저장
+ *   POST action=mine          : 공유된 문제를 내 문제로 복사한다
  *   POST action=lesson        : 문제를 수업 차시로 복사한다
  *   POST action=remove        : 문제 목록에서 지운다 (제출 기록은 남는다)
  *
- * 관리자는 모든 문제를, 교사는 자기가 만든 문제를 고친다. 공개된 문제는 다른 교사도 수업으로 가져갈 수 있다.
+ * 관리자는 모든 문제를, 교사는 자기가 만든 문제를 고친다.
+ * 다른 교사의 문제는 교사 공유를 켠 것만 보고 복사할 수 있다.
  */
 
 $OJ_CACHE_SHARE = false;
@@ -22,10 +24,11 @@ require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
 require_once('./include/course_notebook.inc.php');
 require_once('./include/course_notebook_work.inc.php');
+require_once('./include/course_codap.inc.php');
 require_once('./include/course_copy.inc.php');
 require_once('./scripts/simulation_problem_permissions.php');
 
-$view_title = '데이터 과학·인공지능 문제 관리';
+$view_title = '문제 관리';
 header('Cache-Control: private, no-store');
 
 function notebook_problem_stop($message, $status)
@@ -37,7 +40,7 @@ function notebook_problem_stop($message, $status)
     exit;
 }
 
-// 내가 맡은 수업의 Notebook 또는 차시. 관리자는 모든 수업을 본다.
+// 내가 맡은 수업의 활동(notebook, codap) 또는 차시(lesson). 관리자는 모든 수업을 본다.
 function notebook_problem_choices(PDO $db, array $actor, $kind)
 {
     $where = $actor['administrator'] ? '' :
@@ -46,18 +49,26 @@ function notebook_problem_choices(PDO $db, array $actor, $kind)
     $values = $actor['administrator'] ? array() : array($actor['user_id']);
     $bank = notebook_problem_bank()['course_id'];
 
-    return course_copy_rows($db, ($kind === 'notebook'
+    return course_copy_rows($db, ($kind !== 'lesson'
         ? "SELECT a.activity_id AS id, a.title, c.course_name, l.lesson_no
            FROM course_activity a
            INNER JOIN course_lesson l ON l.lesson_id = a.lesson_id
            INNER JOIN course c ON c.course_id = a.course_id
-           WHERE a.activity_type = 'notebook' AND a.status = 1"
+           WHERE a.activity_type = '" . ($kind === 'codap' ? 'codap' : 'notebook') . "' AND a.status = 1"
         : "SELECT l.lesson_id AS id, l.title, c.course_name, l.lesson_no
            FROM course_lesson l
            INNER JOIN course c ON c.course_id = l.course_id
            WHERE l.status = 1 AND c.status = 1") .
         ' AND c.course_id <> ' . intval($bank) . $where .
-        ' ORDER BY c.course_id DESC, l.lesson_no' . ($kind === 'notebook' ? ', a.sort_order' : ''), $values);
+        ' ORDER BY c.course_id DESC, l.lesson_no' . ($kind !== 'lesson' ? ', a.sort_order' : ''), $values);
+}
+
+// 자동 채점할 수 있는 답 칸이나 질문
+function notebook_problem_cells($problem)
+{
+    return $problem['activity_type'] === 'codap'
+        ? notebook_problem_codap_cells(course_codap_questions($problem))
+        : course_notebook_answer_cells((string)$problem['content_json']);
 }
 
 function notebook_problem_text($name, $limit)
@@ -78,26 +89,53 @@ function notebook_problem_option($name, $allowed)
     return $value;
 }
 
-// Notebook 내용과 자료 파일을 새 활동으로 복사한다.
-function notebook_problem_copy(PDO $db, $from, $title, $course_id, $lesson_id, $user, array &$created)
+// 활동의 내용과 자료 파일을 새 활동으로 복사한다. 학생 기록과 점수는 복사하지 않는다.
+function notebook_problem_copy(PDO $db, $type, $from, $title, $course_id, $lesson_id, $user, array &$created)
 {
+    $table = $type === 'codap' ? 'course_codap' : 'course_notebook';
     $source = course_copy_rows($db,
-        "SELECT a.title, a.description, n.content_json, n.allow_submit
-         FROM course_activity a INNER JOIN course_notebook n ON n.activity_id = a.activity_id
-         WHERE a.activity_id = ? AND a.status = 1", array($from));
+        "SELECT a.title, a.description, n.*
+         FROM course_activity a INNER JOIN $table n ON n.activity_id = a.activity_id
+         WHERE a.activity_id = ? AND a.activity_type = ? AND a.status = 1", array($from, $type));
     if (!$source) {
-        throw new InvalidArgumentException('복사할 Notebook을 찾을 수 없습니다.');
+        throw new InvalidArgumentException('복사할 활동을 찾을 수 없습니다.');
     }
     $order = course_copy_rows($db,
         'SELECT COALESCE(MAX(sort_order), 0) + 1 AS next FROM course_activity WHERE lesson_id = ?', array($lesson_id));
     $to = course_copy_activity($db, array(
-        'activity_type' => 'notebook', 'title' => $title !== '' ? $title : $source[0]['title'],
+        'activity_type' => $type, 'title' => $title !== '' ? $title : $source[0]['title'],
         'description' => $source[0]['description'], 'sort_order' => intval($order[0]['next'])
     ), $course_id, $lesson_id, $user);
-    course_copy_run($db, 'INSERT INTO course_notebook (activity_id, content_json, allow_submit, updated_by) VALUES (?, ?, ?, ?)',
-        array($to, $source[0]['content_json'], 1, $user));
-    course_copy_files($db, 'course_notebook_file', $from, $to, $created);
+    if ($type === 'codap') {
+        course_copy_run($db, 'INSERT INTO course_codap (activity_id, questions_json, max_score, updated_by) VALUES (?, ?, ?, ?)',
+            array($to, $source[0]['questions_json'], $source[0]['max_score'], $user));
+        course_copy_files($db, 'course_codap_file', $from, $to, $created);
+    } else {
+        course_copy_run($db, 'INSERT INTO course_notebook (activity_id, content_json, updated_by) VALUES (?, ?, ?)',
+            array($to, $source[0]['content_json'], $user));
+        course_copy_files($db, 'course_notebook_file', $from, $to, $created);
+    }
     return $to;
+}
+
+// 문제은행에 넣은 활동을 문제로 등록한다. 비공개이고 공유하지 않는 상태로 시작한다.
+function notebook_problem_register(PDO $db, $id, array $info, $max, $user)
+{
+    course_copy_run($db, 'INSERT INTO notebook_problem (activity_id, field, topic, level, answer_key, updated_by) VALUES (?, ?, ?, ?, ?, ?)',
+        array($id, $info['field'], $info['topic'], $info['level'], $info['answer_key'], $user));
+    notebook_problem_max($db, $info['field'], $id, $max, $user);
+}
+
+// 만점을 정하고, 자동 채점 결과가 바로 보이도록 점수를 공개한다.
+function notebook_problem_max(PDO $db, $field, $id, $max, $user)
+{
+    if ($field === 'viz') {
+        course_copy_run($db, 'UPDATE course_codap SET max_score = ?, is_released = 1 WHERE activity_id = ?', array($max, $id));
+        return;
+    }
+    course_copy_run($db,
+        'INSERT INTO course_notebook_grading (activity_id, max_score, is_released, updated_by) VALUES (?, ?, 1, ?)
+         ON DUPLICATE KEY UPDATE max_score = ?, is_released = 1, updated_by = ?', array($id, $max, $user, $max, $user));
 }
 
 if (notebook_problem_user() === '') {
@@ -127,7 +165,8 @@ if ($bank['course_id'] === 0) {
 $is_post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 $user = $actor['user_id'];
 $activity_id = course_notebook_id(($is_post ? $_POST : $_GET)['activity_id'] ?? null);
-$view_problem = $activity_id > 0 ? course_notebook_load($activity_id) : null;
+$view_problem = $activity_id > 0 ? course_notebook_load($activity_id) ?? course_codap_load($activity_id) : null;
+$view_field = is_string($_GET['field'] ?? null) && isset(NOTEBOOK_PROBLEM_FIELDS[$_GET['field']]) ? $_GET['field'] : 'data';
 $view_can_edit = false;
 $view_message = '';
 $view_error = '';
@@ -135,10 +174,14 @@ $view_error = '';
 if ($activity_id > 0) {
     if (
         $view_problem === null || !notebook_problem_is($view_problem) || intval($view_problem['activity_status']) !== 1 ||
-        (!($view_can_edit = course_notebook_can_edit($view_problem)) && intval($view_problem['activity_visible']) !== 1)
+        // 다른 교사에게는 공유한 문제만 보인다. 회원에게 공개한 것만으로는 복사할 수 없다.
+        (!($view_can_edit = $view_problem['activity_type'] === 'codap'
+            ? course_codap_can_edit($view_problem) : course_notebook_can_edit($view_problem)) &&
+            $view_problem['problem_sharing'] !== 'shared')
     ) {
-        notebook_problem_stop('문제를 찾을 수 없습니다.', 404);
+        notebook_problem_stop('문제를 찾을 수 없거나 공유되지 않은 문제입니다.', 404);
     }
+    $view_field = $view_problem['problem_field'];
 }
 
 if ($is_post) {
@@ -155,56 +198,68 @@ if ($is_post) {
 
         if ($action === 'create') {
             $field = notebook_problem_option('field', NOTEBOOK_PROBLEM_FIELDS);
+            $type = notebook_problem_type($field);
+            $view_field = $field;
             $title = notebook_problem_text('title', 80);
             $from = course_notebook_id($_POST['source'] ?? null);
 
             if ($from > 0) {
-                if (!in_array($from, array_map('intval', array_column(notebook_problem_choices($dbh, $actor, 'notebook'), 'id')), true)) {
-                    throw new InvalidArgumentException('복사할 수 있는 Notebook이 아닙니다.');
+                if (!in_array($from, array_map('intval', array_column(notebook_problem_choices($dbh, $actor, $type), 'id')), true)) {
+                    throw new InvalidArgumentException('복사할 수 있는 활동이 아닙니다.');
                 }
-                $id = notebook_problem_copy($dbh, $from, $title, $bank['course_id'], $bank['lesson_id'], $user, $created);
+                $id = notebook_problem_copy($dbh, $type, $from, $title, $bank['course_id'], $bank['lesson_id'], $user, $created);
             } else {
                 if ($title === '') {
                     throw new InvalidArgumentException('문제 제목을 써 주세요.');
                 }
                 $id = course_copy_activity($dbh, array(
-                    'activity_type' => 'notebook', 'title' => $title, 'description' => '', 'sort_order' => 0
+                    'activity_type' => $type, 'title' => $title, 'description' => '', 'sort_order' => 0
                 ), $bank['course_id'], $bank['lesson_id'], $user);
-                course_copy_run($dbh, 'INSERT INTO course_notebook (activity_id, content_json, updated_by) VALUES (?, ?, ?)',
+                if ($type === 'codap') {
+                    course_copy_run($dbh, "INSERT INTO course_codap (activity_id, questions_json, updated_by) VALUES (?, '[]', ?)", array($id, $user));
+                } else {
+                    course_copy_run($dbh, 'INSERT INTO course_notebook (activity_id, content_json, updated_by) VALUES (?, ?, ?)',
                     array($id, course_notebook_normalize(json_encode(array('nbformat' => 4, 'cells' => array(
                         array('cell_type' => 'markdown', 'source' => '# ' . $title . "\n\n문제를 설명합니다."),
                         array('cell_type' => 'code', 'source' => ''),
                         array('cell_type' => 'markdown', 'source' => '**확인 문제**: 질문을 쓰세요.'),
                         array('cell_type' => 'markdown', 'source' => '', 'metadata' => array('answer' => true))
                     )), JSON_UNESCAPED_UNICODE)), $user));
+                }
             }
-            course_copy_run($dbh, "INSERT INTO notebook_problem (activity_id, field, answer_key, updated_by) VALUES (?, ?, '', ?)",
-                array($id, $field, $user));
-            course_copy_run($dbh, 'INSERT INTO course_notebook_grading (activity_id, max_score, is_released, updated_by) VALUES (?, 100, 1, ?)',
-                array($id, $user));
+            notebook_problem_register($dbh, $id, array('field' => $field, 'topic' => '', 'level' => 1, 'answer_key' => ''), 100, $user);
             $next = 'activity_id=' . $id . '&done=create';
 
         } elseif ($action === 'save' && $view_can_edit) {
-            $field = notebook_problem_option('field', NOTEBOOK_PROBLEM_FIELDS);
+            // 시각화 문제는 다른 분야로 옮길 수 없다. 데이터 과학과 인공지능은 서로 바꿀 수 있다.
+            $field = $view_field === 'viz' ? 'viz'
+                : notebook_problem_option('field', array_diff_key(NOTEBOOK_PROBLEM_FIELDS, array('viz' => 1)));
             $level = notebook_problem_option('level', NOTEBOOK_PROBLEM_LEVELS);
             $topic = notebook_problem_text('topic', 40);
             $key = notebook_problem_read_key(
-                course_notebook_answer_cells((string)$view_problem['content_json']),
+                notebook_problem_cells($view_problem),
                 is_array($_POST['answer'] ?? null) ? $_POST['answer'] : array(),
                 is_array($_POST['points'] ?? null) ? $_POST['points'] : array()
             );
             $changed = $key != notebook_problem_key($activity_id);
 
-            course_copy_run($dbh, 'UPDATE notebook_problem SET field = ?, topic = ?, level = ?, answer_key = ?, updated_by = ? WHERE activity_id = ?',
-                array($field, $topic, intval($level), $key ? json_encode($key, JSON_UNESCAPED_UNICODE) : '', $user, $activity_id));
+            course_copy_run($dbh, 'UPDATE notebook_problem SET field = ?, topic = ?, level = ?, sharing = ?, answer_key = ?, updated_by = ? WHERE activity_id = ?',
+                array($field, $topic, intval($level), ($_POST['shared'] ?? '') === '1' ? 'shared' : 'private', $key ? json_encode($key, JSON_UNESCAPED_UNICODE) : '', $user, $activity_id));
             course_copy_run($dbh, 'UPDATE course_activity SET visible = ? WHERE activity_id = ?',
                 array(($_POST['visible'] ?? '') === '1' ? 1 : 0, $activity_id));
             // 자동 채점 문항의 배점을 모두 더한 값이 만점이 된다.
             if ($key && $changed) {
-                course_copy_run($dbh, 'UPDATE course_notebook_grading SET max_score = ?, is_released = 1, updated_by = ? WHERE activity_id = ?',
-                    array(array_sum(array_column($key, 'points')), $user, $activity_id));
+                notebook_problem_max($dbh, $field, $activity_id, array_sum(array_column($key, 'points')), $user);
             }
             $next = 'activity_id=' . $activity_id . '&done=save';
+
+        } elseif ($action === 'mine' && $view_problem !== null) {
+            $info = course_copy_rows($dbh, 'SELECT field, topic, level, answer_key FROM notebook_problem WHERE activity_id = ?', array($activity_id))[0];
+            $id = notebook_problem_copy($dbh, $view_problem['activity_type'], $activity_id,
+                mb_substr($view_problem['title'], 0, 74, 'UTF-8') . ' (복사)', $bank['course_id'], $bank['lesson_id'], $user, $created);
+            $key = json_decode((string)$info['answer_key'], true);
+            notebook_problem_register($dbh, $id, $info, $key ? array_sum(array_column($key, 'points')) : 100, $user);
+            $next = 'activity_id=' . $id . '&done=mine';
 
         } elseif ($action === 'lesson' && $view_problem !== null) {
             $lesson_id = course_notebook_id($_POST['lesson_id'] ?? null);
@@ -212,12 +267,12 @@ if ($is_post) {
                 throw new InvalidArgumentException('가져갈 차시를 골라 주세요.');
             }
             $lesson = course_copy_rows($dbh, 'SELECT course_id FROM course_lesson WHERE lesson_id = ?', array($lesson_id));
-            notebook_problem_copy($dbh, $activity_id, '', intval($lesson[0]['course_id']), $lesson_id, $user, $created);
+            notebook_problem_copy($dbh, $view_problem['activity_type'], $activity_id, '', intval($lesson[0]['course_id']), $lesson_id, $user, $created);
             $next = 'activity_id=' . $activity_id . '&done=lesson&course_id=' . intval($lesson[0]['course_id']) . '&lesson_id=' . $lesson_id;
 
         } elseif ($action === 'remove' && $view_can_edit) {
             course_copy_run($dbh, 'UPDATE course_activity SET status = 0, visible = 0 WHERE activity_id = ?', array($activity_id));
-            $next = 'done=remove';
+            $next = 'field=' . $view_field . '&done=remove';
 
         } else {
             throw new InvalidArgumentException('이 작업을 할 수 없습니다.');
@@ -248,6 +303,7 @@ $done = $_GET['done'] ?? '';
 $view_message = array(
     'create' => '문제를 만들었습니다. 내용을 확인하고 정답을 넣은 뒤 공개해 주세요.',
     'save' => '저장했습니다.',
+    'mine' => '내 문제로 복사했습니다. 비공개이고 공유하지 않는 상태입니다.',
     'lesson' => '수업 차시에 비공개 활동으로 넣었습니다.',
     'remove' => '문제를 지웠습니다.'
 )[is_string($done) ? $done : ''] ?? '';
@@ -256,7 +312,7 @@ $view_token = course_notebook_token();
 try {
     if ($view_problem !== null) {
         $view_info = course_copy_rows($dbh, 'SELECT * FROM notebook_problem WHERE activity_id = ?', array($activity_id))[0];
-        $view_cells = $view_can_edit ? course_notebook_answer_cells((string)$view_problem['content_json']) : array();
+        $view_cells = $view_can_edit ? notebook_problem_cells($view_problem) : array();
         $view_key = $view_can_edit ? notebook_problem_key($activity_id) : array();
         $view_lessons = notebook_problem_choices($dbh, $actor, 'lesson');
         // 저장에 실패하면 쓰던 값을 그대로 보인다.
@@ -264,6 +320,8 @@ try {
             foreach (array('field', 'topic', 'level') as $name) {
                 $view_info[$name] = is_string($_POST[$name] ?? null) ? $_POST[$name] : $view_info[$name];
             }
+            $view_info['field'] = isset(NOTEBOOK_PROBLEM_FIELDS[$view_info['field']]) ? $view_info['field'] : $view_field;
+            $view_info['sharing'] = ($_POST['shared'] ?? '') === '1' ? 'shared' : 'private';
             $view_problem['activity_visible'] = ($_POST['visible'] ?? '') === '1' ? 1 : 0;
             foreach ($view_cells as $cell) {
                 $value = $_POST['answer'][$cell['id']] ?? '';
@@ -273,13 +331,14 @@ try {
         }
     } else {
         $view_problems = course_copy_rows($dbh,
-            "SELECT p.activity_id, p.field, p.topic, p.level, p.answer_key <> '' AS auto_graded, a.title, a.visible, a.created_by,
-                    (SELECT COUNT(DISTINCT s.user_id) FROM course_notebook_submission s WHERE s.activity_id = p.activity_id) AS solvers
+            "SELECT p.activity_id, p.topic, p.level, p.sharing, p.answer_key <> '' AS auto_graded, a.title, a.visible, a.created_by,
+                    (SELECT COUNT(DISTINCT s.user_id) FROM course_" . notebook_problem_type($view_field) . "_submission s
+                     WHERE s.activity_id = p.activity_id) AS solvers
              FROM notebook_problem p
              INNER JOIN course_activity a ON a.activity_id = p.activity_id
-             WHERE a.status = 1 AND (a.visible = 1 OR a.created_by = ? OR ? = 1)
-             ORDER BY p.activity_id DESC", array($user, $actor['administrator'] ? 1 : 0));
-        $view_sources = notebook_problem_choices($dbh, $actor, 'notebook');
+             WHERE p.field = ? AND a.status = 1 AND (p.sharing = 'shared' OR a.created_by = ? OR ? = 1)
+             ORDER BY p.activity_id DESC", array($view_field, $user, $actor['administrator'] ? 1 : 0));
+        $view_sources = notebook_problem_choices($dbh, $actor, notebook_problem_type($view_field));
     }
 } catch (Throwable $e) {
     error_log('[notebook_problem_manage] ' . $e->getMessage());

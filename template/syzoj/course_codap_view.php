@@ -3,8 +3,7 @@ $codap_escape = static function ($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 $codap_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
-$codap_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_course_view.php') .
-    '?course_id=' . intval($view_codap['course_id']);
+$codap_place = notebook_problem_place($view_codap, $view_access === 'manager');
 $codap_has_side = $view_data['questions'] || trim((string)$view_codap['description']) !== '' || $view_access === 'student';
 ?>
 <!doctype html>
@@ -17,9 +16,9 @@ $codap_has_side = $view_data['questions'] || trim((string)$view_codap['descripti
 </head>
 <body class="work-page" data-show="graph">
 <header class="top">
-    <a class="button" href="<?= $codap_escape($codap_course_url) ?>">수업으로</a>
+    <a class="button" href="<?= $codap_escape($codap_place['url']) ?>"><?= $codap_escape($codap_place['back']) ?></a>
     <div class="title">
-        <span><?= $codap_escape($view_codap['course_name']) ?>, <?= intval($view_codap['lesson_no']) ?>차시</span>
+        <span><?= $codap_escape($codap_place['name']) ?></span>
         <h1><?= $codap_escape($view_codap['title']) ?></h1>
     </div>
     <?php if ($codap_has_side): ?>

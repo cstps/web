@@ -3,6 +3,7 @@ $codap_escape = static function ($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 $codap_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
+$codap_place = notebook_problem_place($view_codap, true);
 ?>
 <!doctype html>
 <html lang="ko">
@@ -14,9 +15,9 @@ $codap_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
 </head>
 <body>
 <header class="top">
-    <a class="button" href="course_view.php?course_id=<?= intval($view_codap['course_id']) ?>">수업으로</a>
+    <a class="button" href="<?= $codap_escape($codap_place['url']) ?>"><?= $codap_escape($codap_place['back']) ?></a>
     <div class="title">
-        <span><?= $codap_escape($view_codap['course_name']) ?>, <?= intval($view_codap['lesson_no']) ?>차시 제출 현황</span>
+        <span><?= $codap_escape($codap_place['name']) ?> 제출 현황</span>
         <h1><?= $codap_escape($view_codap['title']) ?></h1>
     </div>
     <button type="button" class="button primary" id="codap-show-works">그래프와 답 모아 보기</button>

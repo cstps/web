@@ -3,6 +3,8 @@ $show_title = $view_title;
 $problem_escape = static function ($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
+$problem_type = notebook_problem_type($view_field);
+$problem_name = NOTEBOOK_PROBLEM_FIELDS[$view_field];
 $problem_hidden = '<input type="hidden" name="token" value="' . $problem_escape($view_token) . '">' .
     ($activity_id > 0 ? '<input type="hidden" name="activity_id" value="' . $activity_id . '">' : '');
 include('template/' . $OJ_TEMPLATE . '/header.php');
@@ -28,13 +30,19 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
 <?php if ($view_problem === null) { ?>
 
     <div class="ui segment">
-        <h2 class="ui header" style="margin-top:0;">데이터 과학·인공지능 문제 관리</h2>
+        <h2 class="ui header" style="margin-top:0;">문제 관리</h2>
+        <div class="ui secondary pointing menu">
+            <?php foreach (NOTEBOOK_PROBLEM_FIELDS as $field => $name) { ?>
+                <a class="item<?= $field === $view_field ? ' active' : '' ?>" href="notebook_problem_manage.php?field=<?= $field ?>"><?= $problem_escape($name) ?></a>
+            <?php } ?>
+        </div>
+        <p class="problem-dim">내가 만든 문제와 다른 교사가 공유한 문제가 보입니다.</p>
 
         <?php if (!$view_problems) { ?>
-            <div class="ui message">아직 만든 문제가 없습니다.</div>
+            <div class="ui message"><?= $problem_escape($problem_name) ?> 문제가 없습니다.</div>
         <?php } else { ?>
             <table class="ui celled table">
-                <thead><tr><th>번호</th><th>제목</th><th>분야</th><th>난이도</th><th>채점</th><th>상태</th><th>제출한 회원</th></tr></thead>
+                <thead><tr><th>번호</th><th>제목</th><th>주제</th><th>난이도</th><th>채점</th><th>회원 공개</th><th>교사 공유</th><th>제출한 회원</th></tr></thead>
                 <tbody>
                     <?php foreach ($view_problems as $problem) { ?>
                         <tr>
@@ -43,10 +51,11 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
                                 <a href="notebook_problem_manage.php?activity_id=<?= intval($problem['activity_id']) ?>"><strong><?= $problem_escape($problem['title']) ?></strong></a>
                                 <div class="problem-dim"><?= $problem_escape($problem['created_by']) ?></div>
                             </td>
-                            <td><?= $problem_escape(NOTEBOOK_PROBLEM_FIELDS[$problem['field']] ?? '') ?><?= $problem['topic'] !== '' ? '<br>' . $problem_escape($problem['topic']) : '' ?></td>
+                            <td><?= $problem_escape($problem['topic']) ?></td>
                             <td><?= $problem_escape(NOTEBOOK_PROBLEM_LEVELS[$problem['level']] ?? '') ?></td>
                             <td><?= intval($problem['auto_graded']) === 1 ? '자동' : '교사 확인' ?></td>
                             <td><span class="ui <?= intval($problem['visible']) === 1 ? 'green' : 'grey' ?> label"><?= intval($problem['visible']) === 1 ? '공개' : '비공개' ?></span></td>
+                            <td><span class="ui <?= $problem['sharing'] === 'shared' ? 'blue' : 'grey' ?> label"><?= $problem['sharing'] === 'shared' ? '공유' : '공유 안 함' ?></span></td>
                             <td><?= intval($problem['solvers']) ?>명</td>
                         </tr>
                     <?php } ?>
@@ -56,20 +65,14 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
     </div>
 
     <form class="ui form segment" method="post" action="notebook_problem_manage.php">
-        <h3 class="ui header">문제 추가</h3>
+        <h3 class="ui header"><?= $problem_escape($problem_name) ?> 문제 추가</h3>
         <?= $problem_hidden ?>
         <input type="hidden" name="action" value="create">
-        <div class="two fields">
-            <div class="field">
-                <label for="problem-field">분야</label>
-                <select id="problem-field" name="field">
-                    <?php foreach (NOTEBOOK_PROBLEM_FIELDS as $field => $name) { ?><option value="<?= $field ?>"<?= ($_POST['field'] ?? '') === $field ? ' selected' : '' ?>><?= $problem_escape($name) ?></option><?php } ?>
-                </select>
-            </div>
+        <input type="hidden" name="field" value="<?= $view_field ?>">
             <div class="field">
                 <label for="problem-source">시작할 내용</label>
                 <select id="problem-source" name="source">
-                    <option value="0">빈 Notebook</option>
+                    <option value="0"><?= $problem_type === 'codap' ? '빈 시각화 문제' : '빈 Notebook' ?></option>
                     <?php $group = null; foreach ($view_sources as $source) { ?>
                         <?php if ($group !== $source['course_name']) { ?>
                             <?= $group !== null ? '</optgroup>' : '' ?><optgroup label="<?= $problem_escape($source['course_name']) ?>">
@@ -80,26 +83,25 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
                     <?= $group !== null ? '</optgroup>' : '' ?>
                 </select>
             </div>
-        </div>
         <div class="field">
             <label for="problem-title">제목</label>
-            <input type="text" id="problem-title" name="title" maxlength="80" value="<?= $problem_escape(is_string($_POST['title'] ?? null) ? $_POST['title'] : '') ?>" placeholder="수업 Notebook을 고르고 비워 두면 같은 제목을 씁니다">
+            <input type="text" id="problem-title" name="title" maxlength="80" value="<?= $problem_escape(is_string($_POST['title'] ?? null) ? $_POST['title'] : '') ?>" placeholder="수업 활동을 고르고 비워 두면 같은 제목을 씁니다">
         </div>
         <button type="submit" class="ui primary button">문제 만들기</button>
-        <p class="problem-dim">수업 Notebook을 고르면 내용과 자료 파일을 복사합니다. 수업의 원본과 학생 기록은 바뀌지 않습니다. 만든 문제는 비공개로 시작합니다.</p>
+        <p class="problem-dim">수업 활동을 고르면 내용과 자료 파일을 복사합니다. 수업의 원본과 학생 기록은 바뀌지 않습니다. 만든 문제는 비공개이고 공유하지 않는 상태로 시작합니다.</p>
     </form>
 
 <?php } else { ?>
 
     <div class="ui segment">
-        <a class="ui basic button" href="notebook_problem_manage.php">문제 관리 목록</a>
+        <a class="ui basic button" href="notebook_problem_manage.php?field=<?= $view_field ?>"><?= $problem_escape($problem_name) ?> 문제 목록</a>
         <h2 class="ui header"><?= $problem_escape($view_problem['title']) ?>
-            <div class="sub header"><?= $problem_escape(NOTEBOOK_PROBLEM_FIELDS[$view_problem['problem_field']]) ?> 문제 <?= $activity_id ?></div>
+            <div class="sub header"><?= $problem_escape($problem_name) ?> 문제 <?= $activity_id ?>, 만든 사람 <?= $problem_escape($view_problem['created_by']) ?></div>
         </h2>
-        <a class="ui basic button" href="course_notebook_view.php?activity_id=<?= $activity_id ?>" target="_blank" rel="noopener">문제 보기</a>
+        <a class="ui basic button" href="course_<?= $problem_type ?>_view.php?activity_id=<?= $activity_id ?>" target="_blank" rel="noopener">문제 보기</a>
         <?php if ($view_can_edit) { ?>
-            <a class="ui primary button" href="course_notebook_edit.php?activity_id=<?= $activity_id ?>">내용 편집</a>
-            <a class="ui basic button" href="course_notebook_submissions.php?activity_id=<?= $activity_id ?>">제출 현황</a>
+            <a class="ui primary button" href="course_<?= $problem_type ?>_edit.php?activity_id=<?= $activity_id ?>">내용 편집</a>
+            <a class="ui basic button" href="course_<?= $problem_type ?>_submissions.php?activity_id=<?= $activity_id ?>">제출 현황</a>
         <?php } ?>
     </div>
 
@@ -112,7 +114,7 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
                 <div class="field">
                     <label for="problem-field">분야</label>
                     <select id="problem-field" name="field">
-                        <?php foreach (NOTEBOOK_PROBLEM_FIELDS as $field => $name) { ?><option value="<?= $field ?>"<?= $view_info['field'] === $field ? ' selected' : '' ?>><?= $problem_escape($name) ?></option><?php } ?>
+                        <?php foreach (NOTEBOOK_PROBLEM_FIELDS as $field => $name) { if (notebook_problem_type($field) !== $problem_type) continue; ?><option value="<?= $field ?>"<?= $view_info['field'] === $field ? ' selected' : '' ?>><?= $problem_escape($name) ?></option><?php } ?>
                     </select>
                 </div>
                 <div class="field">
@@ -127,12 +129,15 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
                 </div>
             </div>
             <div class="field">
-                <label><input type="checkbox" name="visible" value="1"<?= intval($view_problem['activity_visible']) === 1 ? ' checked' : '' ?>> 공개. 로그인한 회원이면 누구나 풀 수 있습니다.</label>
+                <label><input type="checkbox" name="visible" value="1"<?= intval($view_problem['activity_visible']) === 1 ? ' checked' : '' ?>> 회원 공개. 로그인한 회원이면 누구나 풀 수 있습니다.</label>
+            </div>
+            <div class="field">
+                <label><input type="checkbox" name="shared" value="1"<?= $view_info['sharing'] === 'shared' ? ' checked' : '' ?>> 교사 공유. 다른 교사가 미리 보고 자기 문제나 수업으로 복사할 수 있습니다. 자기 문제로 복사하면 자동 채점 정답도 함께 옮겨집니다.</label>
             </div>
 
             <h3 class="ui header">자동 채점</h3>
             <?php if (!$view_cells) { ?>
-                <div class="ui message">답 칸이 없습니다. ‘내용 편집’에서 답 칸을 넣으면 여기서 정답을 정할 수 있습니다.</div>
+                <div class="ui message"><?= $problem_type === 'codap' ? '질문이 없습니다. ‘내용 편집’에서 질문을' : '답 칸이 없습니다. ‘내용 편집’에서 답 칸을' ?> 넣으면 여기서 정답을 정할 수 있습니다.</div>
             <?php } else { ?>
                 <p class="problem-dim">정답을 비운 칸은 자동으로 채점하지 않으며, ‘제출 현황’에서 점수와 의견을 줄 수 있습니다.
                     정답이 여럿이면 <code>|</code>로 나눕니다. 숫자는 적은 소수 자릿수까지 비교합니다(정답이 0.45이면 0.4506도 맞음).</p>
@@ -155,6 +160,14 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
             <button type="submit" class="ui primary button">저장</button>
         </form>
     <?php } ?>
+
+    <form class="ui segment" method="post" action="notebook_problem_manage.php">
+        <?= $problem_hidden ?>
+        <input type="hidden" name="action" value="mine">
+        <h3 class="ui header">내 문제로 복사</h3>
+        <p class="problem-dim">내용, 자료 파일, 자동 채점 정답을 복사해 내 문제를 새로 만듭니다. 복사한 뒤에는 자유롭게 고칠 수 있고 원본은 바뀌지 않습니다.</p>
+        <button type="submit" class="ui button">내 문제로 복사</button>
+    </form>
 
     <form class="ui form segment" method="post" action="notebook_problem_manage.php">
         <?= $problem_hidden ?>

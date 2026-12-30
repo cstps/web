@@ -1,7 +1,7 @@
 <?php
 
 /**
- * 데이터 과학·인공지능 문제 목록. 누구나 볼 수 있고, 풀려면 로그인해야 한다.
+ * 데이터 과학·인공지능·데이터 시각화 문제 목록. 누구나 볼 수 있고, 풀려면 로그인해야 한다.
  */
 
 $OJ_CACHE_SHARE = false;
@@ -38,7 +38,16 @@ $progress = $view_user === '' ? array() : pdo_query(
      LEFT JOIN course_notebook_grade g ON g.submission_id = s.submission_id
      LEFT JOIN course_notebook_grading r ON r.activity_id = s.activity_id AND r.is_released = 1
      WHERE s.user_id = ?
+     GROUP BY s.activity_id
+     UNION ALL
+     SELECT s.activity_id, MAX(g.score), MAX(IF(r.is_released = 1, r.max_score, NULL))
+     FROM course_codap_submission s
+     INNER JOIN notebook_problem p ON p.activity_id = s.activity_id
+     INNER JOIN course_codap r ON r.activity_id = s.activity_id
+     LEFT JOIN course_codap_grade g ON g.submission_id = s.submission_id
+     WHERE s.user_id = ?
      GROUP BY s.activity_id",
+    $view_user,
     $view_user
 );
 

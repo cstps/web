@@ -57,10 +57,20 @@ try {
     $dbh->beginTransaction();
 
     // 같은 학생의 저장과 제출을 차례로 처리하고 수강 상태를 다시 확인한다.
-    $lock = $dbh->prepare('SELECT status FROM course_student WHERE course_id = ? AND user_id = ? FOR UPDATE');
-    $lock->execute(array(intval($codap['course_id']), $user_id));
-    $status = $lock->fetchColumn();
-    $lock->closeCursor();
+    // 문제은행에는 수강 상태가 없으므로 제출할 때만 문제를 잠근다.
+    if (notebook_problem_is($codap)) {
+        $status = 1;
+        if ($action === 'submit') {
+            $lock = $dbh->prepare('SELECT activity_id FROM notebook_problem WHERE activity_id = ? FOR UPDATE');
+            $lock->execute(array($activity_id));
+            $lock->closeCursor();
+        }
+    } else {
+        $lock = $dbh->prepare('SELECT status FROM course_student WHERE course_id = ? AND user_id = ? FOR UPDATE');
+        $lock->execute(array(intval($codap['course_id']), $user_id));
+        $status = $lock->fetchColumn();
+        $lock->closeCursor();
+    }
 
     if ($status === false || intval($status) !== 1) {
         throw new CourseCodapException(403, 'closed', '수강 상태가 바뀌어 저장할 수 없습니다.');
@@ -133,6 +143,11 @@ try {
             )->execute(array(
                 $activity_id, $user_id, $no + 1, $document['gz'], $record, course_codap_encode($images), $hash, $graphs
             ));
+            $submission_id = intval($dbh->lastInsertId());
+            if (notebook_problem_is($codap)) {
+                notebook_problem_grade($dbh, 'codap', $activity_id, $submission_id,
+                    notebook_problem_codap_cells($questions), $answers);
+            }
         }
     }
 
