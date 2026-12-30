@@ -13,7 +13,7 @@ $codap_back = $view_is_manager
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $codap_escape($view_codap['title']) ?> - <?= $submission_id > 0 ? '제출본' : '현재 작업' ?></title>
-    <link rel="stylesheet" href="<?= $codap_asset ?>css/codap.css?v=1">
+    <link rel="stylesheet" href="<?= $codap_asset ?>css/codap.css?v=2">
 </head>
 <body class="work-page" data-show="graph">
 <header class="top">
@@ -94,7 +94,7 @@ $codap_back = $view_is_manager
 <script type="application/json" id="codap-data"><?= course_notebook_embed($view_data) ?></script>
 <script src="/codap/iframe-phone.js"></script>
 <script src="<?= $codap_asset ?>js/codap-bridge.js?v=1"></script>
-<script src="<?= $codap_asset ?>js/codap-page.js?v=1"></script>
+<script src="<?= $codap_asset ?>js/codap-page.js?v=2"></script>
 <script src="<?= $codap_asset ?>js/codap-grade.js?v=1"></script>
 </body>
 </html>

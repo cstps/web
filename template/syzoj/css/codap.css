@@ -55,8 +55,9 @@ details li { padding: 8px 0; border-top: 1px solid var(--line); }
     .tabs [aria-pressed=true] { border-color: var(--main); background: #e4f1f7; font-weight: 600; }
     .work-area { display: block; }
     .stage, .side { position: absolute; inset: 0; border: 0; background: #fff; }
-    /* 숨긴 동안에도 CODAP의 크기가 바뀌지 않게 자리는 그대로 둔다. */
-    body[data-show=graph] .side, body[data-show=side] .stage { visibility: hidden; }
+    /* 사파리는 숨겼다가 다시 보인 iframe을 그리지 않을 때가 있다. 그래프는 늘 그 자리에 두고 질문 칸으로 덮는다. */
+    .side { z-index: 2; }
+    body[data-show=graph] .side { visibility: hidden; }
 }
 @media (max-width: 560px) {
     .top { gap: 6px; padding: 6px 8px; }

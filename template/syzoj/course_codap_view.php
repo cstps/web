@@ -13,7 +13,7 @@ $codap_has_side = $view_data['questions'] || trim((string)$view_codap['descripti
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $codap_escape($view_codap['title']) ?> - 데이터 시각화</title>
-    <link rel="stylesheet" href="<?= $codap_asset ?>css/codap.css?v=1">
+    <link rel="stylesheet" href="<?= $codap_asset ?>css/codap.css?v=2">
 </head>
 <body class="work-page" data-show="graph">
 <header class="top">
@@ -64,6 +64,6 @@ $codap_has_side = $view_data['questions'] || trim((string)$view_codap['descripti
 <script type="application/json" id="codap-data"><?= course_notebook_embed($view_data) ?></script>
 <script src="/codap/iframe-phone.js"></script>
 <script src="<?= $codap_asset ?>js/codap-bridge.js?v=1"></script>
-<script src="<?= $codap_asset ?>js/codap-page.js?v=1"></script>
+<script src="<?= $codap_asset ?>js/codap-page.js?v=2"></script>
 </body>
 </html>

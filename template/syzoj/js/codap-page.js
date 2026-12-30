@@ -25,7 +25,12 @@
 
     document.querySelectorAll("[data-tab]").forEach(function (button) {
         button.addEventListener("click", function () {
+            // 아이패드의 화면 자판을 닫고, 자판 때문에 밀려 올라간 화면을 되돌린다.
+            if (document.activeElement && document.activeElement !== button) document.activeElement.blur();
+            window.scrollTo(0, 0);
             document.body.dataset.show = button.dataset.tab;
+            // 질문 칸에 덮인 그래프로 자판 초점이 가지 않게 한다.
+            if ($("codap-frame")) $("codap-frame").tabIndex = button.dataset.tab === "graph" ? 0 : -1;
             document.querySelectorAll("[data-tab]").forEach(function (item) {
                 item.setAttribute("aria-pressed", String(item === button));
             });
