@@ -259,3 +259,153 @@ function course_work_answers(array $rows)
 
     return $lines;
 }
+
+// ----- 수업 전체 현황 -----
+
+// 코딩 실습(대회) 목록. 다른 활동과 같은 모양이며 번호 앞에 c를 붙여 구분한다.
+function course_work_contests($course_id)
+{
+    $list = array();
+
+    foreach (course_work_query(
+        "SELECT cc.contest_id, cc.lesson_id, cc.visible, c.title, c.start_time > NOW() AS upcoming,
+                l.visible AS lesson_visible, COALESCE(l.lesson_no, cc.lesson_no) AS lesson_no,
+                (SELECT COUNT(DISTINCT p.problem_id) FROM contest_problem p WHERE p.contest_id = cc.contest_id) AS problems
+         FROM course_contest cc
+         LEFT JOIN course_lesson l ON l.lesson_id = cc.lesson_id
+         LEFT JOIN contest c ON c.contest_id = cc.contest_id
+         WHERE cc.course_id = ? AND cc.status = 1
+         ORDER BY lesson_no, cc.sort_order, cc.contest_id",
+        $course_id
+    ) as $row) {
+        $list['c' . intval($row['contest_id'])] = array(
+            'id' => intval($row['contest_id']), 'type' => 'contest', 'title' => (string)$row['title'],
+            'lesson_id' => intval($row['lesson_id']), 'lesson_no' => intval($row['lesson_no']),
+            'open' => intval($row['visible']) === 1 && intval($row['lesson_visible'] ?? 1) === 1 && intval($row['upcoming']) !== 1,
+            'allow_submit' => true, 'due_at' => null, 'problems' => intval($row['problems'])
+        );
+    }
+
+    return $list;
+}
+
+// 코딩 실습에 낸 기록. 결과: [소문자 아이디]['c대회번호'] = count, solved, at
+function course_work_contest_results($course_id)
+{
+    $list = array();
+
+    foreach (course_work_query(
+        "SELECT s.user_id, s.contest_id, COUNT(*) AS submits, MAX(s.in_date) AS last_at,
+                COUNT(DISTINCT CASE WHEN s.result = 4 AND EXISTS (
+                    SELECT 1 FROM contest_problem p WHERE p.contest_id = s.contest_id AND p.problem_id = s.problem_id
+                ) THEN s.problem_id END) AS solved
+         FROM solution s
+         WHERE s.contest_id IN (SELECT cc.contest_id FROM course_contest cc WHERE cc.course_id = ? AND cc.status = 1)
+         GROUP BY s.user_id, s.contest_id",
+        $course_id
+    ) as $row) {
+        $list[strtolower($row['user_id'])]['c' . intval($row['contest_id'])] = array(
+            'count' => intval($row['submits']), 'solved' => intval($row['solved']), 'at' => (string)$row['last_at']
+        );
+    }
+
+    return $list;
+}
+
+/**
+ * 활성 수강생과 모든 활동의 현황.
+ * activities: 차시 순서의 활동(코딩 실습 포함). 비공개이고 아무도 내지 않은 활동은 뺀다.
+ * students  : id, no, name, missing(미제출 수), cells[활동 열쇠] = state, text, submission
+ * state     : done, part(코딩 문제를 일부만 해결), missing, none
+ */
+function course_work_class($course_id)
+{
+    $activities = course_work_activities($course_id) + course_work_contests($course_id);
+    $work = course_work_submissions($course_id);
+    $contests = course_work_contest_results($course_id);
+    $students = array();
+    $used = array();
+
+    foreach (course_work_query(
+        'SELECT cs.user_id, cs.student_no, u.nick
+         FROM course_student cs LEFT JOIN users u ON u.user_id = cs.user_id
+         WHERE cs.course_id = ? AND cs.status = 1',
+        $course_id
+    ) as $row) {
+        $user = strtolower($row['user_id']);
+        $student = array(
+            'id' => (string)$row['user_id'], 'no' => (string)($row['student_no'] ?? ''),
+            'name' => (string)($row['nick'] ?? ''), 'missing' => 0, 'cells' => array()
+        );
+
+        foreach ($activities as $key => $activity) {
+            $submission = $activity['type'] === 'contest' ? ($contests[$user][$key] ?? null) : ($work[$user][$key] ?? null);
+
+            if ($submission === null) {
+                $missing = $activity['open'] && $activity['allow_submit'];
+                $student['missing'] += $missing ? 1 : 0;
+                $student['cells'][$key] = array(
+                    'state' => $missing ? 'missing' : 'none', 'text' => $missing ? '미제출' : '', 'submission' => null
+                );
+                continue;
+            }
+
+            $used[$key] = true;
+            if ($activity['type'] === 'contest') {
+                $state = $submission['solved'] >= $activity['problems'] ? 'done' : 'part';
+                $text = $submission['solved'] . '/' . $activity['problems'] . '문제';
+            } else {
+                $state = 'done';
+                $text = $submission['score'] !== null
+                    ? course_work_score($submission['score']) . '/' . course_work_score($submission['max']) . '점' : '제출';
+                $text .= $submission['late'] ? ' (늦음)' : '';
+            }
+            $student['cells'][$key] = array('state' => $state, 'text' => $text, 'submission' => $submission);
+        }
+        $students[] = $student;
+    }
+
+    $activities = array_filter($activities, static function ($activity, $key) use ($used) {
+        return isset($used[$key]) || ($activity['open'] && $activity['allow_submit']);
+    }, ARRAY_FILTER_USE_BOTH);
+
+    // 차시 순서로 놓고, 같은 차시에서는 코딩 실습을 뒤에 둔다. PHP 7.4의 정렬은 순서를 지키지 않으므로 처음 순서도 비교한다.
+    $order = array_flip(array_keys($activities));
+    uksort($activities, static function ($a, $b) use ($activities, $order) {
+        return ($activities[$a]['lesson_no'] <=> $activities[$b]['lesson_no']) ?: ($order[$a] <=> $order[$b]);
+    });
+    usort($students, static function ($a, $b) {
+        return strnatcasecmp($a['no'], $b['no']) ?: strnatcasecmp($a['id'], $b['id']);
+    });
+
+    return array('activities' => $activities, 'students' => $students);
+}
+
+// 엑셀에서 수식으로 실행될 수 있는 글자로 시작하면 앞에 작은따옴표를 붙인다.
+function course_work_csv_cell($value)
+{
+    $value = (string)$value;
+
+    return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'" . $value : $value;
+}
+
+function course_work_class_csv(array $class, $output)
+{
+    $names = COURSE_WORK_TYPES + array('contest' => '코딩 실습');
+    $head = array('번호', '이름', '아이디', '미제출');
+
+    foreach ($class['activities'] as $activity) {
+        $head[] = $activity['lesson_no'] . '차시 ' . $activity['title'] . ' (' . $names[$activity['type']] . ')';
+    }
+
+    fwrite($output, "\xEF\xBB\xBF");
+    fputcsv($output, array_map('course_work_csv_cell', $head), ',', '"', '');
+
+    foreach ($class['students'] as $student) {
+        $line = array($student['no'], $student['name'], $student['id'], $student['missing']);
+        foreach ($class['activities'] as $key => $activity) {
+            $line[] = $student['cells'][$key]['text'];
+        }
+        fputcsv($output, array_map('course_work_csv_cell', $line), ',', '"', '');
+    }
+}

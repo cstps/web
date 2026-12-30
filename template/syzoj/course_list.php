@@ -420,7 +420,7 @@ include("template/$OJ_TEMPLATE/header.php");
                                 <a
                                     class="ui small violet basic button"
                                     href="course_performance_dashboard.php?course_id=<?php echo $course_id; ?>"
-                                    title="학생별 문제 수행 현황과 해결 과정을 확인합니다."
+                                    title="학생별로 모든 활동의 제출과 점수를 한눈에 봅니다."
                                 >
                                     <i class="tasks icon"></i>
                                     수업 현황

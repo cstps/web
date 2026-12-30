@@ -4,6 +4,7 @@ require_once('./include/db_info.inc.php');
 require_once('./include/const.inc.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_work_record.inc.php');
 
 $view_title =
     '수업 현황';
@@ -64,7 +65,7 @@ if (
 ) {
 
     $view_errors =
-        '<h2>수행평가 현황을 볼 권한이 없습니다.</h2>';
+        '<h2>수업 현황을 볼 권한이 없습니다.</h2>';
 
     require(
         'template/'.
@@ -191,11 +192,17 @@ if (!is_array($view_contests)) {
 // ============================================================
 
 // 차시별 통합 활동 선택
-$dashboard_activity_type = ($_GET['activity_type'] ?? '') === 'simulation'
-    ? 'simulation' : 'contest';
-if (!isset($_GET['activity_type']) &&
-    (isset($_GET['simulation_activity_id']) || !$view_contests)) {
-    $dashboard_activity_type = 'simulation';
+// all: 수업 전체(처음 화면), contest: 코딩 실습 하나, simulation: 그림 활동 하나
+$dashboard_activity_type = $_GET['activity_type'] ?? '';
+
+if (!in_array($dashboard_activity_type, array('contest', 'simulation'), true)) {
+    if (isset($_GET['simulation_activity_id'])) {
+        $dashboard_activity_type = 'simulation';
+    } elseif (isset($_GET['contest_id'])) {
+        $dashboard_activity_type = 'contest';
+    } else {
+        $dashboard_activity_type = 'all';
+    }
 }
 
 $selected_contest_id =
@@ -239,7 +246,7 @@ if (
         );
 }
 
-if ($dashboard_activity_type === 'simulation') {
+if ($dashboard_activity_type !== 'contest') {
     $selected_contest_id = 0;
     $view_selected_contest = null;
 }
@@ -396,6 +403,42 @@ if ($selected_contest_id > 0) {
 // ============================================================
 
 require(__DIR__ . '/include/course_dashboard_simulation.inc.php');
+
+$view_class_work = null;
+$dashboard_other_activities = array();
+
+try {
+    // 활동 선택에 함께 보일 Notebook, 데이터 시각화, 과제
+    foreach (course_work_activities($course_id) as $activity) {
+        if ($activity['type'] !== 'simulation') {
+            $dashboard_other_activities[] = $activity;
+        }
+    }
+
+    if ($dashboard_activity_type === 'all') {
+        $view_class_work = course_work_class($course_id);
+    }
+} catch (Throwable $e) {
+    error_log('[course_performance_dashboard] ' . $e->getMessage());
+}
+
+if ($view_class_work !== null && ($_GET['format'] ?? '') === 'csv') {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Cache-Control: private, no-store');
+    header('X-Content-Type-Options: nosniff');
+    header(
+        'Content-Disposition: attachment; filename="course-' . $course_id . '.csv"; filename*=UTF-8\'\'' .
+        rawurlencode($view_course['course_name'] . '_수업현황_' . date('Y-m-d') . '.csv')
+    );
+    $output = fopen('php://output', 'w');
+    course_work_class_csv($view_class_work, $output);
+    fclose($output);
+    exit(0);
+}
+
 
 require(
     "template/".

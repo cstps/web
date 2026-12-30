@@ -170,6 +170,18 @@ require_once(
                 수업 목록
             </a>
 
+            <?php if ($dashboard_activity_type !== 'all') { ?>
+                <a
+                    class="ui small primary button"
+                    href="course_performance_dashboard.php?course_id=<?php
+                        echo intval($course_id);
+                    ?>"
+                >
+                    <i class="table icon"></i>
+                    수업 전체 현황
+                </a>
+            <?php } ?>
+
             <a
                 class="ui small basic button"
                 href="course_code_monitor.php?course_id=<?php
@@ -221,6 +233,14 @@ require_once(
                 !empty($dashboard_activity['lesson_visible'])
         );
     }
+    foreach ($dashboard_other_activities as $dashboard_activity) {
+        $dashboard_activity_groups[$dashboard_activity['lesson_no']][] = array(
+            'type' => $dashboard_activity['type'],
+            'id' => $dashboard_activity['id'],
+            'title' => $dashboard_activity['title'],
+            'visible' => $dashboard_activity['open']
+        );
+    }
     krsort($dashboard_activity_groups, SORT_NUMERIC);
     $dashboard_activity_escape = static function ($value) {
         return htmlspecialchars(
@@ -228,9 +248,13 @@ require_once(
         );
     };
     ?>
+    <?php if ($dashboard_activity_type === 'all') {
+        require(__DIR__ . '/course_dashboard_all.php');
+    } ?>
+
     <section class="ui segment" aria-labelledby="dashboard-activity-title">
         <h3 class="ui header" id="dashboard-activity-title">학습활동 선택</h3>
-        <p>차시별 활동을 선택하면 아래에 해당 활동의 현황이 표시됩니다.</p>
+        <p>코딩 실습과 그림은 아래에 현황이 표시되고, 다른 활동은 제출 현황 화면이 열립니다.</p>
         <?php if ($dashboard_simulation['error'] !== '' && $dashboard_activity_type !== 'simulation'): ?>
             <div class="ui warning message" role="alert"><?= $dashboard_activity_escape($dashboard_simulation['error']) ?></div>
         <?php endif; ?>
@@ -245,16 +269,24 @@ require_once(
                             $dashboard_item['id'] === ($simulation
                                 ? (int)($dashboard_simulation['selected']['activity_id'] ?? 0)
                                 : (int)$selected_contest_id);
+                        $dashboard_names = COURSE_WORK_TYPES +
+                            array('contest' => '코딩 실습');
+                        $dashboard_page = in_array($dashboard_item['type'], array('contest', 'simulation'), true);
                         $url = 'course_performance_dashboard.php?' . http_build_query(array(
                             'course_id' => (int)$course_id,
                             'activity_type' => $dashboard_item['type'],
                             $simulation ? 'simulation_activity_id' : 'contest_id' => $dashboard_item['id']
                         ));
+                        // Notebook, 데이터 시각화, 과제는 각 활동의 제출 현황 화면을 연다.
+                        if (!$dashboard_page) {
+                            $url = 'course_' . $dashboard_item['type'] . '_submissions.php?activity_id=' .
+                                (int)$dashboard_item['id'];
+                        }
                     ?>
                         <div class="dashboard-activity-item">
-                            <a class="ui small <?= $simulation ? 'teal' : 'green' ?> <?= $active ? '' : 'basic' ?> button"
+                            <a class="ui small <?= $simulation ? 'teal' : ($dashboard_page ? 'green' : 'blue') ?> <?= $active ? '' : 'basic' ?> button"
                                href="<?= $dashboard_activity_escape($url) ?>"<?= $active ? ' aria-current="page"' : '' ?>>
-                                <?= $active ? '✓ ' : '' ?><?= $simulation ? '시뮬레이션' : '코딩 실습' ?> · <?= $dashboard_activity_escape($dashboard_item['title']) ?><?= $dashboard_item['visible'] ? '' : ' [비공개]' ?>
+                                <?= $active ? '✓ ' : '' ?><?= $dashboard_names[$dashboard_item['type']] ?> · <?= $dashboard_activity_escape($dashboard_item['title']) ?><?= $dashboard_item['visible'] ? '' : ' [비공개]' ?>
                             </a>
                         </div>
                     <?php endforeach; ?>
@@ -263,7 +295,7 @@ require_once(
         <?php endforeach; ?>
 
         <?php if (!$dashboard_activity_groups && $dashboard_simulation['error'] === ''): ?>
-            <p>조회할 활성 코딩 실습·시뮬레이션 활동이 없습니다.</p>
+            <p>조회할 활동이 없습니다.</p>
         <?php endif; ?>
     </section>
 
