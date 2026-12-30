@@ -5,10 +5,12 @@
  *   GET  field                : 분야의 문제 목록과 새 문제 만들기
  *   GET  activity_id          : 문제 설정, 교사 공유, 자동 채점 정답, 복사
  *   POST action=create        : 빈 문제를 만들거나 수업 활동을 복사해 만든다
- *   POST action=save          : 분야, 주제, 난이도, 공개, 공유, 정답 저장
+ *   POST action=save          : 분야, 주제, 난이도, 정답 저장
+ *   POST action=switch        : 회원 공개(name=visible)나 교사 공유(name=shared) 바꾸기. 화면의 스크립트에는 JSON으로 답한다.
  *   POST action=mine          : 공유된 문제를 내 문제로 복사한다
  *   POST action=lesson        : 문제를 수업 차시로 복사한다
  *   POST action=remove        : 문제 목록에서 지운다 (제출 기록은 남는다)
+ *   POST action=restore       : 지운 문제를 비공개, 공유 안 함 상태로 되살린다
  *
  * 관리자는 모든 문제를, 교사는 자기가 만든 문제를 고친다.
  * 다른 교사의 문제는 교사 공유를 켠 것만 보고 복사할 수 있다.
@@ -30,10 +32,24 @@ require_once('./scripts/simulation_problem_permissions.php');
 
 $view_title = '문제 관리';
 header('Cache-Control: private, no-store');
+$wants_json = strpos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+
+// 스위치를 누른 화면에 저장된 상태를 알린다.
+function notebook_problem_json(array $data, $status)
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 function notebook_problem_stop($message, $status)
 {
-    global $OJ_TEMPLATE, $OJ_NAME, $view_errors, $view_title;
+    global $OJ_TEMPLATE, $OJ_NAME, $view_errors, $view_title, $wants_json;
+    if ($wants_json) {
+        notebook_problem_json(array('ok' => false, 'message' => $message), $status);
+    }
     http_response_code($status);
     $view_errors = '<h2>' . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h2>';
     require('template/' . $OJ_TEMPLATE . '/error.php');
@@ -171,7 +187,18 @@ $view_can_edit = false;
 $view_message = '';
 $view_error = '';
 
-if ($activity_id > 0) {
+// 지운 문제는 되살릴 때만 다룬다. 만든 사람과 관리자만 할 수 있다.
+$restore = $is_post && ($_POST['action'] ?? '') === 'restore';
+
+if ($restore) {
+    if (
+        $view_problem === null || !notebook_problem_is($view_problem) || intval($view_problem['activity_status']) !== 0 ||
+        !($actor['administrator'] || notebook_problem_is_owner($view_problem))
+    ) {
+        notebook_problem_stop('되살릴 문제를 찾을 수 없습니다.', 404);
+    }
+    $view_field = $view_problem['problem_field'];
+} elseif ($activity_id > 0) {
     if (
         $view_problem === null || !notebook_problem_is($view_problem) || intval($view_problem['activity_status']) !== 1 ||
         // 다른 교사에게는 공유한 문제만 보인다. 회원에게 공개한 것만으로는 복사할 수 없다.
@@ -243,15 +270,28 @@ if ($is_post) {
             );
             $changed = $key != notebook_problem_key($activity_id);
 
-            course_copy_run($dbh, 'UPDATE notebook_problem SET field = ?, topic = ?, level = ?, sharing = ?, answer_key = ?, updated_by = ? WHERE activity_id = ?',
-                array($field, $topic, intval($level), ($_POST['shared'] ?? '') === '1' ? 'shared' : 'private', $key ? json_encode($key, JSON_UNESCAPED_UNICODE) : '', $user, $activity_id));
-            course_copy_run($dbh, 'UPDATE course_activity SET visible = ? WHERE activity_id = ?',
-                array(($_POST['visible'] ?? '') === '1' ? 1 : 0, $activity_id));
+            course_copy_run($dbh, 'UPDATE notebook_problem SET field = ?, topic = ?, level = ?, answer_key = ?, updated_by = ? WHERE activity_id = ?',
+                array($field, $topic, intval($level), $key ? json_encode($key, JSON_UNESCAPED_UNICODE) : '', $user, $activity_id));
             // 자동 채점 문항의 배점을 모두 더한 값이 만점이 된다.
             if ($key && $changed) {
                 notebook_problem_max($dbh, $field, $activity_id, array_sum(array_column($key, 'points')), $user);
             }
             $next = 'activity_id=' . $activity_id . '&done=save';
+
+        } elseif ($action === 'switch' && $view_can_edit) {
+            $name = notebook_problem_option('name', array('visible' => 1, 'shared' => 1));
+            $on = notebook_problem_option('value', array('0' => 1, '1' => 1)) === '1';
+            if ($name === 'visible') {
+                course_copy_run($dbh, 'UPDATE course_activity SET visible = ? WHERE activity_id = ?', array($on ? 1 : 0, $activity_id));
+            } else {
+                course_copy_run($dbh, 'UPDATE notebook_problem SET sharing = ?, updated_by = ? WHERE activity_id = ?',
+                    array($on ? 'shared' : 'private', $user, $activity_id));
+            }
+            if ($wants_json) {
+                $dbh->commit();
+                notebook_problem_json(array('ok' => true, 'activity_id' => $activity_id, 'name' => $name, 'on' => $on), 200);
+            }
+            $next = ($_POST['from'] ?? '') === 'list' ? 'field=' . $view_field : 'activity_id=' . $activity_id;
 
         } elseif ($action === 'mine' && $view_problem !== null) {
             $info = course_copy_rows($dbh, 'SELECT field, topic, level, answer_key FROM notebook_problem WHERE activity_id = ?', array($activity_id))[0];
@@ -272,7 +312,12 @@ if ($is_post) {
 
         } elseif ($action === 'remove' && $view_can_edit) {
             course_copy_run($dbh, 'UPDATE course_activity SET status = 0, visible = 0 WHERE activity_id = ?', array($activity_id));
+            course_copy_run($dbh, "UPDATE notebook_problem SET sharing = 'private', updated_by = ? WHERE activity_id = ?", array($user, $activity_id));
             $next = 'field=' . $view_field . '&done=remove';
+
+        } elseif ($restore) {
+            course_copy_run($dbh, 'UPDATE course_activity SET status = 1, visible = 0 WHERE activity_id = ? AND status = 0', array($activity_id));
+            $next = 'field=' . $view_field . '&done=restore';
 
         } else {
             throw new InvalidArgumentException('이 작업을 할 수 없습니다.');
@@ -296,6 +341,9 @@ if ($is_post) {
         http_response_code(400);
         $view_error = $e instanceof InvalidArgumentException || $e instanceof UnexpectedValueException
             ? $e->getMessage() : '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        if ($wants_json) {
+            notebook_problem_json(array('ok' => false, 'message' => $view_error), 400);
+        }
     }
 }
 
@@ -305,7 +353,8 @@ $view_message = array(
     'save' => '저장했습니다.',
     'mine' => '내 문제로 복사했습니다. 비공개이고 공유하지 않는 상태입니다.',
     'lesson' => '수업 차시에 비공개 활동으로 넣었습니다.',
-    'remove' => '문제를 지웠습니다.'
+    'remove' => '문제를 지웠습니다. 아래 ‘지운 문제’에서 되살릴 수 있습니다.',
+    'restore' => '문제를 되살렸습니다. 비공개이고 공유하지 않는 상태입니다.'
 )[is_string($done) ? $done : ''] ?? '';
 $view_token = course_notebook_token();
 
@@ -321,8 +370,6 @@ try {
                 $view_info[$name] = is_string($_POST[$name] ?? null) ? $_POST[$name] : $view_info[$name];
             }
             $view_info['field'] = isset(NOTEBOOK_PROBLEM_FIELDS[$view_info['field']]) ? $view_info['field'] : $view_field;
-            $view_info['sharing'] = ($_POST['shared'] ?? '') === '1' ? 'shared' : 'private';
-            $view_problem['activity_visible'] = ($_POST['visible'] ?? '') === '1' ? 1 : 0;
             foreach ($view_cells as $cell) {
                 $value = $_POST['answer'][$cell['id']] ?? '';
                 $point = $_POST['points'][$cell['id']] ?? '1';
@@ -332,11 +379,18 @@ try {
     } else {
         $view_problems = course_copy_rows($dbh,
             "SELECT p.activity_id, p.topic, p.level, p.sharing, p.answer_key <> '' AS auto_graded, a.title, a.visible, a.created_by,
+                    (a.created_by = ? OR ? = 1) AS can_edit,
                     (SELECT COUNT(DISTINCT s.user_id) FROM course_" . notebook_problem_type($view_field) . "_submission s
                      WHERE s.activity_id = p.activity_id) AS solvers
              FROM notebook_problem p
              INNER JOIN course_activity a ON a.activity_id = p.activity_id
              WHERE p.field = ? AND a.status = 1 AND (p.sharing = 'shared' OR a.created_by = ? OR ? = 1)
+             ORDER BY p.activity_id DESC", array($user, $actor['administrator'] ? 1 : 0, $view_field, $user, $actor['administrator'] ? 1 : 0));
+        $view_removed = course_copy_rows($dbh,
+            "SELECT p.activity_id, a.title, a.created_by
+             FROM notebook_problem p
+             INNER JOIN course_activity a ON a.activity_id = p.activity_id
+             WHERE p.field = ? AND a.status = 0 AND (a.created_by = ? OR ? = 1)
              ORDER BY p.activity_id DESC", array($view_field, $user, $actor['administrator'] ? 1 : 0));
         $view_sources = notebook_problem_choices($dbh, $actor, notebook_problem_type($view_field));
     }

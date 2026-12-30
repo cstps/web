@@ -7,13 +7,41 @@ $problem_type = notebook_problem_type($view_field);
 $problem_name = NOTEBOOK_PROBLEM_FIELDS[$view_field];
 $problem_hidden = '<input type="hidden" name="token" value="' . $problem_escape($view_token) . '">' .
     ($activity_id > 0 ? '<input type="hidden" name="activity_id" value="' . $activity_id . '">' : '');
+// 회원 공개와 교사 공유 스위치. 글자는 problem-switch.js와 같아야 한다.
+$problem_switch = static function ($id, $title, $name, $on, $from) use ($problem_escape, $view_token) {
+    $words = $name === 'visible' ? array('비공개', '공개') : array('공유 안 함', '공유');
+    ?>
+    <form method="post" action="notebook_problem_manage.php" class="problem-switch" data-problem-switch>
+        <input type="hidden" name="token" value="<?= $problem_escape($view_token) ?>">
+        <input type="hidden" name="action" value="switch">
+        <input type="hidden" name="activity_id" value="<?= intval($id) ?>">
+        <input type="hidden" name="name" value="<?= $name ?>">
+        <input type="hidden" name="value" value="<?= $on ? 0 : 1 ?>">
+        <input type="hidden" name="from" value="<?= $from ?>">
+        <button type="submit" class="course-visibility-switch<?= $name === 'shared' ? ' is-share' : '' ?>" role="switch" aria-checked="<?= $on ? 'true' : 'false' ?>"
+                aria-label="<?= $problem_escape($title) ?> <?= $name === 'visible' ? '회원 공개' : '교사 공유' ?>"><?= $words[$on ? 1 : 0] ?></button>
+        <span class="problem-switch-error" role="alert" hidden></span>
+    </form>
+    <?php
+};
 include('template/' . $OJ_TEMPLATE . '/header.php');
 ?>
+<link rel="stylesheet" href="/template/syzoj/css/course-visibility.css?v=1">
 <style>
     .problem-manage .ui.table { overflow-wrap: anywhere; }
     .problem-manage input[type="text"], .problem-manage select { font-size: 16px !important; }
     .problem-manage tbody .label { white-space: nowrap; }
     .problem-manage .problem-dim { color: #5b6773; }
+    .problem-switch { margin: 0; }
+    .problem-switch-error { display: block; margin-top: 4px; color: #b91c1c; font-weight: 600; }
+    .problem-switch-error[hidden] { display: none; }
+    .course-visibility-switch.is-share[aria-checked="true"] { border-color: #1d4ed8; background: #dbeafe; color: #1e40af; }
+    .course-visibility-switch.is-share[aria-checked="true"]::before {
+        background: radial-gradient(circle at 32px 12px, #fff 8.5px, transparent 9px), #2563eb;
+    }
+    .problem-removed { margin-top: 1.5rem; }
+    .problem-removed summary { padding: 8px 0; cursor: pointer; color: #475569; }
+    .problem-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 10px; }
 </style>
 
 <div class="ui main container problem-manage" style="margin-top:2rem;margin-bottom:3rem;">
@@ -36,13 +64,13 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
                 <a class="item<?= $field === $view_field ? ' active' : '' ?>" href="notebook_problem_manage.php?field=<?= $field ?>"><?= $problem_escape($name) ?></a>
             <?php } ?>
         </div>
-        <p class="problem-dim">내가 만든 문제와 다른 교사가 공유한 문제가 보입니다.</p>
+        <p class="problem-dim">내가 만든 문제와 다른 교사가 공유한 문제가 보입니다. 회원 공개와 교사 공유는 누르면 바로 저장됩니다.</p>
 
         <?php if (!$view_problems) { ?>
             <div class="ui message"><?= $problem_escape($problem_name) ?> 문제가 없습니다.</div>
         <?php } else { ?>
             <table class="ui celled table">
-                <thead><tr><th>번호</th><th>제목</th><th>주제</th><th>난이도</th><th>채점</th><th>회원 공개</th><th>교사 공유</th><th>제출한 회원</th></tr></thead>
+                <thead><tr><th>번호</th><th>제목</th><th>주제</th><th>난이도</th><th>채점</th><th>회원 공개</th><th>교사 공유</th><th>제출한 회원</th><th>지우기</th></tr></thead>
                 <tbody>
                     <?php foreach ($view_problems as $problem) { ?>
                         <tr>
@@ -54,13 +82,55 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
                             <td><?= $problem_escape($problem['topic']) ?></td>
                             <td><?= $problem_escape(NOTEBOOK_PROBLEM_LEVELS[$problem['level']] ?? '') ?></td>
                             <td><?= intval($problem['auto_graded']) === 1 ? '자동' : '교사 확인' ?></td>
-                            <td><span class="ui <?= intval($problem['visible']) === 1 ? 'green' : 'grey' ?> label"><?= intval($problem['visible']) === 1 ? '공개' : '비공개' ?></span></td>
-                            <td><span class="ui <?= $problem['sharing'] === 'shared' ? 'blue' : 'grey' ?> label"><?= $problem['sharing'] === 'shared' ? '공유' : '공유 안 함' ?></span></td>
+                            <?php if (intval($problem['can_edit']) === 1) { ?>
+                                <td><?php $problem_switch($problem['activity_id'], $problem['title'], 'visible', intval($problem['visible']) === 1, 'list'); ?></td>
+                                <td><?php $problem_switch($problem['activity_id'], $problem['title'], 'shared', $problem['sharing'] === 'shared', 'list'); ?></td>
+                            <?php } else { ?>
+                                <td><span class="ui <?= intval($problem['visible']) === 1 ? 'green' : 'grey' ?> label"><?= intval($problem['visible']) === 1 ? '공개' : '비공개' ?></span></td>
+                                <td><span class="ui <?= $problem['sharing'] === 'shared' ? 'blue' : 'grey' ?> label"><?= $problem['sharing'] === 'shared' ? '공유' : '공유 안 함' ?></span></td>
+                            <?php } ?>
                             <td><?= intval($problem['solvers']) ?>명</td>
+                            <td>
+                                <?php if (intval($problem['can_edit']) === 1) { ?>
+                                    <form class="problem-switch" method="post" action="notebook_problem_manage.php"
+                                          data-problem-remove="<?= $problem_escape($problem['title']) ?>" data-solvers="<?= intval($problem['solvers']) ?>">
+                                        <input type="hidden" name="token" value="<?= $problem_escape($view_token) ?>">
+                                        <input type="hidden" name="action" value="remove">
+                                        <input type="hidden" name="activity_id" value="<?= intval($problem['activity_id']) ?>">
+                                        <button type="submit" class="ui small basic red button" aria-label="<?= $problem_escape($problem['title']) ?> 지우기">지우기</button>
+                                    </form>
+                                <?php } ?>
+                            </td>
                         </tr>
                     <?php } ?>
                 </tbody>
             </table>
+        <?php } ?>
+
+        <?php if ($view_removed) { ?>
+            <details class="problem-removed">
+                <summary>지운 문제 <?= count($view_removed) ?>개</summary>
+                <p class="problem-dim">되살리면 비공개이고 공유하지 않는 상태가 됩니다. 회원의 제출 기록은 그대로 있습니다.</p>
+                <table class="ui celled table">
+                    <thead><tr><th>번호</th><th>제목</th><th>되살리기</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($view_removed as $problem) { ?>
+                            <tr>
+                                <td><?= intval($problem['activity_id']) ?></td>
+                                <td><?= $problem_escape($problem['title']) ?><div class="problem-dim"><?= $problem_escape($problem['created_by']) ?></div></td>
+                                <td>
+                                    <form class="problem-switch" method="post" action="notebook_problem_manage.php">
+                                        <input type="hidden" name="token" value="<?= $problem_escape($view_token) ?>">
+                                        <input type="hidden" name="action" value="restore">
+                                        <input type="hidden" name="activity_id" value="<?= intval($problem['activity_id']) ?>">
+                                        <button type="submit" class="ui small basic button" aria-label="<?= $problem_escape($problem['title']) ?> 되살리기">되살리기</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </details>
         <?php } ?>
     </div>
 
@@ -106,6 +176,14 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
     </div>
 
     <?php if ($view_can_edit) { ?>
+        <div class="ui segment">
+            <h3 class="ui header">공개와 공유</h3>
+            <div class="problem-setting"><?php $problem_switch($activity_id, $view_problem['title'], 'visible', intval($view_problem['activity_visible']) === 1, 'detail'); ?>
+                <span>회원 공개: 로그인한 회원이면 누구나 풀 수 있습니다.</span></div>
+            <div class="problem-setting"><?php $problem_switch($activity_id, $view_problem['title'], 'shared', $view_info['sharing'] === 'shared', 'detail'); ?>
+                <span>교사 공유: 다른 교사가 미리 보고 자기 문제나 수업으로 복사할 수 있습니다. 자기 문제로 복사하면 자동 채점 정답도 함께 옮겨집니다.</span></div>
+            <p class="problem-dim">누르면 바로 저장됩니다.</p>
+        </div>
         <form class="ui form segment" method="post" action="notebook_problem_manage.php">
             <?= $problem_hidden ?>
             <input type="hidden" name="action" value="save">
@@ -128,13 +206,6 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
                     </select>
                 </div>
             </div>
-            <div class="field">
-                <label><input type="checkbox" name="visible" value="1"<?= intval($view_problem['activity_visible']) === 1 ? ' checked' : '' ?>> 회원 공개. 로그인한 회원이면 누구나 풀 수 있습니다.</label>
-            </div>
-            <div class="field">
-                <label><input type="checkbox" name="shared" value="1"<?= $view_info['sharing'] === 'shared' ? ' checked' : '' ?>> 교사 공유. 다른 교사가 미리 보고 자기 문제나 수업으로 복사할 수 있습니다. 자기 문제로 복사하면 자동 채점 정답도 함께 옮겨집니다.</label>
-            </div>
-
             <h3 class="ui header">자동 채점</h3>
             <?php if (!$view_cells) { ?>
                 <div class="ui message"><?= $problem_type === 'codap' ? '질문이 없습니다. ‘내용 편집’에서 질문을' : '답 칸이 없습니다. ‘내용 편집’에서 답 칸을' ?> 넣으면 여기서 정답을 정할 수 있습니다.</div>
@@ -197,7 +268,7 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
 
     <?php if ($view_can_edit) { ?>
         <form class="ui segment" method="post" action="notebook_problem_manage.php"
-              onsubmit="return confirm('이 문제를 지울까요? 회원의 제출 기록은 남지만 문제는 더 볼 수 없습니다.');">
+              onsubmit="return confirm('이 문제를 지울까요? 회원의 제출 기록은 남고, 목록의 ‘지운 문제’에서 되살릴 수 있습니다.');">
             <?= $problem_hidden ?>
             <input type="hidden" name="action" value="remove">
             <button type="submit" class="ui red basic button">문제 지우기</button>
@@ -207,4 +278,5 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
 <?php } ?>
 </div>
 
+<script src="/template/syzoj/js/problem-switch.js?v=1" defer></script>
 <?php include('template/' . $OJ_TEMPLATE . '/footer.php'); ?>
