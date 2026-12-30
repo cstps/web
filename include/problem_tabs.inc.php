@@ -15,7 +15,7 @@ function problem_tabs($can_manage_course_problems)
     }
     if ($can_manage_course_problems) {
         $tabs['drawing'] = array('/admin/simulation_problem_list.php', '그림 문제');
-        $tabs['notebook'] = array('/notebook_problem_manage.php', '데이터·AI 문제');
+        $tabs['notebook'] = array('/admin/notebook_problem_manage.php', '데이터·AI 문제');
     }
 
     return $tabs;

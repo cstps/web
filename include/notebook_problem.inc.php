@@ -97,7 +97,7 @@ function notebook_problem_place($notebook, $manager)
             'name' => NOTEBOOK_PROBLEM_FIELDS[$notebook['problem_field']] . ' 문제 ' . intval($notebook['activity_id']),
             'back' => $manager ? '문제 관리' : '문제 목록',
             'url' => $manager
-                ? 'notebook_problem_manage.php?activity_id=' . intval($notebook['activity_id'])
+                ? '/admin/notebook_problem_manage.php?activity_id=' . intval($notebook['activity_id'])
                 : 'notebookproblemset.php?field=' . rawurlencode($notebook['problem_field'])
         );
     }

@@ -1,7 +1,7 @@
 (function () {
     "use strict";
 
-    // notebook_problem_manage.php의 처음 글자와 같아야 한다.
+    // admin/notebook_problem_page.php의 처음 글자와 같아야 한다.
     const WORDS = {visible: ["비공개", "공개"], shared: ["공유 안 함", "공유"]};
 
     // 서버가 저장했다고 답한 상태만 화면에 그린다. 스크립트를 쓸 수 없으면 보통 폼으로 저장된다.

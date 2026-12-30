@@ -15,7 +15,7 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
     <div class="ui segment">
 
         <?php if ($view_can_manage) { ?>
-            <a class="ui right floated primary button" href="/notebook_problem_manage.php?field=<?= $view_field ?>">문제 추가·관리</a>
+            <a class="ui right floated primary button" href="/admin/notebook_problem_manage.php?field=<?= $view_field ?>">문제 추가·관리</a>
         <?php } ?>
 
         <h2 class="ui header" style="margin-top:0;">
