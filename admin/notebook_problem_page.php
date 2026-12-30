@@ -19,25 +19,12 @@ $problem_token = '<span class="admin-csrf-fields" hidden><input type="hidden" na
     $problem_escape($view_token) . '"></span>';
 $problem_hidden = $problem_token .
     ($activity_id > 0 ? '<input type="hidden" name="activity_id" value="' . $activity_id . '">' : '');
-// 회원 공개와 교사 공유 스위치. 글자는 problem-switch.js와 같아야 한다.
-$problem_switch = static function ($id, $title, $name, $on, $from) use ($problem_escape, $problem_token) {
-    $words = $name === 'visible' ? array('비공개', '공개') : array('공유 안 함', '공유');
-    ?>
-    <form method="post" action="notebook_problem_manage.php" class="problem-switch" data-problem-switch>
-        <?= $problem_token ?>
-        <input type="hidden" name="action" value="switch">
-        <input type="hidden" name="activity_id" value="<?= intval($id) ?>">
-        <input type="hidden" name="name" value="<?= $name ?>">
-        <input type="hidden" name="value" value="<?= $on ? 0 : 1 ?>">
-        <input type="hidden" name="from" value="<?= $from ?>">
-        <button type="submit" class="course-visibility-switch<?= $name === 'shared' ? ' is-share' : '' ?>" role="switch" aria-checked="<?= $on ? 'true' : 'false' ?>"
-                aria-label="<?= $problem_escape($title) ?> <?= $name === 'visible' ? '회원 공개' : '교사 공유' ?>"><?= $words[$on ? 1 : 0] ?></button>
-        <span class="problem-switch-error" role="alert" hidden></span>
-    </form>
-    <?php
+$problem_switch = static function ($id, $title, $name, $on, $from) use ($problem_token) {
+    problem_switch_form('notebook_problem_manage.php', $problem_token, array('activity_id' => intval($id), 'from' => $from), $title, $name, $on);
 };
 ?>
 <link rel="stylesheet" href="/template/syzoj/css/course-visibility.css?v=1">
+<link rel="stylesheet" href="/template/syzoj/css/problem-list.css?v=1">
 <style>
     .problem-manage h2 { margin: 0 0 14px; color: #1e293b; font-size: 17px; font-weight: 700; }
     .problem-manage .admin-form-input { max-width: 720px; }
@@ -48,36 +35,7 @@ $problem_switch = static function ($id, $title, $name, $on, $from) use ($problem
     .problem-manage .admin-table .admin-form-input { max-width: none; }
     .problem-manage .admin-card > form:last-child { margin: 0; }
     .problem-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 18px; max-width: 720px; }
-    .problem-message { margin-bottom: 16px; padding: 12px 16px; border: 1px solid #a7f3d0; border-radius: 10px; background: #ecfdf5; color: #065f46; }
-    .problem-message.is-error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
-    .problem-badge-share { background: #dbeafe; color: #1e40af; }
-    .problem-small.admin-btn { min-height: 0; padding: 5px 9px; font-size: 12px; }
-    .problem-remove.admin-btn { color: #b91c1c; }
     .problem-manage .problem-dim { color: #5b6773; }
-    /* 제목과 주제가 여러 줄로 나뉘지 않도록 나머지 칸을 좁게 둔다. */
-    .problem-list th, .problem-list td { width: 1%; padding: 8px 10px; white-space: nowrap; }
-    .problem-list .problem-wide { width: auto; min-width: 200px; white-space: normal; text-align: left; }
-    .problem-list .problem-topic { width: 18%; min-width: 110px; white-space: normal; text-align: left; }
-    .problem-list .course-visibility-switch { gap: 5px; min-height: 26px; padding: 2px 8px 2px 3px; font-size: 12px; font-weight: 600; }
-    .problem-list .course-visibility-switch::before {
-        width: 28px;
-        height: 16px;
-        background: radial-gradient(circle at 8px 8px, #fff 5.5px, transparent 6px), #94a3b8;
-    }
-    .problem-list .course-visibility-switch[aria-checked="true"]::before {
-        background: radial-gradient(circle at 20px 8px, #fff 5.5px, transparent 6px), #16a34a;
-    }
-    .problem-list .course-visibility-switch.is-share[aria-checked="true"]::before {
-        background: radial-gradient(circle at 20px 8px, #fff 5.5px, transparent 6px), #2563eb;
-    }
-    .problem-list .problem-switch-error { max-width: 12em; white-space: normal; }
-    .problem-switch { margin: 0; }
-    .problem-switch-error { display: block; margin-top: 4px; color: #b91c1c; font-weight: 600; }
-    .problem-switch-error[hidden] { display: none; }
-    .course-visibility-switch.is-share[aria-checked="true"] { border-color: #1d4ed8; background: #dbeafe; color: #1e40af; }
-    .course-visibility-switch.is-share[aria-checked="true"]::before {
-        background: radial-gradient(circle at 32px 12px, #fff 8.5px, transparent 9px), #2563eb;
-    }
     .problem-removed { margin-top: 1.5rem; }
     .problem-removed summary { padding: 8px 0; cursor: pointer; color: #475569; }
     .problem-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 10px; }

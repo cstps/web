@@ -87,6 +87,34 @@ try {
         }
     }
 
+    // 복사해서 고치기: 원본을 새 문제의 처음 내용으로 불러온다. 새 문제는 저장할 때 만들어진다.
+    $copy_from = $is_post ? ($_POST['copy_from'] ?? '') : ($_GET['copy_from'] ?? '');
+
+    if ($problem_id !== null || $copy_from === '') {
+        $copy_from = null;
+    } else {
+        $copy_from = simulation_problem_image_positive_id($copy_from);
+        $statement = simulation_problem_store_statement(
+            $dbh,
+            'SELECT problem_id, owner_user_id, sharing, status
+             FROM simulation_problem WHERE problem_id = ?',
+            array($copy_from)
+        );
+        $copy_source = $statement->fetch(PDO::FETCH_ASSOC);
+        $statement->closeCursor();
+
+        if (
+            !$copy_source ||
+            simulation_problem_permissions($simulation_admin_actor, $copy_source)['import'] !== true
+        ) {
+            if (!$is_post) {
+                throw new UnexpectedValueException('복사할 문제를 찾을 수 없거나 공유되지 않은 문제입니다.');
+            }
+            // 고치는 동안 공유가 꺼졌으면 작성한 내용은 저장하고 출처만 남기지 않는다.
+            $copy_from = null;
+        }
+    }
+
     if ($problem_id !== null) {
         $statement = simulation_problem_store_statement(
             $dbh,
@@ -124,7 +152,7 @@ try {
         foreach ($values as $key => $default) {
             $values[$key] = $_POST[$key] ?? '';
         }
-    } elseif ($problem_id !== null) {
+    } elseif ($problem_id !== null || $copy_from !== null) {
         $statement = simulation_problem_store_statement(
             $dbh,
             'SELECT v.*,
@@ -137,7 +165,7 @@ try {
              WHERE v.problem_id = ?
              ORDER BY v.version_no DESC
              LIMIT 1',
-            array($problem_id)
+            array($problem_id ?? $copy_from)
         );
         $version = $statement->fetch(PDO::FETCH_ASSOC);
         $statement->closeCursor();
@@ -147,7 +175,7 @@ try {
         }
 
         $execution = simulation_validate_execution_metadata($version, true);
-        $base_version = (string)$version['version_no'];
+        $base_version = $problem_id === null ? '0' : (string)$version['version_no'];
 
         foreach (array(
             'title', 'description', 'starter_code', 'simulation_mode',
@@ -156,8 +184,13 @@ try {
             $values[$key] = (string)$version[$key];
         }
 
-        $values['sharing'] = $problem['sharing'];
-        $values['published'] = (string)$problem['published'];
+        if ($problem_id === null) {
+            // 복사본은 비공개이고 공유하지 않는 상태로 시작한다.
+            $values['title'] = mb_substr($values['title'], 0, 240, 'UTF-8') . ' (복사)';
+        } else {
+            $values['sharing'] = $problem['sharing'];
+            $values['published'] = (string)$problem['published'];
+        }
         $values['execution_profile'] =
             $execution['source_language'] === 'python'
                 ? 'python-draw-poc-v1'
@@ -249,6 +282,19 @@ if (!$fatal) {
                 $saved = simulation_store_problem_version(
                     $dbh, $values, $problem_id, $base_version, true
                 );
+
+                if ($copy_from !== null) {
+                    try {
+                        simulation_problem_store_statement(
+                            $dbh,
+                            'UPDATE simulation_problem SET copied_from = ? WHERE problem_id = ?',
+                            array($copy_from, $saved['problem_id'])
+                        )->closeCursor();
+                    } catch (Throwable $copy_exception) {
+                        // 문제는 이미 저장됐으므로 출처를 남기지 못해도 저장은 성공으로 처리한다.
+                        error_log('[simulation_problem_copy] ' . $copy_exception->getMessage());
+                    }
+                }
             }
 
             // 저장 함수가 커밋을 완료한 뒤 처리기에 알린다.
@@ -345,7 +391,8 @@ if (!$fatal && $problem_id !== null && $base_version !== '0') {
     }
 }
 
-$admin_page_title = $problem_id === null ? '그림 문제 추가' : '그림 문제 수정';
+$admin_page_title = $problem_id !== null ? '그림 문제 수정'
+    : (($copy_from ?? null) !== null ? '그림 문제 복사해서 고치기' : '그림 문제 추가');
 $admin_active_menu = $problem_id === null
     ? 'simulation_problem_add'
     : 'simulation_problem_list';

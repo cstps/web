@@ -42,12 +42,21 @@ if (
         <p role="status">공개·공유 설정을 저장했습니다. 문제 버전은 유지됩니다.</p>
     <?php endif; ?>
 
+    <?php if (!$fatal && $copy_from !== null): ?>
+        <div class="admin-card" role="status">
+            <?= simulation_problem_form_escape($copy_source['owner_user_id']) ?> 교사의 <?= simulation_problem_form_escape($copy_from) ?>번 문제를 복사한 내용입니다.
+            아래의 ‘문제 등록’을 누르면 내 문제로 새로 만들어지고, 원본은 바뀌지 않습니다. 저장하지 않고 나가면 만들어지지 않습니다.
+        </div>
+    <?php endif; ?>
+
     <?php if (!$fatal): ?>
     <form method="post" action="simulation_problem_edit.php"
           id="simulation-bank-form" accept-charset="UTF-8"
           data-preview-baseline="<?= !$is_post && ($simulation_problem_saved_image['state'] ?? '') === 'ready' ? '1' : '0' ?>">
         <input type="hidden" name="problem_id"
                value="<?= simulation_problem_form_escape($problem_id ?? '') ?>">
+        <input type="hidden" name="copy_from"
+               value="<?= simulation_problem_form_escape($copy_from ?? '') ?>">
         <input type="hidden" name="base_version"
                value="<?= simulation_problem_form_escape($base_version) ?>">
         <input type="hidden" name="expected_published"
