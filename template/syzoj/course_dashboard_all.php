@@ -40,6 +40,9 @@ $all_url = static function ($activity) use ($course_id) {
             <a class="ui small basic button" href="course_performance_dashboard.php?course_id=<?= intval($course_id) ?>&amp;format=csv">
                 <i class="download icon"></i>표 내려받기 (CSV)
             </a>
+            <a class="ui small basic button" href="course_work_export.php?course_id=<?= intval($course_id) ?>">
+                <i class="archive icon"></i>제출물 내려받기 (ZIP)
+            </a>
         </div>
         <p style="color:#5b6773;">학생 이름을 누르면 학습현황이, 활동 이름을 누르면 활동별 현황이 열립니다.
             코딩 실습은 해결한 문제 수, 다른 활동은 마지막 제출의 점수입니다. 비공개 활동은 미제출로 세지 않습니다.</p>

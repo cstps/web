@@ -23,6 +23,12 @@ include("template/$OJ_TEMPLATE/header.php");
             학생 목록
         </a>
 
+        <?php if (course_can_manage_contests($course_id)) { ?>
+            <a class="ui small basic button" href="course_work_export.php?course_id=<?php echo intval($course_id); ?>&amp;user_id=<?php echo rawurlencode($view_student['user_id']); ?>">
+                <i class="archive icon"></i>제출물 내려받기
+            </a>
+        <?php } ?>
+
 
         <h1 class="ui header">
 
