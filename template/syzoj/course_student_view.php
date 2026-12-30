@@ -1583,7 +1583,7 @@ include("template/$OJ_TEMPLATE/header.php");
 
 
 <!-- ======================================================
-     Notebook·그림·과제 제출 현황
+     Notebook·시각화·그림·과제 제출 현황
      ====================================================== -->
 <?php require(__DIR__ . '/course_student_work.php'); ?>
 
@@ -2108,7 +2108,7 @@ if (empty($view_teacher_process_notes)) {
 
     <div class="ui small grey message">
 
-        코딩, Notebook, 그림, 과제의 제출 기록과 교사 관찰 메모를
+        코딩, Notebook, 데이터 시각화, 그림, 과제의 제출 기록과 교사 관찰 메모를
         그대로 모은 참고자료입니다.
 
         자동 평가나 학생의 역량 판단은 포함하지 않습니다.
@@ -2258,7 +2258,7 @@ if (empty($view_teacher_process_notes)) {
                             value="work"
                             checked>
                         <label for="record-source-work">
-                            Notebook·그림·과제 제출 기록과 교사 의견
+                            Notebook·시각화·그림·과제 제출 기록과 교사 의견
                         </label>
                     </div>
                 </div>
@@ -2272,7 +2272,7 @@ if (empty($view_teacher_process_notes)) {
                             name="source_types[]"
                             value="answers">
                         <label for="record-source-answers">
-                            학생이 Notebook에 쓴 글
+                            학생이 Notebook과 시각화에 쓴 글
                         </label>
                     </div>
                     <span id="record-answers-status" role="status"></span>
@@ -2900,7 +2900,7 @@ if (empty($view_teacher_process_notes)) {
                     sourceMap.answers = answer.text;
                     answersStatus.textContent = answer.count > 0
                         ? '답 ' + answer.count + '개'
-                        : '제출한 Notebook에 글로 쓴 답이 없습니다.';
+                        : '제출한 활동에 글로 쓴 답이 없습니다.';
                     updateRecordSourcePreview();
                 })
                 .catch(function() {

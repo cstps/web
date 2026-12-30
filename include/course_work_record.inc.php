@@ -1,7 +1,7 @@
 <?php
 
 /**
- * 수업의 Notebook, 그림(시뮬레이션), 과제 제출 기록을 한 모양으로 모은다.
+ * 수업의 Notebook, 데이터 시각화(CODAP), 그림(시뮬레이션), 과제 제출 기록을 한 모양으로 모은다.
  * 학생 학습현황과 세특 참고자료가 쓴다. 코딩 실습은 기존 solution 통계를 그대로 쓴다.
  *
  * 권한은 확인하지 않는다. 호출하는 쪽에서 course_can_view_student_records()를 먼저 확인한다.
@@ -10,7 +10,7 @@
 require_once(__DIR__ . '/course_notebook.inc.php');
 require_once(__DIR__ . '/course_notebook_work.inc.php');
 
-const COURSE_WORK_TYPES = array('notebook' => 'Notebook', 'simulation' => '그림', 'assignment' => '과제');
+const COURSE_WORK_TYPES = array('notebook' => 'Notebook', 'codap' => '데이터 시각화', 'simulation' => '그림', 'assignment' => '과제');
 
 function course_work_query($sql, ...$values)
 {
@@ -31,15 +31,16 @@ function course_work_activities($course_id)
     foreach (course_work_query(
         "SELECT a.activity_id, a.activity_type, a.title, a.visible, l.visible AS lesson_visible,
                 l.lesson_id, l.lesson_no, s.due_at,
-                COALESCE(n.allow_submit, m.allow_submit, 1) AS allow_submit
+                COALESCE(n.allow_submit, m.allow_submit, v.allow_submit, 1) AS allow_submit
          FROM course_activity a
          INNER JOIN course_lesson l
            ON l.lesson_id = a.lesson_id AND l.course_id = a.course_id AND l.status = 1
          LEFT JOIN course_notebook n ON n.activity_id = a.activity_id
          LEFT JOIN course_simulation m ON m.activity_id = a.activity_id
+         LEFT JOIN course_codap v ON v.activity_id = a.activity_id
          LEFT JOIN course_assignment s ON s.activity_id = a.activity_id
          WHERE a.course_id = ? AND a.status = 1
-           AND a.activity_type IN ('notebook', 'simulation', 'assignment')
+           AND a.activity_type IN ('notebook', 'codap', 'simulation', 'assignment')
          ORDER BY l.sort_order, l.lesson_no, a.sort_order, a.activity_id",
         $course_id
     ) as $row) {
@@ -76,6 +77,15 @@ function course_work_submissions($course_id, $user_id = null)
            ON g.grade_id = (SELECT MAX(g2.grade_id) FROM course_notebook_grade g2 WHERE g2.submission_id = s.submission_id)
          $where ORDER BY s.submission_no",
         "SELECT s.activity_id, s.user_id, s.submission_id, s.submitted_at,
+                g.score, r.max_score, g.feedback, g.graded_by, 0 AS late, 1 AS json_feedback
+         FROM course_codap_submission s
+         INNER JOIN course_activity a ON a.activity_id = s.activity_id
+         INNER JOIN course_codap r ON r.activity_id = s.activity_id
+         $student
+         LEFT JOIN course_codap_grade g
+           ON g.grade_id = (SELECT MAX(g2.grade_id) FROM course_codap_grade g2 WHERE g2.submission_id = s.submission_id)
+         $where ORDER BY s.submission_no",
+        "SELECT s.activity_id, s.user_id, s.submission_id, s.submitted_at,
                 IF(g.grading_status = 'graded', g.score, NULL) AS score, g.max_score, '' AS feedback, '' AS graded_by, 0 AS late
          FROM course_simulation_submission s
          INNER JOIN course_activity a ON a.activity_id = s.activity_id
@@ -99,6 +109,9 @@ function course_work_submissions($course_id, $user_id = null)
         foreach (course_work_query($sql, ...$values) as $row) {
             $user = strtolower($row['user_id']);
             $activity = intval($row['activity_id']);
+            // 데이터 시각화의 의견은 JSON 문자열로 저장되어 있다.
+            $feedback = isset($row['json_feedback'])
+                ? json_decode((string)$row['feedback'], true) : $row['feedback'];
             $scored = $row['score'] !== null && $row['max_score'] !== null;
             $list[$user][$activity] = array(
                 'count' => ($list[$user][$activity]['count'] ?? 0) + 1,
@@ -106,7 +119,7 @@ function course_work_submissions($course_id, $user_id = null)
                 'late' => intval($row['late']) === 1,
                 'score' => $scored ? (float)$row['score'] : null, 'max' => $scored ? (float)$row['max_score'] : null,
                 // 자동 채점이 남긴 안내는 교사 의견이 아니므로 뺀다.
-                'feedback' => $row['graded_by'] === 'system' ? '' : trim((string)$row['feedback'])
+                'feedback' => $row['graded_by'] === 'system' ? '' : trim(is_string($feedback) ? $feedback : '')
             );
         }
     }
@@ -174,7 +187,7 @@ function course_work_score($value)
     return (string)round((float)$value, 2);
 }
 
-// ----- 학생이 Notebook에 쓴 답 -----
+// ----- 학생이 Notebook과 데이터 시각화에 쓴 답 -----
 
 // 답 칸에 학생이 쓴 글. 번호와 기호만 남아 있거나 처음 내용 그대로면 빈 문자열.
 function course_work_written($text, $template)
@@ -203,6 +216,19 @@ function course_work_answers(array $rows)
     $lines = array();
 
     foreach ($rows as $row) {
+        // 데이터 시각화는 제출할 때의 질문과 답을 함께 보관한다.
+        if ($row['type'] === 'codap' && $row['submission'] !== null) {
+            $content = course_work_query('SELECT answers_json FROM course_codap_submission WHERE submission_id = ? LIMIT 1', $row['submission']['id']);
+            foreach (json_decode((string)($content[0]['answers_json'] ?? ''), true) ?: array() as $item) {
+                $text = course_work_written((string)($item['answer'] ?? ''), '');
+                if ($text !== '') {
+                    $lines[] = '[학생글/' . $row['lesson_no'] . '차시 ' . $row['title'] . '] ' .
+                        course_work_question((string)($item['question'] ?? '')) . "\n" . $text;
+                }
+            }
+            continue;
+        }
+
         if ($row['type'] !== 'notebook' || $row['submission'] === null) {
             continue;
         }
