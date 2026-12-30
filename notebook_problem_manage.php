@@ -28,9 +28,11 @@ require_once('./include/course_notebook.inc.php');
 require_once('./include/course_notebook_work.inc.php');
 require_once('./include/course_codap.inc.php');
 require_once('./include/course_copy.inc.php');
+require_once('./include/permission_functions.inc.php');
+require_once('./include/problem_tabs.inc.php');
 require_once('./scripts/simulation_problem_permissions.php');
 
-$view_title = '문제 관리';
+$view_title = '데이터·AI 문제';
 header('Cache-Control: private, no-store');
 $wants_json = strpos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
 

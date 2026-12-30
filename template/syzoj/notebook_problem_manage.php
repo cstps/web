@@ -32,6 +32,26 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
     .problem-manage input[type="text"], .problem-manage select { font-size: 16px !important; }
     .problem-manage tbody .label { white-space: nowrap; }
     .problem-manage .problem-dim { color: #5b6773; }
+    /* 제목과 주제가 여러 줄로 나뉘지 않도록 나머지 칸을 좁게 둔다. */
+    @media (min-width: 768px) {
+        .problem-list.ui.table th, .problem-list.ui.table td { width: 1%; padding: 6px 10px; white-space: nowrap; }
+        .problem-list.ui.table .problem-wide { width: auto; white-space: normal; overflow-wrap: anywhere; }
+        .problem-list.ui.table .problem-topic { width: 18%; white-space: normal; overflow-wrap: anywhere; }
+        .problem-list .course-visibility-switch { gap: 5px; min-height: 26px; padding: 2px 8px 2px 3px; font-size: 12px; font-weight: 600; }
+        .problem-list .course-visibility-switch::before {
+            width: 28px;
+            height: 16px;
+            background: radial-gradient(circle at 8px 8px, #fff 5.5px, transparent 6px), #94a3b8;
+        }
+        .problem-list .course-visibility-switch[aria-checked="true"]::before {
+            background: radial-gradient(circle at 20px 8px, #fff 5.5px, transparent 6px), #16a34a;
+        }
+        .problem-list .course-visibility-switch.is-share[aria-checked="true"]::before {
+            background: radial-gradient(circle at 20px 8px, #fff 5.5px, transparent 6px), #2563eb;
+        }
+        .problem-list .ui.small.button { padding: 6px 9px; font-size: 12px; }
+        .problem-list .problem-switch-error { max-width: 12em; white-space: normal; }
+    }
     .problem-switch { margin: 0; }
     .problem-switch-error { display: block; margin-top: 4px; color: #b91c1c; font-weight: 600; }
     .problem-switch-error[hidden] { display: none; }
@@ -58,7 +78,12 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
 <?php if ($view_problem === null) { ?>
 
     <div class="ui segment">
-        <h2 class="ui header" style="margin-top:0;">문제 관리</h2>
+        <nav class="ui small compact menu" aria-label="문제 종류">
+            <?php foreach (problem_tabs(true) as $key => $tab) { ?>
+                <a class="item<?= $key === 'notebook' ? ' active' : '' ?>" href="<?= $tab[0] ?>"<?= $key === 'notebook' ? ' aria-current="page"' : '' ?>><?= $tab[1] ?></a>
+            <?php } ?>
+        </nav>
+        <h2 class="ui header">데이터·AI 문제</h2>
         <div class="ui secondary pointing menu">
             <?php foreach (NOTEBOOK_PROBLEM_FIELDS as $field => $name) { ?>
                 <a class="item<?= $field === $view_field ? ' active' : '' ?>" href="notebook_problem_manage.php?field=<?= $field ?>"><?= $problem_escape($name) ?></a>
@@ -69,17 +94,17 @@ include('template/' . $OJ_TEMPLATE . '/header.php');
         <?php if (!$view_problems) { ?>
             <div class="ui message"><?= $problem_escape($problem_name) ?> 문제가 없습니다.</div>
         <?php } else { ?>
-            <table class="ui celled table">
-                <thead><tr><th>번호</th><th>제목</th><th>주제</th><th>난이도</th><th>채점</th><th>회원 공개</th><th>교사 공유</th><th>제출한 회원</th><th>지우기</th></tr></thead>
+            <table class="ui celled table problem-list">
+                <thead><tr><th>번호</th><th class="problem-wide">제목</th><th class="problem-topic">주제</th><th>난이도</th><th>채점</th><th>회원 공개</th><th>교사 공유</th><th>제출</th><th>지우기</th></tr></thead>
                 <tbody>
                     <?php foreach ($view_problems as $problem) { ?>
                         <tr>
                             <td><?= intval($problem['activity_id']) ?></td>
-                            <td>
+                            <td class="problem-wide">
                                 <a href="notebook_problem_manage.php?activity_id=<?= intval($problem['activity_id']) ?>"><strong><?= $problem_escape($problem['title']) ?></strong></a>
                                 <div class="problem-dim"><?= $problem_escape($problem['created_by']) ?></div>
                             </td>
-                            <td><?= $problem_escape($problem['topic']) ?></td>
+                            <td class="problem-topic"><?= $problem_escape($problem['topic']) ?></td>
                             <td><?= $problem_escape(NOTEBOOK_PROBLEM_LEVELS[$problem['level']] ?? '') ?></td>
                             <td><?= intval($problem['auto_graded']) === 1 ? '자동' : '교사 확인' ?></td>
                             <?php if (intval($problem['can_edit']) === 1) { ?>

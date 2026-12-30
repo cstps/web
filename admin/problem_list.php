@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/admin-init.php';
+require_once __DIR__ . '/../include/problem_tabs.inc.php';
 
 
 if (!oj_can_view_admin_problems()) {
@@ -18,7 +19,7 @@ $can_select_problems =
   $can_create_contest_from_problems ||
   $can_create_notice_from_problems;
 
-$admin_page_title = '문제 관리';
+$admin_page_title = '코딩 문제';
 $admin_active_menu = 'problem_list';
 
 require_once __DIR__ . '/admin-layout-start.php';
@@ -26,11 +27,13 @@ require_once __DIR__ . '/admin-layout-start.php';
 
 <div class="admin-page">
 
+  <?php problem_tabs_admin('coding'); ?>
+
   <div class="admin-page-header">
 
     <div>
       <h1 class="admin-page-title">
-        문제 관리
+        코딩 문제
       </h1>
 
       <div class="admin-page-description">
@@ -41,11 +44,13 @@ require_once __DIR__ . '/admin-layout-start.php';
     <?php
     if (oj_can_create_admin_problems()) {
     ?>
-      <a
-        href="problem_add_page.php"
-        class="admin-btn admin-btn-primary">
-        + 새 문제 만들기
-      </a>
+      <div class="admin-page-header-actions" style="flex-wrap:wrap">
+        <?php if (is_file(__DIR__ . '/problem_import.php')) { ?>
+          <a href="problem_import.php" class="admin-btn admin-btn-secondary">가져오기</a>
+        <?php } ?>
+        <a href="problem_export.php" class="admin-btn admin-btn-secondary">내보내기</a>
+        <a href="problem_add_page.php" class="admin-btn admin-btn-primary">+ 문제 추가</a>
+      </div>
     <?php
     }
     ?>
@@ -822,6 +827,8 @@ require_once __DIR__ . '/admin-layout-start.php';
                         <?php echo $show_archived ? '복원' : '보관'; ?>
                       </button>
 
+                      <?php // 되돌릴 수 없으므로 먼저 보관한 문제에서만 보인다. ?>
+                      <?php if ($show_archived) { ?>
                       <a
                         class="admin-row-action"
                         href="problem_delete.php?id=<?php
@@ -832,6 +839,7 @@ require_once __DIR__ . '/admin-layout-start.php';
                         ?>">
                         영구 삭제
                       </a>
+                      <?php } ?>
 
                     </div>
 

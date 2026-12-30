@@ -1,8 +1,9 @@
 <?php
 
 require_once(__DIR__ . '/simulation-problem-init.php');
+require_once(__DIR__ . '/../include/problem_tabs.inc.php');
 
-$admin_page_title = '그림 문제 목록';
+$admin_page_title = '그림 문제';
 $admin_active_menu = 'simulation_problem_list';
 
 function simulation_admin_list_escape($value)
@@ -110,9 +111,10 @@ try {
 require(__DIR__ . '/admin-layout-start.php');
 ?>
 <div class="admin-page">
+    <?php problem_tabs_admin('drawing'); ?>
     <div class="admin-page-header">
         <div>
-            <h1 class="admin-page-title">그림 문제 목록</h1>
+            <h1 class="admin-page-title">그림 문제</h1>
             <p class="admin-page-description">
                 <?= $simulation_admin_actor['administrator'] === true
                     ? '전체 그림 문제를 관리합니다.'
@@ -120,7 +122,7 @@ require(__DIR__ . '/admin-layout-start.php');
             </p>
         </div>
         <a class="admin-btn admin-btn-primary"
-           href="simulation_problem_edit.php">그림 문제 추가</a>
+           href="simulation_problem_edit.php">+ 문제 추가</a>
     </div>
 
     <section class="admin-card">
