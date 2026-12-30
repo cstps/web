@@ -212,9 +212,12 @@ function course_notebook_store_draft(PDO $db, $key, $content, $base_revision, $r
 }
 
 // 교사용: 활성 수강생 전체의 작업과 제출 현황. 시작하지 않은 학생도 포함한다.
+// 문제은행에는 수강생이 없으므로 작업을 시작한 회원을 보인다.
 function course_notebook_class_progress($activity_id, $course_id)
 {
-    $students = pdo_query(
+    $students = notebook_problem_bank()['course_id'] === intval($course_id)
+        ? notebook_problem_members($activity_id)
+        : pdo_query(
         'SELECT cs.user_id, cs.student_no, u.nick
          FROM course_student cs
          LEFT JOIN users u ON u.user_id = cs.user_id

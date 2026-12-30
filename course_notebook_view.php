@@ -57,6 +57,7 @@ try {
 
         $view_work = array(
             'activity_id' => $activity_id,
+            'problem' => notebook_problem_is($view_notebook),
             'token' => course_notebook_token(),
             'context' => $context,
             'revision' => $draft !== null ? $draft['revision'] : '0',

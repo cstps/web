@@ -126,6 +126,11 @@ if ($is_admin) {
 
         FROM course c
 
+        -- 문제은행이 쓰는 수업은 문제 관리 화면에서 다룬다.
+        WHERE NOT EXISTS (
+            SELECT 1 FROM notebook_problem_bank b WHERE b.course_id = c.course_id
+        )
+
         ORDER BY
             c.status DESC,
             c.school_year DESC,

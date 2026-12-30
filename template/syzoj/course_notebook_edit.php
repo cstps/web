@@ -3,6 +3,7 @@ $notebook_escape = static function ($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
+$notebook_place = notebook_problem_place($view_notebook, true);
 $notebook_visible = intval($view_notebook['activity_visible']) === 1;
 ?>
 <!doctype html>
@@ -15,9 +16,9 @@ $notebook_visible = intval($view_notebook['activity_visible']) === 1;
 </head>
 <body class="nb-page">
 <header class="nb-top">
-    <a class="nb-button" href="course_view.php?course_id=<?= intval($view_notebook['course_id']) ?>">수업으로</a>
+    <a class="nb-button" href="<?= $notebook_escape($notebook_place['url']) ?>"><?= $notebook_escape($notebook_place['back']) ?></a>
     <div class="nb-title">
-        <span><?= $notebook_escape($view_notebook['course_name']) ?>, <?= intval($view_notebook['lesson_no']) ?>차시</span>
+        <span><?= $notebook_escape($notebook_place['name']) ?></span>
         <h1>Notebook 편집</h1>
     </div>
     <a class="nb-button" href="course_notebook_submissions.php?activity_id=<?= intval($activity_id) ?>">제출 현황</a>
@@ -27,7 +28,9 @@ $notebook_visible = intval($view_notebook['activity_visible']) === 1;
 <main class="nb-main">
     <p id="nb-save-status" class="nb-guide" role="status"><?= $notebook_visible
         ? '학생에게 공개된 활동입니다. 저장하면 바로 반영됩니다.'
-        : '비공개 활동입니다. 저장한 뒤 수업 화면에서 ‘활동 공개’를 눌러 주세요.' ?></p>
+        : (notebook_problem_is($view_notebook)
+            ? '비공개 문제입니다. 저장한 뒤 ‘문제 관리’에서 공개해 주세요.'
+            : '비공개 활동입니다. 저장한 뒤 수업 화면에서 공개해 주세요.') ?></p>
     <details class="nb-files nb-settings">
         <summary>활동 정보</summary>
         <label for="nb-name">활동 제목</label>

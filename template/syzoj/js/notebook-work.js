@@ -227,7 +227,7 @@
             box.hidden = !work.submissions.length;
             box.querySelector("summary").textContent = work.submissions.length
                 ? "제출 " + work.submissions.length + "번, 마지막 " + work.submissions[0].at.slice(5, 16) +
-                    (work.submissions.some(function (item) { return item.grade; }) ? ", 선생님의 점수·의견 있음" : "") : "";
+                    (work.submissions.some(function (item) { return item.grade; }) ? ", 점수·의견 있음" : "") : "";
             const list = box.querySelector("ul");
             list.textContent = "";
             work.submissions.forEach(function (item) {
@@ -318,6 +318,13 @@
                 say(answer.repeat
                     ? "이미 같은 내용을 제출했습니다. 새로 만들지 않았습니다."
                     : answer.submissions[0].no + "차 제출을 마쳤습니다. " + clock());
+                // 문제은행은 바로 채점되므로 결과를 펼쳐 보인다.
+                if (work.problem && answer.submissions[0].grade) {
+                    const grade = answer.submissions[0].grade;
+                    if (grade.score !== null) say("제출했습니다. 자동 채점 " + grade.score + " / " + grade.max + "점");
+                    $("nb-history").open = true;
+                    $("nb-history").scrollIntoView({ block: "center" });
+                }
             } catch (error) {
                 if (error.reason === "network") error.message = "연결이 끊겨 제출하지 못했습니다. 연결을 확인한 뒤 다시 제출해 주세요.";
                 handle(error);

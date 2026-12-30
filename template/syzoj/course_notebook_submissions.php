@@ -3,6 +3,7 @@ $notebook_escape = static function ($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
+$notebook_place = notebook_problem_place($view_notebook, true);
 ?>
 <!doctype html>
 <html lang="ko">
@@ -14,16 +15,18 @@ $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
 </head>
 <body class="nb-page">
 <header class="nb-top">
-    <a class="nb-button" href="course_view.php?course_id=<?= intval($view_notebook['course_id']) ?>">수업으로</a>
+    <a class="nb-button" href="<?= $notebook_escape($notebook_place['url']) ?>"><?= $notebook_escape($notebook_place['back']) ?></a>
     <div class="nb-title">
-        <span><?= $notebook_escape($view_notebook['course_name']) ?>, <?= intval($view_notebook['lesson_no']) ?>차시 제출 현황</span>
+        <span><?= $notebook_escape($notebook_place['name']) ?> 제출 현황</span>
         <h1><?= $notebook_escape($view_notebook['title']) ?></h1>
     </div>
 </header>
 <main class="nb-main nb-wide">
     <p>
         <a class="nb-button" href="course_notebook_answers.php?activity_id=<?= intval($activity_id) ?>">답 모아 보기</a>
-        <a class="nb-button" href="course_notebook_exam.php?activity_id=<?= intval($activity_id) ?>">평가(수행모드) 관리</a>
+        <?php if (!notebook_problem_is($view_notebook)): ?>
+            <a class="nb-button" href="course_notebook_exam.php?activity_id=<?= intval($activity_id) ?>">평가(수행모드) 관리</a>
+        <?php endif; ?>
     </p>
     <?php if (course_notebook_can_edit($view_notebook)): ?>
         <form id="nb-setting" class="nb-row">

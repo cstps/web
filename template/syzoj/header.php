@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <?php
 require_once(dirname(__DIR__, 2) . '/include/exam_lock.inc.php');
+require_once(dirname(__DIR__, 2) . '/include/notebook_problem.inc.php');
 exam_lock_enforce();
 
 $request_path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -157,10 +158,39 @@ $header_is_course_manage_page =
                         -->
 
             <a class="item <?php if ($url == "") echo "active"; ?>" href="/"><?php echo $MSG_HOME ?></a>
+            <?php
+            // 데이터 과학, 인공지능은 공개한 문제가 있을 때만 보인다.
+            $header_notebook_fields = notebook_problem_open_fields();
+
+            if (!$header_notebook_fields) {
+            ?>
             <a class="item <?php if ($url == "problemset.php") echo "active"; ?>"
                 href="/problemset.php"><?php echo $MSG_PROBLEMS ?> </a>
             <a class="item <?php if ($url == "drawproblemset.php") echo "active"; ?>"
                 href="/drawproblemset.php"><?php echo $MSG_DRAWPROBLEMS ?> </a>
+            <?php } else { ?>
+            <div id="problem-dropdown" class="ui dropdown item">
+                <?php echo $MSG_PROBLEMS ?>
+                <i class="dropdown icon"></i>
+                <div class="menu">
+                    <a class="item <?php if ($url == "problemset.php") echo "active"; ?>" href="/problemset.php">
+                        <i class="code icon"></i>
+                        코딩
+                    </a>
+                    <a class="item <?php if ($url == "drawproblemset.php") echo "active"; ?>" href="/drawproblemset.php">
+                        <i class="paint brush icon"></i>
+                        그림
+                    </a>
+                    <?php foreach ($header_notebook_fields as $header_field => $header_field_name) { ?>
+                        <a class="item <?php if ($url == "notebookproblemset.php" && ($_GET['field'] ?? '') === $header_field) echo "active"; ?>"
+                            href="/notebookproblemset.php?field=<?php echo $header_field ?>">
+                            <i class="<?php echo $header_field === 'ai' ? 'microchip' : 'chart bar' ?> icon"></i>
+                            <?php echo $header_field_name ?>
+                        </a>
+                    <?php } ?>
+                </div>
+            </div>
+            <?php } ?>
 
             <div
                 id="course-contest-dropdown"
@@ -324,6 +354,7 @@ $header_is_course_manage_page =
         <script>
             jQuery(function($) {
                 $(
+                    '#problem-dropdown, ' +
                     '#course-contest-dropdown, ' +
                     '#user-account-dropdown, ' +
                     '#user-dev-dropdown, ' +

@@ -3,8 +3,7 @@ $notebook_escape = static function ($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
-$notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_course_view.php') .
-    '?course_id=' . intval($view_notebook['course_id']);
+$notebook_place = notebook_problem_place($view_notebook, $view_access === 'manager');
 ?>
 <!doctype html>
 <html lang="ko">
@@ -16,9 +15,9 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
 </head>
 <body class="nb-page">
 <header class="nb-top">
-    <a class="nb-button" href="<?= $notebook_escape($notebook_course_url) ?>">수업으로</a>
+    <a class="nb-button" href="<?= $notebook_escape($notebook_place['url']) ?>"><?= $notebook_escape($notebook_place['back']) ?></a>
     <div class="nb-title">
-        <span><?= $notebook_escape($view_notebook['course_name']) ?>, <?= intval($view_notebook['lesson_no']) ?>차시</span>
+        <span><?= $notebook_escape($notebook_place['name']) ?></span>
         <h1><?= $notebook_escape($view_notebook['title']) ?></h1>
     </div>
     <?php if ($view_can_edit): ?>
@@ -71,7 +70,7 @@ $notebook_course_url = ($view_access === 'manager' ? 'course_view.php' : 'my_cou
 <script src="<?= $notebook_asset ?>js/notebook-markdown.js?v=5"></script>
 <script src="<?= $notebook_asset ?>js/notebook-view.js?v=9"></script>
 <script src="<?= $notebook_asset ?>js/notebook-answer.js?v=7"></script>
-<script src="<?= $notebook_asset ?>js/notebook-work.js?v=8"></script>
+<script src="<?= $notebook_asset ?>js/notebook-work.js?v=9"></script>
 <script src="<?= $notebook_asset ?>js/notebook-exam.js?v=10"></script>
 <script src="<?= $notebook_asset ?>js/notebook-page.js?v=9"></script>
 </body>

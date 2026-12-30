@@ -6,6 +6,7 @@
  */
 
 require_once(__DIR__ . '/exam_lock.inc.php');
+require_once(__DIR__ . '/notebook_problem.inc.php');
 
 const COURSE_NOTEBOOK_MAX_BYTES = 1000000;
 const COURSE_NOTEBOOK_MAX_CELLS = 200;
@@ -43,6 +44,7 @@ function course_notebook_load($activity_id)
             l.lesson_no, l.title AS lesson_title,
             l.visible AS lesson_visible, l.status AS lesson_status,
             c.course_name, c.status AS course_status, c.block_code_clipboard,
+            a.created_by, p.activity_id AS problem_id, p.field AS problem_field,
             n.content_json, n.revision, n.allow_submit,
             x.activity_id AS exam_id, x.only_open, x.lock_others, x.record_leave,
             TIMESTAMPDIFF(SECOND, NOW(), x.ends_at) AS exam_left,
@@ -59,6 +61,8 @@ function course_notebook_load($activity_id)
            ON x.activity_id = a.activity_id
          LEFT JOIN course_notebook_grading g
            ON g.activity_id = a.activity_id
+         LEFT JOIN notebook_problem p
+           ON p.activity_id = a.activity_id
          WHERE a.activity_id = ?
            AND a.activity_type = 'notebook'
          LIMIT 1",
@@ -114,13 +118,16 @@ function course_notebook_exam_block($notebook, $user_id, $grace = 0)
 }
 
 // 평가와 관계없이 이 Notebook을 볼 수 있는 학생인지 확인한다.
+// 문제은행의 공개 문제는 수강과 관계없이 로그인한 회원이면 볼 수 있다.
 function course_notebook_is_student($notebook)
 {
     return intval($notebook['activity_status']) === 1 &&
         intval($notebook['lesson_status']) === 1 &&
         intval($notebook['lesson_visible']) === 1 &&
         intval($notebook['activity_visible']) === 1 &&
-        course_is_active_student(intval($notebook['course_id']));
+        (notebook_problem_is($notebook)
+            ? notebook_problem_user() !== ''
+            : course_is_active_student(intval($notebook['course_id'])));
 }
 
 /**
@@ -140,7 +147,10 @@ function course_notebook_access($notebook, $grace = 0)
 
     $course_id = intval($notebook['course_id']);
 
-    if (course_can_access($course_id) && course_can_manage_contests($course_id)) {
+    if (
+        (course_can_access($course_id) && course_can_manage_contests($course_id)) ||
+        notebook_problem_is_owner($notebook)
+    ) {
         return 'manager';
     }
 

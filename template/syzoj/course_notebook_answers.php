@@ -3,6 +3,7 @@ $notebook_escape = static function ($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
+$notebook_place = notebook_problem_place($view_notebook, true);
 ?>
 <!doctype html>
 <html lang="ko">
@@ -16,7 +17,7 @@ $notebook_asset = 'template/' . rawurlencode($OJ_TEMPLATE) . '/';
 <header class="nb-top">
     <a class="nb-button" href="course_notebook_submissions.php?activity_id=<?= intval($activity_id) ?>">제출 현황</a>
     <div class="nb-title">
-        <span><?= $notebook_escape($view_notebook['course_name']) ?>, <?= intval($view_notebook['lesson_no']) ?>차시 답 모아 보기</span>
+        <span><?= $notebook_escape($notebook_place['name']) ?> 답 모아 보기</span>
         <h1><?= $notebook_escape($view_notebook['title']) ?></h1>
     </div>
 </header>

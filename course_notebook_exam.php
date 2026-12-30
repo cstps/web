@@ -124,7 +124,8 @@ $view_notebook = isset($_SESSION[$OJ_NAME . '_user_id']) && $activity_id > 0
 $view_is_simulation = ($view_notebook['activity_type'] ?? '') === 'simulation';
 $view_state = null;
 
-if ($view_notebook !== null && course_notebook_access($view_notebook) !== 'manager') {
+// 문제은행의 문제는 여러 사람이 아무 때나 풀므로 평가를 두지 않는다.
+if ($view_notebook !== null && (course_notebook_access($view_notebook) !== 'manager' || notebook_problem_is($view_notebook))) {
     $view_notebook = null;
 }
 

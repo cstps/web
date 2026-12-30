@@ -131,7 +131,8 @@ try {
     $original = $notebook['content_json'];
     $progress = course_notebook_progress($_POST);
     $content = course_notebook_apply_locks(
-        course_notebook_normalize($_POST['content'] ?? null, $action === 'submit'),
+        // 문제은행은 여러 회원이 거듭 제출하므로 용량이 큰 실행 결과는 보관하지 않는다.
+        course_notebook_normalize($_POST['content'] ?? null, $action === 'submit' && !notebook_problem_is($notebook)),
         $original
     );
     // 제출할 때도 초안에는 실행 결과를 넣지 않는다.
@@ -152,10 +153,20 @@ try {
     $dbh->beginTransaction();
 
     // 같은 학생의 저장과 제출을 차례로 처리하고 수강 상태를 다시 확인한다.
-    $lock = $dbh->prepare('SELECT status FROM course_student WHERE course_id = ? AND user_id = ? FOR UPDATE');
-    $lock->execute(array(intval($notebook['course_id']), $user_id));
-    $status = $lock->fetchColumn();
-    $lock->closeCursor();
+    // 문제은행에는 수강 상태가 없으므로 제출할 때만 문제를 잠근다.
+    if (notebook_problem_is($notebook)) {
+        $status = 1;
+        if ($action === 'submit') {
+            $lock = $dbh->prepare('SELECT activity_id FROM notebook_problem WHERE activity_id = ? FOR UPDATE');
+            $lock->execute(array($activity_id));
+            $lock->closeCursor();
+        }
+    } else {
+        $lock = $dbh->prepare('SELECT status FROM course_student WHERE course_id = ? AND user_id = ? FOR UPDATE');
+        $lock->execute(array(intval($notebook['course_id']), $user_id));
+        $status = $lock->fetchColumn();
+        $lock->closeCursor();
+    }
 
     if ($status === false || intval($status) !== 1) {
         throw new CourseNotebookWorkException('closed', '수강 상태가 바뀌어 저장할 수 없습니다.');
@@ -197,6 +208,10 @@ try {
                      total_cells, run_cells, error_cells)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute(array_merge(array($activity_id, $user_id, $no + 1, $content, $hash), $progress));
+            $submission_id = intval($dbh->lastInsertId());
+            if (notebook_problem_is($notebook)) {
+                notebook_problem_grade($dbh, $activity_id, $submission_id, $original, $content);
+            }
         }
         $answer['repeat'] = (bool)$repeat;
     }
