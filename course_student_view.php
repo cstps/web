@@ -5,6 +5,7 @@ require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_work_record.inc.php');
 
 $view_title = "학생 학습현황";
 
@@ -1061,19 +1062,19 @@ if ($view_course_contest_count > 0) {
     ) {
 
         $view_learning_analysis[] =
-            "현재까지 모든 차시에 제출 기록이 있습니다.";
+            "코딩 실습이 있는 모든 차시에 제출 기록이 있습니다.";
     } elseif ($view_participated_contest_count > 0) {
 
         $view_learning_analysis[] =
             "전체 " .
             intval($view_course_contest_count) .
-            "개 차시 중 " .
+            "개 코딩 실습 차시 중 " .
             intval($view_participated_contest_count) .
             "개 차시에 제출 기록이 있습니다.";
     } else {
 
         $view_learning_analysis[] =
-            "현재까지 차시 제출 기록이 없습니다.";
+            "현재까지 코딩 실습 제출 기록이 없습니다.";
     }
 }
 
@@ -1586,6 +1587,25 @@ if (!is_array($view_teacher_process_notes)) {
 
 
 // ============================================================
+// 12-1. Notebook·그림·과제 제출 기록
+// ============================================================
+
+$view_course_work = null;
+$view_course_work_lines = array();
+
+try {
+    $view_course_work =
+        course_work_student($course_id, $view_student['user_id']);
+
+    $view_course_work_lines =
+        course_work_sentences($view_course_work);
+
+} catch (Throwable $e) {
+    error_log('[course_student_view] ' . $e->getMessage());
+}
+
+
+// ============================================================
 // 13. 세특 작성 참고자료
 //
 // 자동 평가 문장을 생성하지 않는다.
@@ -1616,6 +1636,14 @@ foreach (
             '[학습기록] ' .
             $analysis_text;
     }
+}
+
+
+foreach ($view_course_work_lines as $work_line) {
+    $view_student_record_reference[] =
+        strpos($work_line, '[') === 0
+        ? $work_line
+        : '[학습기록] ' . $work_line;
 }
 
 
@@ -1769,6 +1797,8 @@ $view_student_record_reference_text =
 $view_record_ai_sources =
     array(
         'participation' => array(),
+        'work'          => $view_course_work_lines,
+        'answers'       => array(),
         'plan'          => array(),
         'retry'         => array(),
         'ai'            => array(),
@@ -1785,7 +1815,7 @@ if ($view_course_contest_count > 0) {
     $view_record_ai_sources['participation'][] =
         "전체 " .
         intval($view_course_contest_count) .
-        "개 차시 중 " .
+        "개 코딩 실습 차시 중 " .
         intval($view_participated_contest_count) .
         "개 차시에 제출 기록이 있음.";
 }

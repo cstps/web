@@ -1583,6 +1583,12 @@ include("template/$OJ_TEMPLATE/header.php");
 
 
 <!-- ======================================================
+     Notebook·그림·과제 제출 현황
+     ====================================================== -->
+<?php require(__DIR__ . '/course_student_work.php'); ?>
+
+
+<!-- ======================================================
      학생 누적 메모
      ====================================================== -->
 
@@ -2102,7 +2108,7 @@ if (empty($view_teacher_process_notes)) {
 
     <div class="ui small grey message">
 
-        학생의 제출 기록과 교사 관찰 메모를
+        코딩, Notebook, 그림, 과제의 제출 기록과 교사 관찰 메모를
         그대로 모은 참고자료입니다.
 
         자동 평가나 학생의 역량 판단은 포함하지 않습니다.
@@ -2241,6 +2247,36 @@ if (empty($view_teacher_process_notes)) {
 
                 </div>
 
+
+                <div class="field">
+                    <div class="ui checkbox">
+                        <input
+                            type="checkbox"
+                            id="record-source-work"
+                            class="record-source-choice"
+                            name="source_types[]"
+                            value="work"
+                            checked>
+                        <label for="record-source-work">
+                            Notebook·그림·과제 제출 기록과 교사 의견
+                        </label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <div class="ui checkbox">
+                        <input
+                            type="checkbox"
+                            id="record-source-answers"
+                            class="record-source-choice"
+                            name="source_types[]"
+                            value="answers">
+                        <label for="record-source-answers">
+                            학생이 Notebook에 쓴 글
+                        </label>
+                    </div>
+                    <span id="record-answers-status" role="status"></span>
+                </div>
 
                 <div class="field">
 
@@ -2831,6 +2867,49 @@ if (empty($view_teacher_process_notes)) {
             }
         );
 
+
+        // 학생이 쓴 글은 양이 많아 처음 고를 때 한 번만 불러온다.
+        var answersChoice = document.getElementById('record-source-answers');
+        var answersStatus = document.getElementById('record-answers-status');
+        var answersState = '';
+
+        // 다른 화면에 다녀오면 브라우저가 표시만 되살리므로 처음 상태로 맞춘다.
+        answersChoice.checked = false;
+
+        answersChoice.addEventListener('change', function() {
+            if (!answersChoice.checked || answersState !== '') {
+                return;
+            }
+
+            answersState = 'loading';
+            answersStatus.textContent = '불러오는 중…';
+
+            fetch(<?php echo json_encode(
+                'course_student_answers.php?course_id=' . intval($course_id) .
+                '&user_id=' . rawurlencode($student_user_id),
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+            ); ?>, { credentials: 'same-origin' })
+                .then(function(response) {
+                    return response.json();
+                })
+                .then(function(answer) {
+                    if (!answer.ok) {
+                        throw new Error(answer.message);
+                    }
+                    answersState = 'done';
+                    sourceMap.answers = answer.text;
+                    answersStatus.textContent = answer.count > 0
+                        ? '답 ' + answer.count + '개'
+                        : '제출한 Notebook에 글로 쓴 답이 없습니다.';
+                    updateRecordSourcePreview();
+                })
+                .catch(function() {
+                    answersState = '';
+                    answersChoice.checked = false;
+                    answersStatus.textContent = '불러오지 못했습니다. 다시 눌러 주세요.';
+                    updateRecordSourcePreview();
+                });
+        });
 
         updateRecordSourcePreview();
 
