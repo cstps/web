@@ -375,6 +375,7 @@ include("template/$OJ_TEMPLATE/header.php");
                                     'material' => '학습 자료',
                                     'assignment' => '학습 과제',
                                     'notebook' => 'Notebook',
+                                    'codap' => '데이터 시각화',
                                     'data_analysis' => '데이터 분석',
                                     'simulation' => '시뮬레이션'
                                 );

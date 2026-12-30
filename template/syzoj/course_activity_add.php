@@ -42,6 +42,12 @@ $activity_add_cards = array(
         'chart line',
         'violet'
     ),
+    'codap' => array(
+        '데이터 시각화',
+        '마우스나 손가락으로 표의 열을 끌어 그래프를 만들고 해석을 씁니다.',
+        'chart bar',
+        'pink'
+    ),
 );
 ?>
 <link rel="stylesheet"
@@ -183,6 +189,11 @@ $activity_add_cards = array(
                     <p>
                         활동을 생성하면 Notebook 편집 화면으로 이동합니다.
                         셀을 작성하거나 ipynb 파일을 가져오고, CSV·Excel 자료를 등록할 수 있습니다.
+                    </p>
+                <?php elseif ($view_selected_activity_type === 'codap'): ?>
+                    <p>
+                        활동을 생성하면 편집 화면으로 이동합니다.
+                        학생이 볼 CSV를 등록하고, 그래프를 보고 답할 질문을 씁니다.
                     </p>
                 <?php endif; ?>
             </div>

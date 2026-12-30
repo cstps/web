@@ -223,7 +223,7 @@ function course_copy_create(PDO $db, array $course, array $lessons, array $activ
                 $skipped[] = $activity['title'] . ': ' . $reason;
                 continue;
             }
-        } elseif (in_array($type, array('material', 'assignment', 'simulation', 'notebook'), true)) {
+        } elseif (in_array($type, array('material', 'assignment', 'simulation', 'notebook', 'codap'), true)) {
             $to = course_copy_activity($db, $activity, $course_id, $lesson_id, $user);
             if ($type === 'material') {
                 course_copy_run($db, 'INSERT INTO course_material (activity_id, content_html)
@@ -236,6 +236,10 @@ function course_copy_create(PDO $db, array $course, array $lessons, array $activ
             } elseif ($type === 'simulation') {
                 course_copy_simulation($db, $from, $to, $user);
                 course_copy_exam($db, $from, $to, $user);
+            } elseif ($type === 'codap') {
+                course_copy_run($db, 'INSERT INTO course_codap (activity_id, questions_json, allow_submit, max_score, updated_by)
+                    SELECT ?, questions_json, allow_submit, max_score, ? FROM course_codap WHERE activity_id = ?', array($to, $user, $from));
+                course_copy_files($db, 'course_codap_file', $from, $to, $created);
             } else {
                 course_copy_run($db, 'INSERT INTO course_notebook (activity_id, content_json, allow_submit, updated_by)
                     SELECT ?, content_json, allow_submit, updated_by FROM course_notebook WHERE activity_id = ?', array($to, $from));

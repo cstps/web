@@ -1,0 +1,89 @@
+/* 데이터 시각화 활동 화면. 휴대전화부터 데스크톱까지 쓴다. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { --line: #d8dde3; --soft: #f5f7f9; --ink: #1f2933; --dim: #5b6773; --main: #0b6e99; --bad: #b3261e;
+    color: var(--ink); background: #fff; font: 16px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+h1 { margin: 0; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+h2 { margin: 24px 0 8px; font-size: 18px; }
+a { color: var(--main); }
+textarea, input[type=text] { width: 100%; padding: 8px 10px; border: 1px solid #8495a5; border-radius: 6px; background: #fff; color: inherit; font: inherit; }
+textarea { resize: vertical; }
+textarea[readonly] { background: var(--soft); }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 12px;
+    border: 1px solid #8495a5; border-radius: 6px; background: #fff; color: var(--ink); font: inherit; font-size: 15px;
+    line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.button:hover { background: var(--soft); }
+.button:disabled { opacity: .45; cursor: default; }
+.button.primary { border-color: var(--main); background: var(--main); color: #fff; }
+.button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #7cc0dd; outline-offset: 1px; }
+.dim { color: var(--dim); font-size: 14px; }
+.bad { color: var(--bad) !important; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.top .title { flex: 1 1 160px; min-width: 0; }
+.top .title span { display: block; color: var(--dim); font-size: 13px; line-height: 1.3; }
+#codap-status { color: var(--dim); font-size: 14px; }
+#codap-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #e6c976; background: #fff8e1; }
+#codap-notice span { flex: 1 1 240px; }
+
+/* 작업 화면: 왼쪽 CODAP, 오른쪽 질문 */
+.work-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.work-area { position: relative; display: flex; flex: 1 1 auto; min-height: 0; }
+.stage { position: relative; flex: 1 1 auto; min-width: 0; }
+#codap-frame { display: block; width: 100%; height: 100%; border: 0; }
+#codap-cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: #fff; color: var(--dim); text-align: center; }
+.side { flex: 0 0 340px; overflow-y: auto; padding: 4px 16px 24px; border-left: 1px solid var(--line); }
+.side .guide, .asked, .answer, .feedback { white-space: pre-wrap; overflow-wrap: anywhere; }
+.side label { display: block; margin: 0 0 16px; }
+.side label > span { display: block; margin-bottom: 4px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.asked { margin: 16px 0 4px; font-weight: 600; }
+.answer { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--soft); }
+.feedback { margin: 4px 0 0; padding: 8px 10px; border-radius: 6px; background: #eef6fa; }
+.tabs { display: none; }
+#codap-count:not(:empty) { margin-left: 4px; }
+details { margin-top: 16px; border-top: 1px solid var(--line); }
+summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+details ul, #codap-files { margin: 0; padding: 0; list-style: none; }
+details li { padding: 8px 0; border-top: 1px solid var(--line); }
+.number { width: 90px !important; }
+
+@media (max-width: 900px) {
+    .tabs { display: flex; gap: 6px; }
+    .tabs [aria-pressed=true] { border-color: var(--main); background: #e4f1f7; font-weight: 600; }
+    .work-area { display: block; }
+    .stage, .side { position: absolute; inset: 0; border: 0; background: #fff; }
+    /* 숨긴 동안에도 CODAP의 크기가 바뀌지 않게 자리는 그대로 둔다. */
+    body[data-show=graph] .side, body[data-show=side] .stage { visibility: hidden; }
+}
+@media (max-width: 560px) {
+    .top { gap: 6px; padding: 6px 8px; }
+    .top .title { flex-basis: 100%; order: -1; }
+    .top .title span { display: none; }
+    h1 { font-size: 16px; }
+}
+@media (pointer: coarse) { .button { min-height: 44px; } }
+
+/* 편집, 현황 화면 */
+.main { max-width: 860px; margin: 0 auto; padding: 16px 16px 48px; }
+.main.wide { max-width: 1200px; }
+.field { margin: 0 0 16px; }
+.field > label { display: block; margin-bottom: 4px; font-weight: 600; }
+.question { margin: 0 0 12px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.question .row { margin-bottom: 6px; }
+.question label { flex: 1; font-weight: 600; }
+#codap-files li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.savebar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); background: #fff; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { background: var(--soft); font-size: 14px; }
+.links .button { margin-right: 6px; }
+#codap-works { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-top: 24px; }
+.work { min-width: 0; padding: 0 16px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.work h2 { margin: 12px 0 0; }
+.work > p { margin: 0 0 8px; }
+.work img { display: block; max-width: 100%; height: auto; margin: 0 0 8px; border: 1px solid var(--line); }
+.work > div { margin-bottom: 12px; }

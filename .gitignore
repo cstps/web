@@ -2,6 +2,7 @@
 /include/*
 !/include/code_template_functions.inc.php
 !/include/contest_access.inc.php
+!/include/course_codap.inc.php
 !/include/course_content_sanitizer.inc.php
 !/include/course_file_upload.inc.php
 !/include/course_notebook.inc.php

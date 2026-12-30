@@ -3,7 +3,7 @@ $copy_escape = static function ($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 $copy_types = array(
-    'notebook' => 'Python Notebook', 'material' => '학습 자료', 'assignment' => '과제',
+    'notebook' => 'Python Notebook', 'codap' => '데이터 시각화', 'material' => '학습 자료', 'assignment' => '과제',
     'simulation' => '시뮬레이션', 'contest' => '온라인 채점'
 );
 include("template/$OJ_TEMPLATE/header.php");

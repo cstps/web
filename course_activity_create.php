@@ -68,7 +68,7 @@ if (
     $lesson_id <= 0 ||
     !in_array(
         $activity_type,
-        array('material', 'assignment', 'simulation', 'notebook'),
+        array('material', 'assignment', 'simulation', 'notebook', 'codap'),
         true
     ) ||
     $title === '' ||
@@ -299,6 +299,14 @@ P5JS;
         $insert_notebook->closeCursor();
     }
 
+    // codap 유형일 때 질문이 없는 시각화 활동 생성
+    if ($activity_type === 'codap') {
+        $dbh->prepare(
+            "INSERT INTO course_codap (activity_id, questions_json, updated_by)
+             VALUES (?, '[]', ?)"
+        )->execute(array($new_activity_id, $user_id));
+    }
+
     $dbh->commit();
     $transaction_started = false;
 
@@ -334,6 +342,11 @@ if ($activity_type === 'notebook') {
         "Location: course_notebook_edit.php?activity_id=" .
         $new_activity_id
     );
+    exit(0);
+}
+
+if ($activity_type === 'codap') {
+    header("Location: course_codap_edit.php?activity_id=" . $new_activity_id);
     exit(0);
 }
 

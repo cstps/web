@@ -712,7 +712,7 @@ include("template/$OJ_TEMPLATE/header.php");
                                             intval($view_course['status']) === 1 &&
                                             in_array(
                                                 $activity['activity_type'],
-                                                array('material', 'assignment', 'notebook'),
+                                                array('material', 'assignment', 'notebook', 'codap'),
                                                 true
                                             )
                                         ) {
@@ -720,8 +720,8 @@ include("template/$OJ_TEMPLATE/header.php");
                                             <a
                                                 class="ui mini teal basic button"
                                                 href="<?php
-                                                        echo $activity['activity_type'] === 'notebook'
-                                                            ? 'course_notebook_edit.php'
+                                                        echo in_array($activity['activity_type'], array('notebook', 'codap'), true)
+                                                            ? 'course_' . $activity['activity_type'] . '_edit.php'
                                                             : 'course_activity_edit.php';
                                                         ?>?activity_id=<?php
                                                                                             echo intval($activity['activity_id']);
@@ -731,16 +731,17 @@ include("template/$OJ_TEMPLATE/header.php");
                                                 $activity_edit_labels = array(
                                                     'material' => '자료 편집',
                                                     'assignment' => '과제 편집',
-                                                    'notebook' => 'Notebook 편집'
+                                                    'notebook' => 'Notebook 편집',
+                                                    'codap' => '시각화 편집'
                                                 );
                                                 echo $activity_edit_labels[$activity['activity_type']];
                                                 ?>
                                             </a>
 
-                                            <?php if ($activity['activity_type'] === 'notebook') { ?>
+                                            <?php if (in_array($activity['activity_type'], array('notebook', 'codap'), true)) { ?>
                                                 <a
                                                     class="ui mini blue basic button"
-                                                    href="course_notebook_submissions.php?activity_id=<?php
+                                                    href="course_<?= $activity['activity_type'] ?>_submissions.php?activity_id=<?php
                                                                                                         echo intval($activity['activity_id']);
                                                                                                         ?>">
                                                     <i class="tasks icon"></i>
@@ -1086,7 +1087,8 @@ include("template/$OJ_TEMPLATE/header.php");
                         'material' => '학습 자료',
                         'assignment' => '학습 과제',
                         'simulation' => '시뮬레이션',
-                        'notebook' => 'Notebook'
+                        'notebook' => 'Notebook',
+                        'codap' => '데이터 시각화'
                     );
 
                     $type = (string)$activity['activity_type'];
