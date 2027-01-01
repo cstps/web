@@ -1,0 +1,16 @@
+.staff-otp { max-width: 520px; min-height: 500px; margin: 0 auto; line-height: 1.6; }
+.staff-otp > .ui.header { text-align: center; }
+.staff-otp ol { margin: 0 0 1em; padding-left: 1.4em; }
+.staff-otp li { margin-bottom: .6em; }
+.staff-otp-qr { margin: .8em 0; text-align: center; }
+.staff-otp-qr canvas { width: 220px; height: 220px; max-width: 100%; }
+.staff-otp details code { font-size: 1.1em; word-break: break-word; }
+.staff-otp-check { font-weight: normal !important; cursor: pointer; }
+.staff-otp-check small, .staff-otp-help { display: block; color: #5f6368; }
+.staff-otp-help { margin-top: 1em; }
+.staff-otp-codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5em; margin: 1em 0; padding: 0; list-style: none; text-align: center; }
+.staff-otp-codes li { margin: 0; padding: .5em; border: 1px solid #d4d4d5; border-radius: 4px; }
+.staff-otp-codes code { font-size: 1.15em; }
+.staff-otp-state { display: grid; grid-template-columns: auto 1fr; gap: .4em 1.2em; margin: 0; }
+.staff-otp-state dt { font-weight: bold; }
+.staff-otp-state dd { margin: 0; }

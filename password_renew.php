@@ -6,7 +6,7 @@
 require_once __DIR__ . '/include/db_info.inc.php';
 require_once __DIR__ . '/include/setlang.php';
 require_once __DIR__ . '/include/permission_functions.inc.php';
-require_once __DIR__ . '/include/password_store.inc.php';
+require_once __DIR__ . '/include/staff_login.inc.php';
 
 header('Cache-Control: no-store');
 
@@ -36,8 +36,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
     if ($renew_error === '') {
         if (oj_password_save($user_id, $password)) {
-            oj_login_finish($user_id);
-            header('Location: /');
+            // 그사이 관리 권한이 생긴 계정이면 인증 번호를 먼저 확인한다.
+            $next = oj_login_next($user_id, false, $_SESSION[$OJ_NAME . '_password_renew']['staff'] ?? null);
+            header('Location: ' . ($next === false ? '/loginpage.php' : ($next === '' ? '/' : $next)));
             exit;
         }
         $renew_error = '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';

@@ -137,25 +137,32 @@ function oj_login_check($user_id, $password)
 }
 
 // 로그인을 끝낸다. 앞서 쓰던 세션의 내용은 남기지 않는다.
-function oj_login_finish($user_id)
+// $staff: 인증 번호까지 확인한 관리 권한 계정이면 배열(remember: 이 컴퓨터를 기억할지)
+function oj_login_finish($user_id, $staff = null)
 {
     global $OJ_NAME;
 
     $_SESSION = array();
     session_regenerate_id(true);
     $_SESSION[$OJ_NAME . '_user_id'] = $user_id;
+    if (is_array($staff)) {
+        $_SESSION[$OJ_NAME . '_staff_verified'] = true;
+        if (!empty($staff['remember'])) {
+            oj_staff_device_remember($user_id);
+        }
+    }
     oj_refresh_privilege_sessions($user_id);
     pdo_query('UPDATE users SET accesstime=NOW() WHERE user_id=?', $user_id);
 }
 
 // 새 비밀번호를 정할 때까지 로그인을 미룬다. 아직 로그인한 상태가 아니다.
-function oj_password_renew_start($user_id)
+function oj_password_renew_start($user_id, $staff = null)
 {
     global $OJ_NAME;
 
     $_SESSION = array();
     session_regenerate_id(true);
-    $_SESSION[$OJ_NAME . '_password_renew'] = array('user_id' => $user_id, 'time' => time());
+    $_SESSION[$OJ_NAME . '_password_renew'] = array('user_id' => $user_id, 'time' => time(), 'staff' => $staff);
 }
 
 function oj_password_renew_user()

@@ -228,6 +228,11 @@ if ($delete_result === false) {
     exit("사용자를 삭제할 수 없습니다.");
 }
 
+// 같은 아이디를 다시 만들 때 예전 인증 앱 등록이 남지 않게 한다.
+foreach (array("staff_otp", "staff_otp_recovery", "staff_otp_device", "staff_abroad") as $staff_table) {
+    pdo_query("DELETE FROM " . $staff_table . " WHERE user_id = ?", $user_id);
+}
+
 $remaining_user_rows =
     pdo_query(
         "

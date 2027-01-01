@@ -4,7 +4,7 @@ require_once("./include/cookie_helper.php"); // 안전 쿠키 헬퍼
 require_once("./include/setlang.php");
 require_once("./include/permission_functions.inc.php");
 require_once(__DIR__ . "/include/attempt_limiter.inc.php");
-require_once(__DIR__ . "/include/password_store.inc.php");
+require_once(__DIR__ . "/include/staff_login.inc.php");
 
 $use_cookie = false;
 $login = false;
@@ -84,6 +84,8 @@ if (($OJ_COOKIE_LOGIN ?? false) === true
 // 2) 폼 로그인 (쿠키로그인 미사용 시)
 // ------------------------------
 $vcode = "";
+$must_change_password = false;
+
 if (!$use_cookie) {
     if (isset($_POST['vcode']) && is_string($_POST['vcode'])) $vcode = trim($_POST['vcode']);
 
@@ -117,8 +119,6 @@ if (!$use_cookie) {
         exit(0);
     }
 
-    $must_change_password = false;
-
     if ($OJ_LOGIN_MOD === "hustoj") {
         $login_user = oj_login_check($user_id, $password);
         $login = $login_user ? (string)$login_user['user_id'] : false;
@@ -129,13 +129,6 @@ if (!$use_cookie) {
 
     if ($login) {
         oj_attempt_clear('login', $attempt_key);
-
-        // 새 비밀번호를 정하기 전에는 로그인을 끝내지 않는다.
-        if ($must_change_password) {
-            oj_password_renew_start($login);
-            header('Location: /password_renew.php');
-            exit(0);
-        }
     } else {
         oj_attempt_failed('login', $attempt_key, 300);
     }
@@ -145,8 +138,18 @@ if (!$use_cookie) {
 // 3) 로그인 성공 처리
 // ------------------------------
 if ($login) {
-    // 세션 번호를 새로 만들고, 지금 살아 있는 권한만 다시 불러온다.
-    oj_login_finish($login);
+    // 관리 권한 계정은 인증 번호를, 비밀번호를 바꿔야 하는 계정은 새 비밀번호를 먼저 확인한다.
+    $login_next = oj_login_next($login, $must_change_password);
+
+    if ($login_next === false) {
+        http_response_code(403);
+        echo "<script>alert('해외에서는 이 계정으로 로그인할 수 없습니다.');history.go(-1);</script>";
+        exit(0);
+    }
+    if ($login_next !== '') {
+        header('Location: ' . $login_next);
+        exit(0);
+    }
 
     // 장기 로그인 쿠키
     if ($OJ_LONG_LOGIN) {

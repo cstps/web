@@ -110,6 +110,9 @@ $header_is_course_manage_page =
                             <a class="item" href="/mail.php"><?php echo $MSG_Message_Send; ?></a>
                             <a class="item" href="/modifypage.php"><i
                                     class="edit icon"></i><?php echo $MSG_REG_INFO; ?></a>
+                            <?php if (!empty($_SESSION[$OJ_NAME . '_staff_verified'])) { ?>
+                                <a class="item" href="/staff_otp.php"><i class="lock icon"></i>로그인 보호</a>
+                            <?php } ?>
                             <?php if ($OJ_SaaS_ENABLE) { ?>
                                 <?php if ($_SERVER['HTTP_HOST'] == $DOMAIN)
                                     echo  "<a class='item' href='http://" .  $_SESSION[$OJ_NAME . '_' . 'user_id'] . ".$DOMAIN'><i class='globe icon' ></i>MyOJ</a>"; ?>

@@ -3,6 +3,7 @@
 require_once("./include/db_info.inc.php");
 require_once("./include/setlang.php");
 require_once("./include/permission_functions.inc.php");
+require_once("./include/staff_login.inc.php");
 
 $view_title = "권한 정보 새로고침";
 
@@ -30,6 +31,15 @@ if ($user_id === "") {
         "/error.php"
     );
 
+    exit(0);
+}
+
+
+// 로그인한 뒤에 관리 권한을 받은 계정은 인증 번호를 확인하도록 다시 로그인하게 한다.
+if (empty($_SESSION[$OJ_NAME . '_staff_verified']) && oj_staff_is($user_id)) {
+    $_SESSION = array();
+    session_regenerate_id(true);
+    header("Location: /loginpage.php");
     exit(0);
 }
 
