@@ -264,27 +264,6 @@
                                         $_SERVER['REMOTE_ADDR']
                                         ?? '';
 
-                                if (
-                                        !empty(
-                                                $_SERVER[
-                                                        'HTTP_X_FORWARDED_FOR'
-                                                ]
-                                        )
-                                ) {
-                                        $tmp_ip =
-                                                explode(
-                                                        ',',
-                                                        $_SERVER[
-                                                                'HTTP_X_FORWARDED_FOR'
-                                                        ]
-                                                );
-
-                                        $ip =
-                                                trim(
-                                                        (string)$tmp_ip[0]
-                                                );
-                                }
-
                                 $sql =
                                         "INSERT INTO reply
                                         (

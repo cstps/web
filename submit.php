@@ -614,11 +614,6 @@ safe_setcookie('lastlang', (string)$language, time() + 360000, "/");
 
 // (9) 클라이언트 IP
 $ip = $_SERVER['REMOTE_ADDR'];
-if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-    $REMOTE_ADDR = $_SERVER['HTTP_X_FORWARDED_FOR'];
-    $tmp_ip = explode(',', $REMOTE_ADDR);
-    $ip = htmlentities($tmp_ip[0], ENT_QUOTES, "UTF-8");
-}
 
 // (10) 제출간격 제한
 //

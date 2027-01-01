@@ -157,11 +157,6 @@ if (isset($_POST['prefix'])) {
                         $school = 'your_own_school';
 
                         $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
-                        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-                            $REMOTE_ADDR = $_SERVER['HTTP_X_FORWARDED_FOR'];
-                            $tmp_ip = explode(',', $REMOTE_ADDR);
-                            $ip = htmlentities($tmp_ip[0], ENT_QUOTES, 'UTF-8');
-                        }
 
                         // nick 길이 확장
                         if (function_exists('mb_strlen')) {
