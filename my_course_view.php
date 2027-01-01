@@ -5,6 +5,7 @@ require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_todo.inc.php');
 
 $view_title = "내 수업";
 
@@ -378,6 +379,44 @@ foreach ($view_student_lesson_groups as &$group) {
 }
 
 unset($group);
+
+
+// ============================================================
+// 8-1. 할 일
+//
+// 평가나 수행모드 중, 종료된 수업에서는 보이지 않는다.
+// 모으지 못해도 수업 화면은 그대로 보인다.
+// ============================================================
+
+$view_todo = null;
+
+try {
+    if (
+        intval($view_course['status']) === 1 &&
+        !course_should_hide_submitted_code($user_id)
+    ) {
+        $todo_contests = array();
+
+        foreach ($view_student_lesson_groups as $group) {
+            foreach ($group['activities'] as $activity) {
+                if (isset($activity['contest_learning'])) {
+                    $todo_contests[] = array(
+                        'lesson_no' => $group['lesson']['lesson_no'],
+                        'title' => $activity['display_title']
+                    ) + $activity['contest_learning'];
+                }
+            }
+        }
+
+        $view_todo = array(
+            'feedback' => course_todo_feedback($course_id, $user_id),
+            'work' => course_todo_work($course_id, $user_id, $todo_contests)
+        );
+    }
+} catch (Throwable $e) {
+    error_log('[course_todo] ' . $e->getMessage());
+    $view_todo = null;
+}
 
 
 // ============================================================

@@ -9,6 +9,7 @@ require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_codap.inc.php');
+require_once('./include/course_todo.inc.php');
 
 exam_lock_enforce();
 
@@ -46,6 +47,10 @@ try {
             'submissions' => $view_access === 'student'
                 ? course_codap_student_submissions($view_codap, $user_id) : array()
         );
+
+        if ($view_access === 'student' && !notebook_problem_is($view_codap)) {
+            course_todo_seen($activity_id, $user_id);
+        }
     }
 } catch (Throwable $e) {
     error_log('[course_codap_view] ' . $e->getMessage());

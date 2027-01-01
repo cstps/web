@@ -7,6 +7,7 @@ require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
 require_once('./include/course_notebook.inc.php');
 require_once('./include/course_notebook_work.inc.php');
+require_once('./include/course_todo.inc.php');
 
 $view_title = 'Notebook';
 
@@ -83,6 +84,11 @@ try {
                 course_notebook_submissions($activity_id, $user_id, $context), $activity_id, $user_id
             )
         );
+
+        // 평가 중에는 예전 점수와 의견이 보이지 않으므로 본 것으로 기억하지 않는다.
+        if (!notebook_problem_is($view_notebook) && !course_should_hide_submitted_code($user_id)) {
+            course_todo_seen($activity_id, $user_id);
+        }
     }
 } catch (Throwable $e) {
     error_log('[course_notebook_view] ' . $e->getMessage());

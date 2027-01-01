@@ -1,0 +1,16 @@
+/* 학생 수업 화면의 ‘할 일’ */
+.course-todo { margin: 0 0 1.5rem; padding: 16px 18px; border: 1px solid #bfdbfe; border-radius: 10px; background: #f8fbff; }
+.course-todo h3 { margin: 0 0 8px; font-size: 1.15rem; }
+.course-todo h4 { margin: 12px 0 2px; color: #475569; font-size: 0.95rem; }
+.course-todo p { margin: 0; color: #475569; }
+.course-todo-list { margin: 0; padding: 0; list-style: none; }
+.course-todo-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0 8px 12px; border-left: 4px solid #cbd5e1; margin: 6px 0; }
+.course-todo-list li.is-new { border-left-color: #2563eb; }
+.course-todo-list li.is-soon { border-left-color: #d97706; }
+.course-todo-list li.is-late { border-left-color: #dc2626; }
+.course-todo-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.course-todo-text span { display: block; color: #52606d; font-size: 0.9rem; }
+.course-todo-list li.is-soon .course-todo-text span { color: #92400e; }
+.course-todo-list li.is-late .course-todo-text span { color: #b91c1c; }
+.course-todo-list .ui.button { flex: none; margin: 0; }
+.course-todo summary { padding: 8px 0; cursor: pointer; color: #1d4ed8; }
