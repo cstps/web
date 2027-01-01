@@ -4,6 +4,7 @@ require_once("./include/cookie_helper.php"); // 안전 쿠키 헬퍼
 require_once("./include/setlang.php");
 require_once("./include/permission_functions.inc.php");
 require_once(__DIR__ . "/include/attempt_limiter.inc.php");
+require_once(__DIR__ . "/include/password_store.inc.php");
 
 $use_cookie = false;
 $login = false;
@@ -98,7 +99,9 @@ if (!$use_cookie) {
     }
 
     $view_errors = "";
-    require_once("./include/login-" . $OJ_LOGIN_MOD . ".php");
+    if ($OJ_LOGIN_MOD !== "hustoj") {
+        require_once("./include/login-" . $OJ_LOGIN_MOD . ".php");
+    }
 
     $user_id  = isset($_POST['user_id'])  && is_string($_POST['user_id'])  ? $_POST['user_id']  : "";
     $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : "";
@@ -114,10 +117,25 @@ if (!$use_cookie) {
         exit(0);
     }
 
-    $login = check_login($user_id, $password); // 성공 시 user_id, 실패 시 false
+    $must_change_password = false;
+
+    if ($OJ_LOGIN_MOD === "hustoj") {
+        $login_user = oj_login_check($user_id, $password);
+        $login = $login_user ? (string)$login_user['user_id'] : false;
+        $must_change_password = $login_user && !empty($login_user['must_change_password']);
+    } else {
+        $login = check_login($user_id, $password); // 성공 시 user_id, 실패 시 false
+    }
 
     if ($login) {
         oj_attempt_clear('login', $attempt_key);
+
+        // 새 비밀번호를 정하기 전에는 로그인을 끝내지 않는다.
+        if ($must_change_password) {
+            oj_password_renew_start($login);
+            header('Location: /password_renew.php');
+            exit(0);
+        }
     } else {
         oj_attempt_failed('login', $attempt_key, 300);
     }
@@ -127,25 +145,8 @@ if (!$use_cookie) {
 // 3) 로그인 성공 처리
 // ------------------------------
 if ($login) {
-    // 세션 고정 공격 방지: 로그인할 때마다 세션 번호를 새로 만든다.
-    session_regenerate_id(true);
-
-    $_SESSION[$OJ_NAME . '_' . 'user_id'] = $login;
-
-    // 활성 권한을 공통 함수로 다시 로딩
-    //
-    // 기존 세션에 남아 있을 수 있는 전역 권한,
-    // c{cid}, m{cid}, s{pid}를 먼저 제거한 뒤
-    // privilege.defunct='N'인 현재 권한만 다시 등록한다.
-    oj_refresh_privilege_sessions($login);
-
-    // 접속시간 갱신
-    pdo_query(
-        "UPDATE `users`
-         SET `accesstime` = NOW()
-         WHERE `user_id` = ?",
-        $login
-    );
+    // 세션 번호를 새로 만들고, 지금 살아 있는 권한만 다시 불러온다.
+    oj_login_finish($login);
 
     // 장기 로그인 쿠키
     if ($OJ_LONG_LOGIN) {

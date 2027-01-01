@@ -7,6 +7,7 @@
 	$view_title= "Welcome To Online Judge";
 	require_once("./include/check_post_key.php");
 	require_once("./include/my_func.inc.php");
+	require_once("./include/password_store.inc.php");
 if(
 		(isset($OJ_EXAM_CONTEST_ID)&&$OJ_EXAM_CONTEST_ID>0)||
 		(isset($OJ_ON_SITE_CONTEST_ID)&&$OJ_ON_SITE_CONTEST_ID>0)
@@ -27,19 +28,15 @@ $password=$_POST['old-password'];
 $sql="SELECT `user_id`,`password` FROM `users` WHERE `user_id`=?";
 $result=pdo_query($sql,$user_id);
  $row=$result[0];
-if ($row && pwCheck($password,$row['password'])) $rows_cnt = 1;
+if ($row && oj_password_verify($password,$row['password'])) $rows_cnt = 1;
 else $rows_cnt = 0;
 if ($rows_cnt==0){
 	$err_str=$err_str."옛날 비밀번호가 틀렸습니다.";
 	$err_cnt++;
 }
-$len=strlen($_POST['new1-password']);
-if ($len<6 && $len>0){
-	$err_cnt++;
-	$err_str=$err_str."비밀번호는 6자 이상이어야 합니다.\\n";
-}else if (strcmp($_POST['new1-password'],$_POST['new2-password'])!=0){
-	$err_str=$err_str."새 비밀번호가 서로 다릅니다.";
-	$err_cnt++;
+if ($err_cnt==0){
+	$err_str=oj_password_problem($user_id,$_POST['new1-password'] ?? '',$_POST['new2-password'] ?? '',$row['password']);
+	if ($err_str!=="") $err_cnt++;
 }
 if ($err_cnt>0){
 	print "<script language='javascript'>\n";
@@ -49,14 +46,10 @@ if ($err_cnt>0){
 	exit(0);
 	
 }
-if (strlen($_POST['new1-password'])==0) $password=pwGen($_POST['old-password']);
-else $password=pwGen($_POST['new1-password']);
-$sql="UPDATE `users` SET"
-."`password`=?";
-$sql.="WHERE `user_id`=?";
-//echo $sql;
-//exit(0);
-pdo_query($sql,$password,$user_id);
+if (!oj_password_save($user_id,$_POST['new1-password'])) {
+	http_response_code(500);
+	exit("비밀번호를 저장하지 못했습니다.");
+}
 ?>
 <script>
     alert("비밀번호를 바꾸었습니다.");

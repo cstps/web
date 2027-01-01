@@ -25,6 +25,7 @@ require_once(
 require_once(
     __DIR__ . "/../include/my_func.inc.php"
 );
+require_once(__DIR__ . "/../include/password_store.inc.php");
 
 // POST 입력값은 문자열만 허용한다.
 foreach (
@@ -168,9 +169,9 @@ if (!$is_admin) {
 $current_password_hash =
     (string)$user_rows[0]["password"];
 
-if (!pwCheck($password, $current_password_hash)) {
+if (!oj_password_verify($password, $current_password_hash)) {
     $password_hash =
-        pwGen($password);
+        oj_password_hash($password);
 
     if ($is_admin) {
         $update_result =

@@ -30,6 +30,7 @@ $gen_success = false;
 if (isset($_POST['prefix'])) {
     require_once("../include/check_post_key.php");
     require_once("../include/my_func.inc.php");
+    require_once(__DIR__ . "/../include/password_store.inc.php");
 
     $prefix = isset($_POST['prefix']) ? $_POST['prefix'] : '';
 
@@ -150,7 +151,7 @@ if (isset($_POST['prefix'])) {
                            . '</tr>';
 
                         // 실제 저장 비밀번호
-                        $password = pwGen($plain_password);
+                        $password = oj_password_hash($plain_password);
 
                         $email  = 'your_own_email@internet';
                         $school = 'your_own_school';

@@ -7,6 +7,7 @@
 	$view_title= "Welcome To Online Judge";
 	require_once("./include/check_post_key.php");
 	require_once("./include/my_func.inc.php");
+	require_once("./include/password_store.inc.php");
 if(
 		(isset($OJ_EXAM_CONTEST_ID)&&$OJ_EXAM_CONTEST_ID>0)||
 		(isset($OJ_ON_SITE_CONTEST_ID)&&$OJ_ON_SITE_CONTEST_ID>0)
@@ -18,33 +19,31 @@ if(
 $err_str="";
 $err_cnt=0;
 $len;
+if (empty($_SESSION[$OJ_NAME.'_'.'user_id'])) {
+	header("Location: ./loginpage.php");
+	exit(0);
+}
 $user_id=$_SESSION[$OJ_NAME.'_'.'user_id'];
-$email=trim($_POST['email']);
-$school=trim($_POST['school']);
-$nick=trim($_POST['nick']);
-$len=strlen($nick);
-if ($len>50){
-	$err_str=$err_str."Nick Name Too Long!";
-	$err_cnt++;
-}else if ($len==0) $nick=$user_id;
+// 별명과 이메일은 이 화면에서 바꾸지 않는다.
 $password=$_POST['opassword'];
 $sql="SELECT `user_id`,`password` FROM `users` WHERE `user_id`=?";
 $result=pdo_query($sql,$user_id);
  $row=$result[0];
-if ($row && pwCheck($password,$row['password'])) $rows_cnt = 1;
+if ($row && oj_password_verify($password,$row['password'])) $rows_cnt = 1;
 else $rows_cnt = 0;
 
 if ($rows_cnt==0){
-	$err_str=$err_str."Old Password Wrong";
+	$err_str=$err_str."지금 비밀번호가 틀렸습니다.\\n";
 	$err_cnt++;
 }
-$len=strlen($_POST['npassword']);
-if ($len<6 && $len>0){
-	$err_cnt++;
-	$err_str=$err_str."Password should be Longer than 6!\\n";
-}else if (strcmp($_POST['npassword'],$_POST['rptpassword'])!=0){
-	$err_str=$err_str."Two Passwords Not Same!";
-	$err_cnt++;
+// 새 비밀번호를 비워 두면 비밀번호는 그대로 둔다.
+$new_password=(string)($_POST['npassword'] ?? '');
+if ($err_cnt==0 && ($new_password!=="" || ($_POST['rptpassword'] ?? '')!=="")){
+	$problem=oj_password_problem($user_id,$new_password,$_POST['rptpassword'] ?? '',$row['password']);
+	if ($problem!==""){
+		$err_str=$err_str.$problem."\\n";
+		$err_cnt++;
+	}
 }
 $len=strlen($_POST['school']);
 if ($len>100){
@@ -54,16 +53,11 @@ if ($len>100){
 $school = trim($_POST['school']);
 $allowed_schools = json_decode(file_get_contents(__DIR__ . '/school_list.json'), true);
 
-if (!in_array($school, $allowed_schools)) {
+if ($school !== '' && !in_array($school, $allowed_schools)) {
   $err_str .= "허용되지 않은 학교입니다!\\n";
   $err_cnt++;
 }
 
-$len=strlen($_POST['email']);
-if ($len>100){
-	$err_str=$err_str."Email Too Long!";
-	$err_cnt++;
-}
 if ($err_cnt>0){
 	print "<script language='javascript'>\n";
 	echo "alert('";
@@ -72,22 +66,8 @@ if ($err_cnt>0){
 	exit(0);
 	
 }
-if (strlen($_POST['npassword'])==0) $password=pwGen($_POST['opassword']);
-else $password=pwGen($_POST['npassword']);
-$nick=htmlentities ($nick,ENT_QUOTES,"UTF-8");
 $school=(htmlentities ($school,ENT_QUOTES,"UTF-8"));
-$email=(htmlentities ($email,ENT_QUOTES,"UTF-8"));
-$sql="UPDATE `users` SET"
-."`password`=?,"
-."`nick`=?,"
-."`school`=?,"
-."`email`=?"
-."WHERE `user_id`=?"
-;
-//echo $sql;
-//exit(0);
-pdo_query($sql,$password,$nick,$school,$email,$user_id);
-$sql="update solution set nick=? where user_id=?";
-pdo_query($sql,$nick,$user_id);
+pdo_query("UPDATE `users` SET `school`=? WHERE `user_id`=?",$school,$user_id);
+if ($new_password!=="") oj_password_save($user_id,$new_password);
 header("Location: ./");
 ?>

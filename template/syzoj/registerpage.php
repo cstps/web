@@ -50,7 +50,7 @@
                 <div class="two fields">
                     <div class="field">
                     <label class="ui header">비밀번호*</label>
-                      <input name="password" placeholder="6글자 이상" type="password">
+                      <input name="password" placeholder="영문자와 숫자를 넣어 8자 이상" type="password">
                     </div>
                     <div class="field">
                       <label class="ui header">비밀번호확인*</label>

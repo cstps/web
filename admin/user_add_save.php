@@ -25,6 +25,9 @@ require_once(
 require_once(
     __DIR__ . "/../include/my_func.inc.php"
 );
+require_once(__DIR__ . "/../include/password_store.inc.php");
+// 비밀번호를 안전하게 저장하는 데 한 명당 0.1초쯤 걸린다.
+set_time_limit(300);
 
 $raw_user_list =
     isset($_POST["user_list"])
@@ -380,7 +383,7 @@ foreach ($lines as $index => $line) {
     }
 
     $password_hash =
-        pwGen($plain_password);
+        oj_password_hash($plain_password);
 
     $insert_result =
         pdo_query(

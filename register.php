@@ -20,6 +20,7 @@ if( $row['register']==0) { // 회원가입 off인 경우
 	exit(0);
 }
 require_once("./include/my_func.inc.php");
+require_once("./include/password_store.inc.php");
 if(isset($OJ_CSRF)&&$OJ_CSRF)require_once("./include/csrf_check.php");
 $err_str="";
 $err_cnt=0;
@@ -56,14 +57,10 @@ if ($len>50){
 	$err_str=$err_str."별명이 너무 길어요!\\n";
 	$err_cnt++;
 }else if ($len==0) $nick=$user_id;
-if (strcmp($_POST['password'],$_POST['rptpassword'])!=0){
-	$err_str=$err_str."$MSG_WARNING_REPEAT_PASSWORD_DIFF!\\n";
+$password_problem=oj_password_problem($user_id,$_POST['password'] ?? '',$_POST['rptpassword'] ?? '');
+if ($password_problem!==""){
 	$err_cnt++;
-	
-}
-if (strlen($_POST['password'])<6){
-	$err_cnt++;
-	$err_str=$err_str."$MSG_WARNING_PASSWORD_SHORT \\n";
+	$err_str=$err_str.$password_problem."\\n";
 }
 
 $school = trim($_POST['school']);
@@ -99,7 +96,7 @@ if ($err_cnt>0){
 	print "');\n location.href = 'https://1024.kr/registerpage.php';\n</script>";
 	exit(0);
 }
-$password=pwGen($_POST['password']);
+$password=oj_password_hash($_POST['password']);
 $sql="SELECT `user_id` FROM `users` WHERE `users`.`user_id` = ?";
 $result=pdo_query($sql,$user_id);
 $rows_cnt=count($result);
@@ -119,15 +116,6 @@ $nick=(htmlentities ($nick,ENT_QUOTES,"UTF-8"));
 $school=(htmlentities ($school,ENT_QUOTES,"UTF-8"));
 // $email=(htmlentities ($email,ENT_QUOTES,"UTF-8"));
 $ip = ($_SERVER['REMOTE_ADDR']);
-if (isset($_SERVER['HTTP_X_FORWARDED_FOR'])&&!empty(trim($_SERVER['HTTP_X_FORWARDED_FOR']))) {
-    $REMOTE_ADDR = $_SERVER['HTTP_X_FORWARDED_FOR'];
-    $tmp_ip = explode(',', $REMOTE_ADDR);
-    $ip = (htmlentities($tmp_ip[0], ENT_QUOTES, "UTF-8"));
-} else if (isset($_SERVER['HTTP_X_REAL_IP'])&&!empty(trim($_SERVER['HTTP_X_REAL_IP']))) {
-    $REMOTE_ADDR = $_SERVER['HTTP_X_REAL_IP'];
-    $tmp_ip = explode(',', $REMOTE_ADDR);
-    $ip = (htmlentities($tmp_ip[0], ENT_QUOTES, "UTF-8"));
-}
 if(isset($OJ_REG_NEED_CONFIRM)&&$OJ_REG_NEED_CONFIRM) $defunct="Y";
 else $defunct="N";
 $sql="INSERT INTO `users`("
