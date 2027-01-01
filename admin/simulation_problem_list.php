@@ -237,7 +237,7 @@ try {
 require(__DIR__ . '/admin-layout-start.php');
 ?>
 <link rel="stylesheet" href="/template/syzoj/css/course-visibility.css?v=1">
-<link rel="stylesheet" href="/template/syzoj/css/problem-list.css?v=1">
+<link rel="stylesheet" href="/template/syzoj/css/problem-list.css?v=2">
 <div class="admin-page">
     <?php problem_tabs_admin('drawing'); ?>
     <div class="admin-page-header">
@@ -404,5 +404,5 @@ require(__DIR__ . '/admin-layout-start.php');
         <?php endif; ?>
     </section>
 </div>
-<script src="/template/syzoj/js/problem-switch.js?v=1" defer></script>
+<script src="/template/syzoj/js/problem-switch.js?v=2" defer></script>
 <?php require(__DIR__ . '/admin-layout-end.php'); ?>

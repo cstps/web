@@ -56,7 +56,7 @@ require(
             </h1>
 
             <div class="admin-page-description">
-                문제 내용과 채점 조건, 문제 재사용 정책을 설정합니다.
+                문제 내용과 채점 조건, 교사 공유를 설정합니다.
             </div>
         </div>
 
@@ -425,7 +425,7 @@ require(
                 <div class="admin-form-field">
 
                     <label class="admin-form-label">
-                        다른 대회에서 문제 사용
+                        교사 공유
                     </label>
 
                     <div class="admin-choice-group">
@@ -435,11 +435,10 @@ require(
                             <input
                                 type="radio"
                                 name="allow_reuse"
-                                value="1"
-                                checked>
+                                value="1">
 
                             <span>
-                                재사용 허용
+                                공유
                             </span>
 
                         </label>
@@ -450,10 +449,11 @@ require(
                             <input
                                 type="radio"
                                 name="allow_reuse"
-                                value="0">
+                                value="0"
+                                checked>
 
                             <span>
-                                재사용 제한
+                                공유 안 함
                             </span>
 
                         </label>
@@ -461,8 +461,8 @@ require(
                     </div>
 
                     <div class="admin-form-help">
-                        재사용 제한 시 다른 사용자가 이 문제를 새로운 대회나
-                        수업 차시에 추가할 수 없습니다.
+                        공유하면 다른 교사가 이 문제를 복사해 자기 문제로 고칠 수 있고, 테스트 데이터도 함께 넘어갑니다.
+                        회원에게 공개한 문제는 다른 교사가 자기 대회나 수업 차시에 그대로 넣을 수도 있습니다.
                     </div>
 
                 </div>

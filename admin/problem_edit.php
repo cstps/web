@@ -212,6 +212,13 @@ $admin_page_access_allowed = true;
         ) !== '';
     ?>
 
+      <?php if (is_string($_GET['copied'] ?? null)) { ?>
+        <div class="admin-card" role="status">
+          내 문제로 복사했습니다. 테스트 데이터 파일 <?php echo intval($_GET['copied']); ?>개를 함께 옮겼고,
+          비공개이고 공유하지 않는 상태입니다. 원본은 바뀌지 않습니다.
+        </div>
+      <?php } ?>
+
       <div class="admin-page-header">
 
         <div>
@@ -220,7 +227,7 @@ $admin_page_access_allowed = true;
           </h1>
 
           <div class="admin-page-description">
-            문제 #<?php echo $id; ?>의 내용과 채점 조건, 문제 재사용 정책을 수정합니다.
+            문제 #<?php echo $id; ?>의 내용과 채점 조건, 교사 공유를 수정합니다.
           </div>
         </div>
 
@@ -622,7 +629,7 @@ $admin_page_access_allowed = true;
             <div class="admin-form-field">
 
               <label class="admin-form-label">
-                다른 대회에서 문제 사용
+                교사 공유
               </label>
 
               <div class="admin-choice-group">
@@ -640,7 +647,7 @@ $admin_page_access_allowed = true;
                     ?>>
 
                   <span>
-                    재사용 허용
+                    공유
                   </span>
 
                 </label>
@@ -659,7 +666,7 @@ $admin_page_access_allowed = true;
                     ?>>
 
                   <span>
-                    재사용 제한
+                    공유 안 함
                   </span>
 
                 </label>
@@ -667,8 +674,8 @@ $admin_page_access_allowed = true;
               </div>
 
               <div class="admin-form-help">
-                재사용 제한 시 다른 사용자가 이 문제를 새로운 대회나
-                수업 차시에 추가할 수 없습니다.
+                공유하면 다른 교사가 이 문제를 복사해 자기 문제로 고칠 수 있고, 테스트 데이터도 함께 넘어갑니다.
+                회원에게 공개한 문제는 다른 교사가 자기 대회나 수업 차시에 그대로 넣을 수도 있습니다.
               </div>
 
             </div>

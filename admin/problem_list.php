@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/admin-init.php';
 require_once __DIR__ . '/../include/problem_tabs.inc.php';
+require_once __DIR__ . '/../include/course_notebook.inc.php';
 
 
 if (!oj_can_view_admin_problems()) {
@@ -23,8 +24,14 @@ $admin_page_title = '코딩 문제';
 $admin_active_menu = 'problem_list';
 
 require_once __DIR__ . '/admin-layout-start.php';
+
+// admin-csrf-fields가 있으면 관리자 화면의 스크립트가 폼마다 csrf.php를 따로 부르지 않는다.
+$problem_token = '<span class="admin-csrf-fields" hidden><input type="hidden" name="token" value="' .
+  htmlspecialchars(course_notebook_token(), ENT_QUOTES, 'UTF-8') . '"></span>';
 ?>
 
+<link rel="stylesheet" href="/template/syzoj/css/course-visibility.css?v=1">
+<link rel="stylesheet" href="/template/syzoj/css/problem-list.css?v=2">
 <div class="admin-page">
 
   <?php problem_tabs_admin('coding'); ?>
@@ -37,7 +44,7 @@ require_once __DIR__ . '/admin-layout-start.php';
       </h1>
 
       <div class="admin-page-description">
-        등록된 문제를 검색하고 수정하거나 대회에 사용할 수 있습니다.
+        등록된 문제를 검색하고 수정하거나 대회에 사용할 수 있습니다. 회원 공개와 교사 공유는 누르면 바로 저장됩니다.
       </div>
     </div>
 
@@ -66,10 +73,10 @@ require_once __DIR__ . '/admin-layout-start.php';
 
   // 기본값은 "내가 만든 문제"
   // ?scope=all 일 때만 전체 문제 표시
-  $show_my = !(
-    isset($_GET['scope']) &&
-    $_GET['scope'] === 'all'
-  );
+  // ?scope=shared 는 다른 교사가 공유한 문제
+  $scope = $_GET['scope'] ?? '';
+  $scope = in_array($scope, array('all', 'shared'), true) ? $scope : '';
+  $show_my = $scope === '';
 
   $keyword_raw = isset($_GET['keyword'])
     ? trim($_GET['keyword'])
@@ -77,7 +84,8 @@ require_once __DIR__ . '/admin-layout-start.php';
 
   $show_archived =
     isset($_GET['archived']) &&
-    $_GET['archived'] === '1';
+    $_GET['archived'] === '1' &&
+    $scope !== 'shared';
 
   // 보관 목록에서는 대회·공지에 문제를 선택해 추가하지 않습니다.
   $can_select_problems =
@@ -91,9 +99,13 @@ require_once __DIR__ . '/admin-layout-start.php';
   // 내가 만든 문제
   // ============================================================
 
-  if ($show_my) {
+  if ($scope === 'shared') {
+    $where[] = 'p.allow_reuse = 1';
+  }
 
-    $where[] = "
+  if ($show_my || $scope === 'shared') {
+
+    $where[] = ($show_my ? '' : 'NOT ') . "
             EXISTS (
                 SELECT 1
                 FROM privilege pr
@@ -212,6 +224,8 @@ require_once __DIR__ . '/admin-layout-start.php';
             p.in_date,
             p.defunct,
             p.allow_reuse,
+            p.creator,
+            p.copied_from,
             p.is_archived
         FROM problem p
         $where_sql
@@ -236,7 +250,7 @@ require_once __DIR__ . '/admin-layout-start.php';
   }
 
   if (!$show_my) {
-    $pagination_params['scope'] = 'all';
+    $pagination_params['scope'] = $scope;
   }
 
   if ($keyword_raw !== '') {
@@ -280,7 +294,7 @@ require_once __DIR__ . '/admin-layout-start.php';
         <input
           type="hidden"
           name="scope"
-          value="all">
+          value="<?php echo $scope; ?>">
       <?php
       }
       ?>
@@ -316,19 +330,19 @@ require_once __DIR__ . '/admin-layout-start.php';
 
 
     <div class="admin-filter-tabs">
-      <a
-        class="admin-filter-tab <?php echo $show_my ? 'active' : ''; ?>"
-        href="problem_list.php<?php echo $show_archived ? '?archived=1' : ''; ?>">
-        내가 만든 문제
-      </a>
-
-      <a
-        class="admin-filter-tab <?php echo !$show_my ? 'active' : ''; ?>"
-        href="problem_list.php?scope=all<?php echo $show_archived ? '&amp;archived=1' : ''; ?>">
-        전체 문제
-      </a>
+      <?php foreach (array('' => '내가 만든 문제', 'shared' => '공유받은 문제', 'all' => '전체 문제') as $key => $label) {
+        $query = http_build_query(array_filter(array(
+          'scope' => $key, 'archived' => $show_archived && $key !== 'shared' ? '1' : ''
+        )));
+      ?>
+        <a
+          class="admin-filter-tab<?php echo $key === $scope ? ' active' : ''; ?>"
+          href="problem_list.php<?php echo $query !== '' ? '?' . htmlspecialchars($query, ENT_QUOTES, 'UTF-8') : ''; ?>"><?php echo $label; ?></a>
+      <?php } ?>
     </div>
 
+    <?php // 다른 교사가 보관한 문제는 공유받을 수 없다. ?>
+    <?php if ($scope !== 'shared') { ?>
     <div class="admin-filter-tabs">
       <a
         class="admin-filter-tab <?php echo !$show_archived ? 'active' : ''; ?>"
@@ -342,6 +356,7 @@ require_once __DIR__ . '/admin-layout-start.php';
         보관 목록
       </a>
     </div>
+    <?php } ?>
 
   </div>
 
@@ -552,7 +567,7 @@ require_once __DIR__ . '/admin-layout-start.php';
 
     <div class="admin-table-wrap">
 
-      <table class="admin-table">
+      <table class="admin-table problem-list">
 
         <thead>
 
@@ -586,11 +601,11 @@ require_once __DIR__ . '/admin-layout-start.php';
             ?>
 
             <th class="admin-col-id">
-              문제 번호
+              번호
             </th>
 
-            <th>
-              문제 제목
+            <th class="problem-wide">
+              제목
             </th>
 
             <th class="admin-col-small">
@@ -601,13 +616,10 @@ require_once __DIR__ . '/admin-layout-start.php';
               등록일
             </th>
 
-            <th class="admin-col-reuse">
-              재사용
-            </th>
-
-            <th>
-              상태
-            </th>
+            <?php if (!$show_archived) { ?>
+              <th>회원 공개</th>
+              <th>교사 공유</th>
+            <?php } ?>
 
             <th class="admin-col-manage">
               관리
@@ -626,6 +638,7 @@ require_once __DIR__ . '/admin-layout-start.php';
             <tr>
               <td
                 colspan="<?php
+                          echo 5 + ($can_select_problems ? 1 : 0) + ($show_archived ? 0 : 2);
                           echo $can_select_problems
                             ? 8
                             : 7;
@@ -673,7 +686,7 @@ require_once __DIR__ . '/admin-layout-start.php';
                 </td>
 
 
-                <td class="admin-problem-title">
+                <td class="problem-wide">
 
                   <a
                     href="../problem.php?id=<?php
@@ -687,6 +700,12 @@ require_once __DIR__ . '/admin-layout-start.php';
                     );
                     ?>
                   </a>
+                  <div class="problem-dim"><?php
+                    echo htmlspecialchars((string)$row['creator'], ENT_QUOTES, 'UTF-8');
+                    if ($row['copied_from'] !== null) {
+                      echo ((string)$row['creator'] !== '' ? ', ' : '') . '원본 ' . intval($row['copied_from']) . '번';
+                    }
+                  ?></div>
 
                 </td>
 
@@ -703,7 +722,7 @@ require_once __DIR__ . '/admin-layout-start.php';
                 <td>
                   <?php
                   echo htmlspecialchars(
-                    $row['in_date'],
+                    substr((string)$row['in_date'], 0, 10),
                     ENT_QUOTES,
                     'UTF-8'
                   );
@@ -711,88 +730,24 @@ require_once __DIR__ . '/admin-layout-start.php';
                 </td>
 
 
-                <td>
-
-                  <?php
-                  if (
-                    intval(
-                      $row['allow_reuse']
-                    ) === 1
-                  ) {
-                  ?>
-
-                    <span
-                      class="
-                                            admin-badge
-                                            admin-badge-success
-                                        ">
-                      허용
-                    </span>
-
-                  <?php
-                  } else {
-                  ?>
-
-                    <span
-                      class="
-                                            admin-badge
-                                            admin-badge-muted
-                                        ">
-                      제한
-                    </span>
-
-                  <?php
-                  }
-                  ?>
-
-                </td>
-
-
-                <!-- 상태 -->
-                <td>
-
-                  <?php
-                  if ($can_manage_problem) {
-
-                    if (
-                      $row['defunct']
-                      === 'N'
-                    ) {
-                  ?>
-
-                      <button
-                        type="submit"
-                        form="problem-visibility-form"
-                        name="visibility_change"
-                        value="Y:<?php echo $pid; ?>"
-                        class="admin-status admin-status-public"
-                        title="클릭하면 비공개로 변경됩니다.">
-                        공개
-                      </button>
-
-                    <?php
+                <?php
+                if (!$show_archived) {
+                  foreach (array(
+                    'visible' => $row['defunct'] === 'N',
+                    'shared' => intval($row['allow_reuse']) === 1
+                  ) as $name => $on) {
+                    echo '<td>';
+                    if ($can_manage_problem) {
+                      problem_switch_form('problem_switch.php', $problem_token, array(
+                        'problem_id' => $pid, 'scope' => $scope, 'keyword' => $keyword_raw, 'page' => $page
+                      ), $row['title'], $name, $on);
                     } else {
-                    ?>
-
-                      <button
-                        type="submit"
-                        form="problem-visibility-form"
-                        name="visibility_change"
-                        value="N:<?php echo $pid; ?>"
-                        class="admin-status admin-status-private"
-                        title="클릭하면 공개로 변경됩니다.">
-                        비공개
-                      </button>
-
-                  <?php
+                      problem_state_badge($name, $on);
                     }
-                  } else {
-                    echo '--';
+                    echo '</td>';
                   }
-                  ?>
-
-                </td>
-
+                }
+                ?>
 
 
                 <!-- 관리 -->
@@ -844,7 +799,25 @@ require_once __DIR__ . '/admin-layout-start.php';
                     </div>
 
                   <?php
-                  } else {
+                  }
+
+                  // 공유된 문제는 원본을 고치지 않고 내 문제로 복사해서 고친다.
+                  if (
+                    !$show_archived &&
+                    intval($row['allow_reuse']) === 1 &&
+                    oj_can_create_admin_problems() &&
+                    (!$can_manage_problem || !$show_my)
+                  ) {
+                  ?>
+                    <form class="problem-switch problem-inline" method="post" action="problem_copy.php"
+                          data-problem-copy="<?php echo htmlspecialchars($row['title'], ENT_QUOTES, 'UTF-8'); ?>">
+                      <?php echo $problem_token; ?>
+                      <input type="hidden" name="problem_id" value="<?php echo $pid; ?>">
+                      <button type="submit" class="admin-row-action"
+                              aria-label="<?php echo htmlspecialchars($row['title'], ENT_QUOTES, 'UTF-8'); ?> 복사해서 고치기">복사해서 고치기</button>
+                    </form>
+                  <?php
+                  } elseif (!$can_manage_problem) {
                     echo '--';
                   }
                   ?>
@@ -885,53 +858,10 @@ require_once __DIR__ . '/admin-layout-start.php';
         name="return_archived"
         value="<?php echo $show_archived ? '1' : '0'; ?>">
     </form>
-
-    <form
-      id="problem-visibility-form"
-      method="post"
-      action="problem_df_change.php"
-      hidden>
-
-      <div class="admin-csrf-fields">
-
-        <?php
-        require(
-          __DIR__ .
-          "/../include/set_post_key.php"
-        );
-        ?>
-
-      </div>
-
-      <input
-        type="hidden"
-        name="return_scope"
-        value="<?php
-                echo $show_my
-                  ? ''
-                  : 'all';
-                ?>">
-
-      <input
-        type="hidden"
-        name="return_keyword"
-        value="<?php
-                echo htmlspecialchars(
-                  $keyword_raw,
-                  ENT_QUOTES,
-                  'UTF-8'
-                );
-                ?>">
-
-      <input
-        type="hidden"
-        name="return_page"
-        value="<?php echo $page; ?>">
-
-    </form>
   </div>
 
 </div>
 
+<script src="/template/syzoj/js/problem-switch.js?v=2" defer></script>
 <?php
 require_once __DIR__ . '/admin-layout-end.php';

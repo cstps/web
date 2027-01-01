@@ -24,7 +24,7 @@ $problem_switch = static function ($id, $title, $name, $on, $from) use ($problem
 };
 ?>
 <link rel="stylesheet" href="/template/syzoj/css/course-visibility.css?v=1">
-<link rel="stylesheet" href="/template/syzoj/css/problem-list.css?v=1">
+<link rel="stylesheet" href="/template/syzoj/css/problem-list.css?v=2">
 <style>
     .problem-manage h2 { margin: 0 0 14px; color: #1e293b; font-size: 17px; font-weight: 700; }
     .problem-manage .admin-form-input { max-width: 720px; }
@@ -286,4 +286,4 @@ $problem_switch = static function ($id, $title, $name, $on, $from) use ($problem
 <?php } ?>
 </div>
 
-<script src="/template/syzoj/js/problem-switch.js?v=1" defer></script>
+<script src="/template/syzoj/js/problem-switch.js?v=2" defer></script>

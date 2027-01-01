@@ -16,6 +16,16 @@
                 "‘지운 문제’에서 되살릴 수 있습니다.")) event.preventDefault();
             return;
         }
+        if (form.hasAttribute("data-problem-copy")) {
+            // 테스트 데이터가 크면 시간이 걸리므로 두 번 누르지 못하게 한다.
+            if (form.dataset.saving === "1" || !confirm("‘" + form.dataset.problemCopy + "’ 문제를 내 문제로 복사할까요?\n" +
+                "테스트 데이터도 함께 복사하고, 비공개이고 공유하지 않는 새 문제로 만듭니다. 원본은 바뀌지 않습니다.")) {
+                event.preventDefault();
+                return;
+            }
+            form.dataset.saving = "1";
+            return;
+        }
         if (!form.hasAttribute("data-problem-switch")) return;
 
         event.preventDefault();
