@@ -153,7 +153,6 @@ if (isset($_POST['prefix'])) {
                         // 실제 저장 비밀번호
                         $password = oj_password_hash($plain_password);
 
-                        $email  = 'your_own_email@internet';
                         $school = 'your_own_school';
 
                         $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
@@ -173,8 +172,8 @@ if (isset($_POST['prefix'])) {
                         // 덮어쓰기 금지: ON DUPLICATE 없음
                         $sql_ins = "INSERT INTO `users`
                                     (`user_id`,`email`,`ip`,`accesstime`,`password`,`reg_time`,`nick`,`school`)
-                                    VALUES(?,?,?,NOW(),?,NOW(),?,?)";
-                        pdo_query($sql_ins, $user_id, $email, $ip, $password, $nick, $school);
+                                    VALUES(?,'',?,NOW(),?,NOW(),?,?)";
+                        pdo_query($sql_ins, $user_id, $ip, $password, $nick, $school);
                     }
 
                     echo '</table>';

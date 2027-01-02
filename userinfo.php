@@ -50,7 +50,7 @@ if (!oj_user_is_me($user) && !oj_user_sees_all()) {
 }
 
 $view_title=$user ."@".$OJ_NAME;
-$sql="SELECT `school`,`email`,`nick` FROM `users` WHERE `user_id`=?";
+$sql="SELECT `school`,`nick` FROM `users` WHERE `user_id`=?";
 $result=pdo_query($sql,$user);
 $row_cnt=count($result);
 if ($row_cnt==0){ 
@@ -68,11 +68,9 @@ $is_profile_owner =
 
 if ($is_admin || $is_profile_owner) {
     $nick = $row['nick'];
-    $email = $row['email'];
     $school = $row['school'];
 } else {
     $nick = "비공개";
-    $email = "비공개";
     $school = "비공개";
 }
 

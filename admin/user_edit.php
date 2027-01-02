@@ -47,7 +47,6 @@ $user_rows =
         SELECT
             users.user_id,
             users.nick,
-            users.email,
             users.school,
             users.defunct,
             EXISTS (
@@ -163,18 +162,6 @@ require_once(
                     type="text"
                     class="admin-form-input"
                     value="<?php echo $escape($user["user_id"]); ?>"
-                    readonly>
-            </div>
-
-            <div class="admin-form-field">
-                <label class="admin-form-label">
-                    이메일
-                </label>
-
-                <input
-                    type="text"
-                    class="admin-form-input"
-                    value="<?php echo $escape($user["email"]); ?>"
                     readonly>
             </div>
 

@@ -27,7 +27,6 @@ $err_cnt=0;
 $len;
 $user_id=trim($_POST['user_id']);
 $len=strlen($user_id);
-$email=trim($_POST['email']);
 $school=trim($_POST['school']);
 $vcode=trim($_POST['vcode']);
 if($vcode!= $_SESSION[$OJ_NAME.'_'."vcode"]||$vcode==""||$vcode==null){
@@ -81,14 +80,6 @@ if ($len > 0) {
     }
 }
 
-// 이메일 길이 및 형식 검증
-if (
-    strlen($email) > 100 ||
-    !filter_var($email, FILTER_VALIDATE_EMAIL)
-) {
-    $err_str .= "올바른 이메일 주소를 입력해 주세요.\n";
-    $err_cnt++;
-}
 if ($err_cnt>0){
 	print "<script language='javascript'>\n";
 	print "alert('";
@@ -114,15 +105,13 @@ if ($domain==$DOMAIN && $OJ_NAME==$user_id){
 }
 $nick=(htmlentities ($nick,ENT_QUOTES,"UTF-8"));
 $school=(htmlentities ($school,ENT_QUOTES,"UTF-8"));
-// $email=(htmlentities ($email,ENT_QUOTES,"UTF-8"));
 $ip = ($_SERVER['REMOTE_ADDR']);
 if(isset($OJ_REG_NEED_CONFIRM)&&$OJ_REG_NEED_CONFIRM) $defunct="Y";
 else $defunct="N";
 $sql="INSERT INTO `users`("
 ."`user_id`,`email`,`ip`,`accesstime`,`password`,`reg_time`,`nick`,`school`,`defunct`)"
-."VALUES(?,?,?,NOW(),?,NOW(),?,?,?)";
-//echo "$sql:$user_id,$email,$ip,$password,$nick,$school,$defunct";
-$rows=pdo_query($sql,$user_id,$email,$ip,$password,$nick,$school,$defunct);// or die("Insert Error!\n");
+."VALUES(?,'',?,NOW(),?,NOW(),?,?,?)";
+$rows=pdo_query($sql,$user_id,$ip,$password,$nick,$school,$defunct);// or die("Insert Error!\n");
 //echo $rows;
 $sql="INSERT INTO `loginlog` VALUES(?,?,?,NOW())";
 pdo_query($sql,$user_id,"no save",$ip);

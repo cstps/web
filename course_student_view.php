@@ -148,7 +148,6 @@ $student_rows = pdo_query(
 
         u.nick,
         u.school,
-        u.email,
         u.defunct
 
      FROM course_student cs

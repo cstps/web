@@ -60,10 +60,8 @@ if ($keyword !== "") {
             FROM users
             WHERE user_id LIKE ?
                OR nick LIKE ?
-               OR email LIKE ?
                OR school LIKE ?
             ",
-            $search_keyword,
             $search_keyword,
             $search_keyword,
             $search_keyword
@@ -133,14 +131,12 @@ if ($keyword !== "") {
             FROM users
             WHERE user_id LIKE ?
                OR nick LIKE ?
-               OR email LIKE ?
                OR school LIKE ?
             ORDER BY reg_time DESC, user_id DESC
             LIMIT " .
             (int)$offset .
             ", " .
             (int)$per_page,
-            $search_keyword,
             $search_keyword,
             $search_keyword,
             $search_keyword
@@ -357,7 +353,7 @@ require_once(
                     class="admin-search-input"
                     maxlength="200"
                     value="<?php echo $escape($keyword); ?>"
-                    placeholder="사용자 ID, 별명, 이메일, 학교 검색">
+                    placeholder="사용자 ID, 별명, 학교 검색">
 
                 <button
                     type="submit"

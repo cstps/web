@@ -49,12 +49,6 @@
                                            <div class="ui bottom attached header"><?php echo htmlspecialchars((string)$user, ENT_QUOTES, 'UTF-8'); ?></div>
                                         </div>
                                     </div>
-                                      <div class="row">
-                                          <div class="column">
-                                              <h4 class="ui top attached block header">Email</h4>
-                                              <div class="ui bottom attached header" class="font-content"><?php echo htmlspecialchars((string)$email, ENT_QUOTES, 'UTF-8'); ?></div>
-                                          </div>
-                                      </div>
                                     <div class="row">
                                         <div class="column">
                                             <h4 class="ui top attached block header">소속 또는 학교</h4>

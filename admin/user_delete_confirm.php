@@ -61,7 +61,6 @@ $user_rows =
             user_id,
             nick,
             school,
-            email,
             defunct,
             reg_time,
             accesstime,

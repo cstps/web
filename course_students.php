@@ -1250,7 +1250,6 @@ $view_students = pdo_query(
         u.user_id AS account_user_id,
         u.nick,
         u.school,
-        u.email,
         u.defunct,
 
         (
