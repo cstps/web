@@ -701,7 +701,8 @@ $thread_render_action = function (
 			$isuser = $is_logged_in
 				? strtolower($row['author_id']) == strtolower($_SESSION[$OJ_NAME . '_' . 'user_id'])
 				: false;
-			$author = htmlspecialchars($row['author_id'], ENT_QUOTES, 'UTF-8');
+			// 인용문은 본문에 저장되어 누구나 보므로, 인용하는 사람과 관계없이 가린 아이디를 쓴다.
+			$author = oj_user_text(oj_user_mask($row['author_id']));
 			$author_initial = htmlspecialchars(strtoupper(substr($row['author_id'], 0, 1)), ENT_QUOTES, 'UTF-8');
 			$reply_status = intval($row['status']);
                         $is_topic_body =
@@ -714,12 +715,16 @@ $thread_render_action = function (
 					<div class="thread-author">
 						<span class="thread-avatar" aria-hidden="true"><?php echo $author_initial; ?></span>
 						<div class="thread-author-info">
-							<a class="thread-author-name" href="../userinfo.php?user=<?php echo rawurlencode($row['author_id']); ?>"><?php echo $author; ?></a>
+							<?php echo oj_user_link($row['author_id'], 0, 'userinfo.php?user=', 'thread-author-name'); ?>
 							<time class="thread-time"><?php echo htmlspecialchars($row['time'], ENT_QUOTES, 'UTF-8'); ?></time>
 
                                                         <?php if ($is_topic_body) { ?>
                                                                 <span class="thread-reply-status-badge">
                                                                         본문
+                                                                </span>
+                                                        <?php } elseif (strcasecmp((string)$row['author_id'], $topic_author_id) === 0) { ?>
+                                                                <span class="thread-reply-status-badge">
+                                                                        글쓴이
                                                                 </span>
                                                         <?php } ?>
 
@@ -769,13 +774,13 @@ $thread_render_action = function (
 				<div id="post<?php echo intval($row['rid']); ?>" class="thread-reply-content">
 					<?php
 					if ($reply_status == 0) {
-						echo strip_tags(htmlspecialchars_decode(nl2br(htmlentities($row['content'], ENT_QUOTES, 'UTF-8'))));
+						echo strip_tags(htmlspecialchars_decode(nl2br(htmlentities(oj_user_mask_quotes($row['content']), ENT_QUOTES, 'UTF-8'))));
 					} else {
 						if (!$isuser || $isadmin) {
 							echo '<div class="thread-blocked-notice">관리자에 의해 차단된 답글입니다.</div>';
 						}
 						if ($isuser || $isadmin) {
-							echo strip_tags(htmlspecialchars_decode(nl2br(htmlentities($row['content'], ENT_QUOTES, 'UTF-8'))));
+							echo strip_tags(htmlspecialchars_decode(nl2br(htmlentities(oj_user_mask_quotes($row['content']), ENT_QUOTES, 'UTF-8'))));
 						}
 					}
 					?>

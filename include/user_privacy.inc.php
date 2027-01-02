@@ -1,7 +1,7 @@
 <?php
 
 /**
- * 다른 사람에게 보이는 사용자 아이디를 가린다. 순위, 채점 기록, 문제 통계, 대회 순위가 함께 쓴다.
+ * 다른 사람에게 보이는 사용자 아이디를 가린다. 순위, 채점 기록, 문제 통계, 대회 순위, 게시판이 함께 쓴다.
  *
  * 본인과 교사(관리자, 소스 열람·대회 만들기·비밀번호 재설정 권한, 수업 담당 교사)에게는 전체를 보인다.
  * 가린 줄에는 아이디가 들어간 연결 주소도 넣지 않는다.
@@ -69,13 +69,15 @@ function oj_user_text($user_id)
 /**
  * 화면에 쓸 아이디 HTML. 볼 수 있으면 $url(아이디를 뺀 앞부분)로 연결하고, 아니면 가린 글자만 돌려준다.
  */
-function oj_user_link($user_id, $contest_id = 0, $url = 'userinfo.php?user=')
+function oj_user_link($user_id, $contest_id = 0, $url = 'userinfo.php?user=', $class = '')
 {
+    $class = $class === '' ? '' : ' class="' . oj_user_text($class) . '"';
+
     if (!oj_user_is_me($user_id) && !oj_user_sees_all($contest_id)) {
-        return '<span title="개인정보 보호를 위해 일부만 보입니다.">' . oj_user_text(oj_user_mask($user_id)) . '</span>';
+        return '<span' . $class . ' title="개인정보 보호를 위해 일부만 보입니다.">' . oj_user_text(oj_user_mask($user_id)) . '</span>';
     }
 
-    return "<a href='" . $url . rawurlencode((string)$user_id) . "'>" . oj_user_text($user_id) . '</a>' .
+    return '<a' . $class . " href='" . $url . rawurlencode((string)$user_id) . "'>" . oj_user_text($user_id) . '</a>' .
         (oj_user_is_me($user_id) ? ' <b>(나)</b>' : '');
 }
 
@@ -85,6 +87,14 @@ function oj_user_count($user_id, $count, $query = '', $contest_id = 0)
     return oj_user_is_me($user_id) || oj_user_sees_all($contest_id)
         ? "<a href='status.php?user_id=" . rawurlencode((string)$user_id) . $query . "'>" . intval($count) . '</a>'
         : (string)intval($count);
+}
+
+// 게시판에서 인용할 때 본문에 저장된 ‘아이디님의 글:’의 아이디를 가린다.
+function oj_user_mask_quotes($text)
+{
+    return oj_user_sees_all() ? $text : preg_replace_callback('/([A-Za-z0-9_-]{3,48})(?=님의 글:)/u', static function ($found) {
+        return oj_user_is_me($found[1]) ? $found[1] : oj_user_mask($found[1]);
+    }, (string)$text) ?? '';
 }
 
 // 아이디와 별명이 모두 들어 있는 화면. 볼 수 없으면 안내하고 끝낸다.

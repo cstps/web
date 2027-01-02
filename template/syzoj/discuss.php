@@ -649,9 +649,7 @@ include("include/bbcode.php");
 								</a>
 							<?php } ?>
 
-							<a class="discuss-meta-link" href="../userinfo.php?user=<?php echo rawurlencode($author_id); ?>">
-								<?php echo htmlspecialchars($author_id, ENT_QUOTES, 'UTF-8'); ?>
-							</a>
+							<?php echo oj_user_link($author_id, 0, 'userinfo.php?user=', 'discuss-meta-link'); ?>
 						</div>
 
 						<h3 class="discuss-topic-title">
