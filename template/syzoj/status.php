@@ -9,7 +9,14 @@
       <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_PROBLEM_ID?>: </label>
       <div class="field"><input name="problem_id" style="width: 100px; " type="text" value="<?php echo  htmlspecialchars($problem_id, ENT_QUOTES) ?>"></div>
         <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_USER?>: </label>
+        <?php if ($view_sees_all) { ?>
         <div class="field"><input name="user_id" style="width: 100px; " type="text" value="<?php echo  htmlspecialchars($user_id, ENT_QUOTES) ?>"></div>
+        <?php } else { ?>
+        <select class="form-control" size="1" name="user_id" style="width: 110px;font-size: 1em ">
+          <option value="">모두</option>
+          <option value="<?php echo htmlspecialchars($current_user, ENT_QUOTES) ?>"<?php echo $user_id !== '' ? ' selected' : '' ?>>내 제출</option>
+        </select>
+        <?php } ?>
 
         <label style="font-size: 1.2em; margin-right: 1px; "><?php echo $MSG_LANG?>: </label>
         <select class="form-control" size="1" name="language" style="width: 110px;font-size: 1em ">

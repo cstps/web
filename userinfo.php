@@ -40,6 +40,15 @@ if($flag)
 	exit(0);
 }
 
+// 푼 문제와 날짜별 활동은 본인과 교사만 본다.
+require_once('./include/user_privacy.inc.php');
+if (!oj_user_is_me($user) && !oj_user_sees_all()) {
+	http_response_code(403);
+	$view_errors = "<h2>다른 사용자의 학습 기록은 볼 수 없습니다.</h2>";
+	require("template/".$OJ_TEMPLATE."/error.php");
+	exit(0);
+}
+
 $view_title=$user ."@".$OJ_NAME;
 $sql="SELECT `school`,`email`,`nick` FROM `users` WHERE `user_id`=?";
 $result=pdo_query($sql,$user);

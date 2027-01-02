@@ -7,6 +7,7 @@ require_once('./include/setlang.php');
 require_once("./include/const.inc.php");
 require_once("./include/my_func.inc.php");
 require_once('./include/course_functions.inc.php');
+require_once('./include/user_privacy.inc.php');
 
 $view_title = $MSG_CONTEST . $MSG_RANKLIST;
 $title = "";

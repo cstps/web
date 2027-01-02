@@ -49,8 +49,8 @@
         echo "</td>";
 
         echo "<td>";
-        if (isset($_GET['user_id']) && $uuid == $_GET['user_id']) echo "<td bgcolor=#ffff77>";
-        echo "<a name=\"$uuid\" href=userinfo.php?user=$uuid>$uuid</a>";
+        if (isset($_GET['user_id']) && $uuid == $_GET['user_id'] && (oj_user_is_me($uuid) || oj_user_sees_all($cid))) echo "<td bgcolor=#ffff77>";
+        echo oj_user_link($uuid, $cid);
         echo "</td>";
 
         // 닉네임
@@ -67,7 +67,7 @@
         echo "</td>";
 
         // 통과 문제 수 
-        echo "<td><a href=status.php?user_id=$uuid&cid=$cid>$usolved</a></td>";
+        echo '<td>' . oj_user_count($uuid, $usolved, '&cid=' . intval($cid), $cid) . '</td>';
 
         echo "<td>" . ($can_see_detail ? sec2str($U[$i]->time) : "-") . "</td>";
         echo "<td>" . ($can_see_detail ? round($U[$i]->total) : "-") . "</td>";

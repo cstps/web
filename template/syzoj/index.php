@@ -178,8 +178,7 @@
                                     height:25px;
                                     background:url(../../../image/rank25.jpg);
                                     background-position: $rankX $rankY;
-                                    '></div><a href=\"userinfo.php?user=".$row["user_id"]."\">"
-                                    .$row["user_id"]."</a></td>"
+                                    '></div>".oj_user_link($row["user_id"])."</td>"
                                     ."<td>".$row["solved"]."</td></tr>";
                             }
                         }

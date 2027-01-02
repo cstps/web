@@ -54,12 +54,12 @@
           echo "</td>";
 
           // 사용자 ID
-          if (isset($_GET['user_id']) && $uuid == $_GET['user_id']) {
+          if (isset($_GET['user_id']) && $uuid == $_GET['user_id'] && (oj_user_is_me($uuid) || oj_user_sees_all($cid))) {
             echo "<td bgcolor=#ffff77>";
           } else {
             echo "<td>";
           }
-          echo "<a name=\"$uuid\" href=userinfo.php?user=$uuid>$uuid</a>";
+          echo oj_user_link($uuid, $cid);
           echo "</td>";
 
 
@@ -77,7 +77,7 @@
           echo "</td>";
 
           // 통과 문제 수 
-          echo "<td><a href=status.php?user_id=$uuid&cid=$cid>$usolved</a></td>";
+          echo '<td>' . oj_user_count($uuid, $usolved, '&cid=' . intval($cid), $cid) . '</td>';
 
           // 시간 패널티
           echo "<td>";

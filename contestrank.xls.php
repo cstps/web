@@ -190,6 +190,10 @@ $is_rank_privileged = (
     course_can_view_contest_process($cid)
 );
 
+// 아이디와 별명이 모두 들어 있으므로 담당 교사에게만 보인다.
+require_once(__DIR__ . '/include/user_privacy.inc.php');
+oj_user_require_all($cid);
+
 if (
     $current_user !== '' &&
     !$is_rank_privileged &&

@@ -151,7 +151,10 @@ if (count($result)>0) {
 	}
 	else {
 		if (isset($_GET['q']) && "user_id"==$_GET['q']) {
-			echo $row['user_id']."[".$row['nick']."]";      // ajax onmouseover show who was copycated or shared the code to him
+			// 아이디와 별명이 나오므로 담당 교사에게만 보인다.
+			require_once(__DIR__ . '/include/user_privacy.inc.php');
+			if (!$is_status_privileged) oj_user_require_all($contest_id);
+			echo oj_user_text($row['user_id']."[".$row['nick']."]");      // ajax onmouseover show who was copycated or shared the code to him
 		}
 		else {
 			$contest_id = $row['contest_id'];

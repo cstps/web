@@ -6,6 +6,7 @@ require_once('./include/cache_start.php');
 require_once('./include/db_info.inc.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/user_privacy.inc.php');
 
 $view_title = "Welcome To Online Judge";
 
@@ -248,7 +249,7 @@ foreach ($result as $row) {
   if (intval($row['att']) > 1)
     $view_solution[$j][1] .= "(".$row['att'].")";
 
-  $view_solution[$j][2] = "<a href='userinfo.php?user=".$row['user_id']."'>".$row['user_id']."</a>";
+  $view_solution[$j][2] = oj_user_link($row['user_id']);
 
   if ($flag)
     $view_solution[$j][3] = "$s_memory KB";

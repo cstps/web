@@ -9,6 +9,7 @@
 	require_once("./include/my_func.inc.php");
         require_once('./include/setlang.php');
         require_once('./include/memcache.php');
+        require_once('./include/user_privacy.inc.php');
 
 
         // 로그인 하기 전에는 순위기록 숨기기 
@@ -23,8 +24,14 @@
         }
 
                 // 학교 목록 가져오기
-                $sql = "SELECT DISTINCT school FROM users WHERE school != '' AND defunct='N' ORDER BY school ASC";
-                $schools = pdo_query($sql);
+                // 아이디로 찾기는 가린 아이디를 알아내는 데 쓸 수 있어 교사에게만 허용하고,
+                // 사람이 적은 학교는 누구인지 짐작하기 쉬워 교사에게만 보인다.
+                $view_sees_all = oj_user_sees_all();
+                $school_min = $view_sees_all ? 1 : OJ_SCHOOL_RANK_MIN;
+                if (!$view_sees_all) unset($_GET['prefix']);
+
+                $sql = "SELECT school FROM users WHERE school != '' AND defunct='N' GROUP BY school HAVING COUNT(*) >= ? ORDER BY school ASC";
+                $schools = pdo_query($sql, $school_min);
 
 
         if(isset($OJ_NOIP_KEYWORD)&&$OJ_NOIP_KEYWORD){
@@ -54,8 +61,8 @@
                 // 존재하는 학교인지 검사
                 $chk_sql = "SELECT COUNT(*) as cnt FROM users WHERE school = ? AND defunct='N'";
                 $chk_res = pdo_query($chk_sql, $school);
-                if (!$chk_res || $chk_res[0]['cnt'] == 0) {
-                        $view_errors = "<h2>'$school' 에 해당하는 사용자 정보가 없습니다.</h2>";
+                if (!$chk_res || $chk_res[0]['cnt'] < $school_min) {
+                        $view_errors = "<h2>'" . oj_user_text($school) . "' 에 해당하는 사용자 정보가 없습니다.</h2>";
                         require("template/$OJ_TEMPLATE/error.php");
                         exit;
                 }
@@ -81,10 +88,10 @@
                         $rate = $submit == 0 ? "0.00%" : sprintf("%.2lf%%", 100 * $solved / $submit);
 
                         $view_rank[$i][0] = str_pad($rank, 3, "0", STR_PAD_LEFT);
-                        $view_rank[$i][1] = "<a href='userinfo.php?user=" . htmlentities($row['user_id']) . "'>" . $row['user_id'] . "</a>";
+                        $view_rank[$i][1] = oj_user_link($row['user_id']);
                         //$view_rank[$i][2] = htmlentities($row['nick'], ENT_QUOTES, "UTF-8");
-                        $view_rank[$i][3] = "<a href='status.php?user_id=" . htmlentities($row['user_id']) . "&jresult=4'>" . $solved . "</a>";
-                        $view_rank[$i][4] = "<a href='status.php?user_id=" . htmlentities($row['user_id']) . "'>" . $submit . "</a>";
+                        $view_rank[$i][3] = oj_user_count($row['user_id'], $solved, '&jresult=4');
+                        $view_rank[$i][4] = oj_user_count($row['user_id'], $submit);
                         $view_rank[$i][5] = $rate;
                 }
 
@@ -241,10 +248,10 @@
                         height:25px;
                         background:url(../../../image/rank25.jpg);
                         background-position: $rankX $rankY;
-                        '></div><a href='userinfo.php?user=" .htmlentities ( $row['user_id'],ENT_QUOTES,"UTF-8") . "'>" . $row['user_id'] . "</a>"."</div>";
+                        '></div>" . oj_user_link($row['user_id']) . "</div>";
                         // 별명 숨김 $view_rank[$i][2]=  "<div class=center>" . htmlentities ( $row['nick'] ,ENT_QUOTES,"UTF-8") ."</div>";
-                        $view_rank[$i][3]=  "<div class=center><a href='status.php?user_id=" .htmlentities ( $row['user_id'],ENT_QUOTES,"UTF-8") ."&jresult=4'>" . $row['solved']."</a>"."</div>";
-                        $view_rank[$i][4]=  "<div class=center><a href='status.php?user_id=" . htmlentities ($row['user_id'],ENT_QUOTES,"UTF-8") ."'>" . $row['submit'] . "</a>"."</div>";
+                        $view_rank[$i][3]=  "<div class=center>" . oj_user_count($row['user_id'], $row['solved'], '&jresult=4') . "</div>";
+                        $view_rank[$i][4]=  "<div class=center>" . oj_user_count($row['user_id'], $row['submit']) . "</div>";
 
                         if ($row['submit'] == 0)
                                 $view_rank[$i][5]= "0.00%";

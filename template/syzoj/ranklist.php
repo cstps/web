@@ -31,7 +31,8 @@ $current_school = $is_school_rank ? $_GET['school'] : '';
         </div>
       </div>
 
-      <!-- prefix 검색창 -->
+      <!-- prefix 검색창: 교사에게만 보인다 -->
+      <?php if ($view_sees_all): ?>
       <form action="ranklist.php" class="ui mini form" method="get" role="form" style="margin: 0;">
         <div class="ui action left icon input" style="width: 180px;">
           <i class="search icon"></i>
@@ -40,6 +41,7 @@ $current_school = $is_school_rank ? $_GET['school'] : '';
           <button class="ui mini button" type="submit"><?= $MSG_SEARCH ?></button>
         </div>
       </form>
+      <?php endif; ?>
     </div>
 
     <!-- Day/Week/Month/Year 버튼 그룹 -->

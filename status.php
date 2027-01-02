@@ -11,6 +11,7 @@ require_once('./include/db_info.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/user_privacy.inc.php');
 
 $view_title = "$MSG_STATUS";
 
@@ -598,6 +599,29 @@ if (
 
     $_GET['user_id'] =
         $current_user;
+}
+
+
+// ============================================================
+// 다른 사람의 아이디로 찾기는 교사에게만 허용한다.
+// 가린 아이디가 누구인지 알아내는 데 쓸 수 있기 때문이다.
+// ============================================================
+
+$view_sees_all =
+    oj_user_sees_all(
+        $cid !== null ? intval($cid) : 0
+    );
+
+if (
+    isset($_GET['user_id']) &&
+    !$view_sees_all &&
+    (
+        !is_string($_GET['user_id']) ||
+        !oj_user_is_me(trim($_GET['user_id']))
+    )
+) {
+
+    unset($_GET['user_id']);
 }
 
 
@@ -1226,15 +1250,11 @@ for (
         ) {
 
             $view_status[$i][1] =
-                "<a href='contestrank.php?cid=".
-                $row['contest_id'].
-                "&user_id=".
-                $row['user_id'].
-                "#".
-                $row['user_id'].
-                "'>".
-                $row['user_id'].
-                "</a>";
+                oj_user_link(
+                    $row['user_id'],
+                    $row_contest_id,
+                    'contestrank.php?cid='.$row_contest_id.'&user_id='
+                );
 
         }
         else {
@@ -1263,11 +1283,7 @@ for (
         else {
 
             $view_status[$i][1] =
-                "<a href='userinfo.php?user=".
-                $row['user_id'].
-                "'>".
-                $row['user_id'].
-                "</a>";
+                oj_user_link($row['user_id']);
         }
     }
 
