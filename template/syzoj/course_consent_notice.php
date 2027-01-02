@@ -8,8 +8,8 @@ $consent_file = '/template/syzoj/files/parental-consent';
 <div class="ui info message" style="display:block;">
     <div class="header">만 14세 미만 학생은 보호자의 서면 동의를 받은 뒤 등록해 주세요</div>
     <p>보통 중학교 1학년과 생일이 지나지 않은 2학년이 해당합니다. 고등학생에게는 필요하지 않습니다.
-        동의서 내려받기: <a href="<?= $consent_file ?>.docx" download="보호자 동의서 (14세미만).docx">Word</a>,
-        <a href="<?= $consent_file ?>.pdf" download="보호자 동의서 (14세미만).pdf">PDF</a></p>
+        동의서 내려받기: <a href="<?= $consent_file ?>.docx?v=2" download="보호자 동의서 (14세미만).docx">Word</a>,
+        <a href="<?= $consent_file ?>.pdf?v=2" download="보호자 동의서 (14세미만).pdf">PDF</a></p>
     <details>
         <summary style="cursor:pointer;">동의서 쓰는 방법</summary>
         <ol>
