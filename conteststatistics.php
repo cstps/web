@@ -1,5 +1,5 @@
 <?php
-	$OJ_CACHE_SHARE=true;
+	$OJ_CACHE_SHARE=false;
 	$cache_time=3;
 	require_once("./include/db_info.inc.php");
 	require_once("./include/cache_start.php");

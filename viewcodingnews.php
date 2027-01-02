@@ -1,7 +1,7 @@
 <?php
 ////////////////////////////Common head
 $cache_time = 30;
-$OJ_CACHE_SHARE = true;
+$OJ_CACHE_SHARE = false;
 $news_id =
         isset($_GET["id"])
         ? intval($_GET["id"])
