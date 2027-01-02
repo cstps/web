@@ -5,6 +5,7 @@ require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_retention.inc.php');
 
 $view_title = "수업 관리";
 
@@ -66,6 +67,7 @@ if ($is_admin) {
             c.created_by,
             c.created_at,
             c.updated_at,
+            c.ended_at,
 
             'administrator' AS course_role,
 
@@ -160,6 +162,7 @@ if ($is_admin) {
             c.created_by,
             c.created_at,
             c.updated_at,
+            c.ended_at,
 
             ct.role AS course_role,
 

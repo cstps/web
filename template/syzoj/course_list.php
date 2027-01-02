@@ -41,6 +41,8 @@ include("template/$OJ_TEMPLATE/header.php");
     }
     ?>
 
+    <?php require(__DIR__ . '/course_retention_notice.php'); ?>
+
     <?php
     // ========================================================
     // 수업이 없는 경우
@@ -253,6 +255,21 @@ include("template/$OJ_TEMPLATE/header.php");
                             ?>
 
                         </div>
+
+
+                        <?php
+                        // 종료했거나 보관 기간이 얼마 남지 않은 수업만 날짜를 보인다.
+                        $course_keep = course_retention($course);
+                        if ($course_keep !== null && ($course_keep['marked'] || $course_keep['days'] <= COURSE_RETENTION_SOON_DAYS)) {
+                        ?>
+
+                            <div class="meta"<?= $course_keep['days'] <= COURSE_RETENTION_SOON_DAYS ? ' style="color:#b45309;font-weight:600;"' : '' ?>>
+                                학생 자료 보관: <?= course_retention_date($course_keep['until']) ?>까지<?= $course_keep['days'] < 0 ? ' (기간이 지남)' : '' ?>
+                            </div>
+
+                        <?php
+                        }
+                        ?>
 
 
                         <?php
@@ -670,7 +687,7 @@ include("template/$OJ_TEMPLATE/header.php");
                                     onsubmit="return confirm(
                                         '<?php
                                         echo $course_status === 1
-                                            ? '이 수업을 종료하시겠습니까?'
+                                            ? '이 수업을 종료하시겠습니까?\\n\\n학생 자료는 오늘부터 1년 동안 보관한 뒤 익명 정보로 바꿉니다. 그 전에 다시 시작하면 기간도 취소됩니다.'
                                             : '이 수업을 다시 시작하시겠습니까?';
                                         ?>'
                                     );"

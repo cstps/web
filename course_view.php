@@ -5,6 +5,7 @@ require_once('./include/const.inc.php');
 require_once('./include/memcache.php');
 require_once('./include/setlang.php');
 require_once('./include/course_functions.inc.php');
+require_once('./include/course_retention.inc.php');
 require_once('./include/course_visibility.inc.php');
 
 $view_title = "수업 정보";
@@ -61,7 +62,8 @@ $course_rows = pdo_query(
         block_code_clipboard,
         created_by,
         created_at,
-        updated_at
+        updated_at,
+        ended_at
      FROM course
      WHERE course_id = ?
      LIMIT 1",

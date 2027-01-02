@@ -163,8 +163,10 @@ pdo_query(
     "UPDATE course
      SET
         status = ?,
-        updated_at = CURRENT_TIMESTAMP
+        updated_at = CURRENT_TIMESTAMP,
+        ended_at = IF(? = 0, CURRENT_TIMESTAMP, NULL)
      WHERE course_id = ?",
+    $new_status,
     $new_status,
     $course_id
 );

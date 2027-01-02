@@ -73,6 +73,13 @@ include("template/$OJ_TEMPLATE/header.php");
 
     </div>
 
+    <?php
+    if (course_can_manage_contests(intval($view_course['course_id']))) {
+        $retention_course = $view_course;
+        require(__DIR__ . '/course_retention_notice.php');
+    }
+    ?>
+
 
     <?php
     if (!empty($view_course['description'])) {
