@@ -848,6 +848,8 @@ include("template/$OJ_TEMPLATE/header.php");
                 학생 추가
             </h3>
 
+            <?php require(__DIR__ . '/course_consent_notice.php'); ?>
+
 
 
 

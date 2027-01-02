@@ -41,6 +41,7 @@ include("template/$OJ_TEMPLATE/header.php");
     }
     ?>
 
+    <?php require(__DIR__ . '/course_consent_notice.php'); ?>
     <?php require(__DIR__ . '/course_retention_notice.php'); ?>
 
     <?php
