@@ -31,7 +31,8 @@ try {
     } elseif ($viewer !== '' && $owner !== '') {
         $rows = pdo_query(
             'SELECT activity_id, user_id, answers_json, document_gz IS NOT NULL AS has_document, updated_at AS saved_at
-             FROM course_codap_draft WHERE activity_id = ? AND user_id = ? LIMIT 1',
+             FROM course_codap_draft WHERE activity_id = ? AND user_id = ?
+             ORDER BY updated_at DESC, exam_started DESC LIMIT 1',
             course_notebook_id($_GET['activity_id'] ?? null),
             $owner
         );
@@ -42,10 +43,14 @@ try {
     $access = $view_codap ? course_codap_access($view_codap) : null;
     $view_is_manager = $access === 'manager';
 
-    // 학생은 자기 제출만 볼 수 있다. 작업 중인 내용은 활동 화면에서 이어서 한다.
+    $state = $access === 'student' ? course_codap_state($view_codap, $viewer) : null;
+    $since = $state['since'] ?? null;
+
+    // 학생은 자기 제출만, 평가 중에는 그 평가에서 낸 것만 볼 수 있다. 작업 중인 내용은 활동 화면에서 이어서 한다.
     if (!$view_is_manager && !(
-        $access === 'student' && $submission_id > 0 && strcasecmp($viewer, (string)$view_work['user_id']) === 0 &&
-        !course_codap_in_performance($viewer)
+        $state !== null && $state['block'] === '' && $submission_id > 0 &&
+        strcasecmp($viewer, (string)$view_work['user_id']) === 0 &&
+        ($since === null || $view_work['saved_at'] >= $since)
     )) {
         $view_work = null;
     }
@@ -85,10 +90,15 @@ try {
                 }
             }
         } else {
-            $view_versions = course_codap_submissions($activity_id, $viewer);
+            $view_versions = array_values(array_filter(
+                course_codap_submissions($activity_id, $viewer),
+                static function ($item) use ($since) {
+                    return $since === null || $item['at'] >= $since;
+                }
+            ));
         }
 
-        if ($submission_id > 0 && ($view_is_manager || intval($view_codap['is_released']) === 1)) {
+        if ($submission_id > 0 && ($view_is_manager || ($since === null && intval($view_codap['is_released']) === 1))) {
             $list = array_column(course_codap_submissions($activity_id, $view_work['user_id']), null, 'id');
             $view_grade = $list[$submission_id];
         }

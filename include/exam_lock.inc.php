@@ -68,7 +68,7 @@ function exam_lock_enforce()
         return;
     }
 
-    if (preg_match('/^course_(simulation|notebook)_/', $script) === 1) {
+    if (preg_match('/^course_(simulation|notebook|codap)_/', $script) === 1) {
         $activity_id = $_POST['activity_id'] ?? $_GET['activity_id'] ?? '';
         if (is_string($activity_id) && in_array($activity_id, array_map('strval', array_column($exams, 'activity_id')), true)) {
             return;
@@ -115,7 +115,7 @@ function exam_lock_page(array $exams)
     <h1>평가 중입니다</h1>
     <p><?= $message ?></p>
     <?php foreach ($exams as $exam): ?>
-        <a href="/<?= $exam['activity_type'] === 'notebook' ? 'course_notebook_view' : 'course_simulation_view' ?>.php?activity_id=<?= intval($exam['activity_id']) ?>"><?=
+        <a href="/<?= in_array($exam['activity_type'], array('notebook', 'codap'), true) ? 'course_' . $exam['activity_type'] . '_view' : 'course_simulation_view' ?>.php?activity_id=<?= intval($exam['activity_id']) ?>"><?=
             htmlspecialchars((string)$exam['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> 평가로 돌아가기</a>
     <?php endforeach; ?>
 </body>

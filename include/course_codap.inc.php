@@ -11,7 +11,7 @@
 require_once(__DIR__ . '/course_functions.inc.php');
 require_once(__DIR__ . '/exam_lock.inc.php');
 require_once(__DIR__ . '/course_notebook.inc.php');
-require_once(dirname(__DIR__) . '/scripts/course_simulation_performance_policy.php');
+require_once(__DIR__ . '/course_notebook_work.inc.php');
 
 const COURSE_CODAP_MAX_QUESTIONS = 20;
 const COURSE_CODAP_MAX_QUESTION = 1000;
@@ -24,6 +24,9 @@ const COURSE_CODAP_MAX_IMAGES = 4;
 const COURSE_CODAP_MAX_IMAGE = 600000;          // 그림 하나의 base64 길이
 const COURSE_CODAP_MAX_SUBMISSIONS = 30;
 const COURSE_CODAP_MAX_FEEDBACK = 5000;
+
+// 평가가 끝나는 순간에 보낸 자동 제출을 받아 주는 시간(초). Notebook, 그림 활동과 같다.
+const COURSE_CODAP_EXAM_GRACE = 90;
 
 // 화면이 이유별로 다르게 안내할 수 있는 저장 거부
 class CourseCodapException extends RuntimeException
@@ -60,7 +63,10 @@ function course_codap_load($activity_id)
             l.visible AS lesson_visible, l.status AS lesson_status,
             c.course_name, c.status AS course_status,
             v.questions_json, v.allow_submit, v.max_score, v.is_released,
-            CAST(v.revision AS CHAR) AS revision
+            CAST(v.revision AS CHAR) AS revision,
+            x.activity_id AS exam_id, x.only_open, x.lock_others, x.record_leave, x.started_at,
+            TIMESTAMPDIFF(SECOND, NOW(), x.ends_at) AS exam_left,
+            IF(x.started_at IS NULL, 0, v.is_released) AS grade_released
          FROM course_activity a
          INNER JOIN course_lesson l
            ON l.lesson_id = a.lesson_id AND l.course_id = a.course_id
@@ -68,6 +74,8 @@ function course_codap_load($activity_id)
            ON c.course_id = a.course_id
          INNER JOIN course_codap v
            ON v.activity_id = a.activity_id
+         LEFT JOIN course_notebook_exam x
+           ON x.activity_id = a.activity_id
          LEFT JOIN notebook_problem p
            ON p.activity_id = a.activity_id
          WHERE a.activity_id = ? AND a.activity_type = 'codap'
@@ -117,8 +125,8 @@ function course_codap_can_edit($codap)
 }
 
 /**
- * 수업 전체 수행모드가 적용된 학생인지 확인한다. 이 활동은 아직 수행평가에 쓰지 않으므로
- * 수행모드 중에는 학생이 활동, 저장한 작업, 제출본을 열 수 없다. 확인에 실패하면 예외가 난다.
+ * 수업 전체 수행모드가 적용된 학생인지 확인한다. 수행모드 중에는 이 활동의 평가가 진행 중일 때만
+ * 활동, 저장한 작업, 제출본을 열 수 있다. 확인에 실패하면 예외가 난다.
  */
 function course_codap_in_performance($user_id)
 {
@@ -131,6 +139,34 @@ function course_codap_in_performance($user_id)
     ) !== null;
 }
 
+/**
+ * 평가와 수행모드에 따라 학생이 지금 할 수 있는 것. course_codap_access()가 'student'일 때만 쓴다.
+ *   block : 열 수 없으면 그 이유, 열 수 있으면 빈 문자열
+ *   since : 평가 중이면 시작 시각. 평가 중에는 그 뒤의 저장과 제출만 보인다. 아니면 null
+ *   over  : 평가가 끝나 보기만 할 수 있으면 true
+ *   scope : 저장본을 나누는 시각. 평소 작업과 평가 중의 작업을 따로 둔다.
+ * $grace는 평가가 끝나는 순간에 보낸 자동 제출을 받을 때만 넘긴다.
+ */
+function course_codap_state($codap, $user_id, $grace = 0)
+{
+    $started = $codap['started_at'];
+    $running = $started !== null && $codap['exam_left'] !== null && intval($codap['exam_left']) > -$grace;
+    $block = course_notebook_exam_block($codap, $user_id, $grace);
+
+    if ($block === '' && !$running && course_codap_in_performance($user_id)) {
+        $block = '수행모드 중에는 데이터 시각화 활동을 열 수 없습니다. 수행모드가 끝나면 이어서 할 수 있습니다.';
+    }
+
+    $over = intval($codap['only_open'] ?? 0) === 1 && !$running;
+
+    return array(
+        'block' => $block,
+        'since' => $running ? $started : null,
+        'over' => $over,
+        'scope' => ($running || $over) && $started !== null ? $started : COURSE_NOTEBOOK_NORMAL_SCOPE
+    );
+}
+
 function course_codap_questions($codap)
 {
     $list = json_decode((string)$codap['questions_json'], true);
@@ -141,7 +177,7 @@ function course_codap_questions($codap)
 function course_codap_files($activity_id)
 {
     $rows = pdo_query(
-        'SELECT file_id, original_name, file_size FROM course_codap_file WHERE activity_id = ? ORDER BY file_id',
+        'SELECT file_id, activity_id, original_name, file_size FROM course_codap_file WHERE activity_id = ? ORDER BY file_id',
         $activity_id
     );
 
@@ -153,7 +189,7 @@ function course_codap_files($activity_id)
         return array(
             'id' => intval($row['file_id']), 'name' => (string)$row['original_name'],
             'size' => intval($row['file_size']),
-            'url' => 'course_codap_file.php?file_id=' . intval($row['file_id'])
+            'url' => 'course_codap_file.php?file_id=' . intval($row['file_id']) . '&activity_id=' . intval($row['activity_id'])
         );
     }, $rows);
 }
@@ -308,13 +344,14 @@ function course_codap_count($value)
     return is_string($value) && preg_match('/^[0-9]{1,3}$/D', $value) === 1 ? intval($value) : 0;
 }
 
-function course_codap_draft($activity_id, $user_id)
+function course_codap_draft($activity_id, $user_id, $scope)
 {
     $rows = pdo_query(
         "SELECT document_gz IS NOT NULL AS has_document, answers_json, CAST(revision AS CHAR) AS revision, updated_at
-         FROM course_codap_draft WHERE activity_id = ? AND user_id = ? LIMIT 1",
+         FROM course_codap_draft WHERE activity_id = ? AND user_id = ? AND exam_started = ? LIMIT 1",
         $activity_id,
-        $user_id
+        $user_id,
+        $scope
     );
 
     if ($rows === false) {
@@ -379,9 +416,16 @@ function course_codap_score($value)
 }
 
 // 학생에게 보낼 제출 이력. 공개하지 않은 채점은 있다는 사실도 알리지 않는다.
-function course_codap_student_submissions($codap, $user_id)
+// 평가 중($since)에는 그 평가에서 낸 것만, 점수와 의견 없이 보낸다.
+function course_codap_student_submissions($codap, $user_id, $since = null)
 {
-    $released = intval($codap['is_released']) === 1;
+    $released = intval($codap['is_released']) === 1 && $since === null;
+    $list = array_values(array_filter(
+        course_codap_submissions(intval($codap['activity_id']), $user_id),
+        static function ($item) use ($since) {
+            return $since === null || $item['at'] >= $since;
+        }
+    ));
 
     return array_map(static function ($item) use ($released, $codap) {
         $answer = array('id' => $item['id'], 'no' => $item['no'], 'at' => $item['at']);
@@ -391,7 +435,7 @@ function course_codap_student_submissions($codap, $user_id)
             );
         }
         return $answer;
-    }, course_codap_submissions(intval($codap['activity_id']), $user_id));
+    }, $list);
 }
 
 // 교사용: 활성 수강생 전체의 작업과 제출 현황. 시작하지 않은 학생도 포함한다.
@@ -409,7 +453,7 @@ function course_codap_class($codap)
     $drafts = pdo_query(
         'SELECT user_id, graph_count, updated_at, GREATEST(0, TIMESTAMPDIFF(SECOND, updated_at, NOW())) AS age,
                 answers_json
-         FROM course_codap_draft WHERE activity_id = ?',
+         FROM course_codap_draft WHERE activity_id = ? ORDER BY updated_at, exam_started',
         $activity_id
     );
 
@@ -447,6 +491,43 @@ function course_codap_class($codap)
     }
 
     return array_values($list);
+}
+
+// 평가 관리 화면의 학생 목록. 이번 평가를 시작한 뒤의 저장과 제출만 센다.
+function course_codap_exam_progress($codap)
+{
+    $since = $codap['started_at'];
+    $max = floatval($codap['max_score']);
+    $drafts = $since === null ? array() : pdo_query(
+        'SELECT user_id, updated_at FROM course_codap_draft WHERE activity_id = ? AND exam_started = ?',
+        intval($codap['activity_id']),
+        $since
+    );
+
+    if ($drafts === false) {
+        throw new RuntimeException('시각화 평가 현황 조회 실패');
+    }
+
+    $saved = array();
+    foreach ($drafts as $row) {
+        $saved[strtolower($row['user_id'])] = array('at' => (string)$row['updated_at']);
+    }
+
+    return array_map(static function ($student) use ($since, $max, $saved) {
+        // 최근 것부터 온 목록을 낸 순서로 바꾼다.
+        $list = array_reverse(array_values(array_filter($student['submissions'], static function ($item) use ($since) {
+            return $since !== null && $item['at'] >= $since;
+        })));
+        $last = end($list);
+        return array(
+            'id' => $student['id'], 'no' => $student['no'], 'name' => $student['name'],
+            'draft' => $saved[strtolower($student['id'])] ?? null,
+            'submissions' => array_map(static function ($item) {
+                return array('id' => $item['id'], 'no' => $item['no'], 'at' => $item['at']);
+            }, $list),
+            'choice' => $last && $last['score'] !== null ? array('score' => floatval($last['score']), 'max' => $max) : null
+        );
+    }, course_codap_class($codap));
 }
 
 function course_codap_json($data, $status = 200)

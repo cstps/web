@@ -12,9 +12,12 @@ $codap_has_side = $view_data['questions'] || trim((string)$view_codap['descripti
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $codap_escape($view_codap['title']) ?> - 데이터 시각화</title>
-    <link rel="stylesheet" href="<?= $codap_asset ?>css/codap.css?v=2">
+    <link rel="stylesheet" href="<?= $codap_asset ?>css/codap.css?v=3">
+    <?php if ($view_data['exam']): ?>
+        <link rel="stylesheet" href="<?= $codap_asset ?>css/notebook.css?v=11">
+    <?php endif; ?>
 </head>
-<body class="work-page" data-show="graph">
+<body class="work-page<?= ($view_data['exam']['left'] ?? 0) > 0 && $view_data['exam']['record'] && !$view_data['exam']['leave']['started'] ? ' exam-waiting' : '' ?>" data-show="graph">
 <header class="top">
     <a class="button" href="<?= $codap_escape($codap_place['url']) ?>"><?= $codap_escape($codap_place['back']) ?></a>
     <div class="title">
@@ -63,6 +66,10 @@ $codap_has_side = $view_data['questions'] || trim((string)$view_codap['descripti
 <script type="application/json" id="codap-data"><?= course_notebook_embed($view_data) ?></script>
 <script src="/codap/iframe-phone.js"></script>
 <script src="<?= $codap_asset ?>js/codap-bridge.js?v=1"></script>
-<script src="<?= $codap_asset ?>js/codap-page.js?v=2"></script>
+<script src="<?= $codap_asset ?>js/codap-page.js?v=3"></script>
+<?php if ($view_data['exam']): ?>
+    <script src="<?= $codap_asset ?>js/notebook-exam.js?v=11"></script>
+    <script src="<?= $codap_asset ?>js/codap-exam.js?v=1"></script>
+<?php endif; ?>
 </body>
 </html>

@@ -21,6 +21,9 @@ $codap_place = notebook_problem_place($view_codap, true);
         <h1><?= $codap_escape($view_codap['title']) ?></h1>
     </div>
     <button type="button" class="button primary" id="codap-show-works">그래프와 답 모아 보기</button>
+    <?php if (!notebook_problem_is($view_codap)): ?>
+        <a class="button" href="course_notebook_exam.php?activity_id=<?= $activity_id ?>">평가(수행모드) 관리</a>
+    <?php endif; ?>
     <?php if ($view_can_edit): ?>
         <a class="button" href="course_codap_edit.php?activity_id=<?= $activity_id ?>">편집</a>
     <?php endif; ?>

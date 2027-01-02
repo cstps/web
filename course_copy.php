@@ -177,6 +177,7 @@ function course_copy_create(PDO $db, array $course, array $lessons, array $activ
             } elseif ($type === 'codap') {
                 course_copy_run($db, 'INSERT INTO course_codap (activity_id, questions_json, allow_submit, max_score, updated_by)
                     SELECT ?, questions_json, allow_submit, max_score, ? FROM course_codap WHERE activity_id = ?', array($to, $user, $from));
+                course_copy_exam($db, $from, $to, $user);
                 course_copy_files($db, 'course_codap_file', $from, $to, $created);
             } else {
                 course_copy_run($db, 'INSERT INTO course_notebook (activity_id, content_json, allow_submit, updated_by)

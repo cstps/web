@@ -16,7 +16,7 @@ $notebook_visible = intval($view_notebook['lesson_visible']) === 1 && intval($vi
 </head>
 <body class="nb-page">
 <header class="nb-top">
-    <a class="nb-button" href="<?= $view_is_simulation ? 'course_simulation_submissions' : 'course_notebook_submissions' ?>.php?activity_id=<?= intval($activity_id) ?>">제출 현황</a>
+    <a class="nb-button" href="course_<?= $notebook_escape($view_notebook['activity_type']) ?>_submissions.php?activity_id=<?= intval($activity_id) ?>">제출 현황</a>
     <div class="nb-title">
         <span><?= $notebook_escape($view_notebook['course_name']) ?>, <?= intval($view_notebook['lesson_no']) ?>차시 평가 관리</span>
         <h1><?= $notebook_escape($view_notebook['title']) ?></h1>
@@ -30,22 +30,25 @@ $notebook_visible = intval($view_notebook['lesson_visible']) === 1 && intval($vi
         <form id="nb-exam-form" class="nb-exam-form">
             <strong id="nb-exam-state"></strong>
             <label class="nb-check"><input type="checkbox" id="nb-only-open"<?= $notebook_exam['only_open'] ? ' checked' : '' ?>>
-                <span>평가 중에만 열기. 끝나면 자동으로 제출되고 닫힙니다. <?= $view_is_simulation ? '아래의 ‘학생에게 다시 열기’를 누르면 다시 볼 수 있습니다.' : '점수를 공개하면 학생이 다시 볼 수 있습니다.' ?></span></label>
+                <span>평가 중에만 열기. 끝나면 자동으로 제출되고 닫힙니다. <?= $view_is_simulation ? '아래의 ‘학생에게 다시 열기’를 누르면 다시 볼 수 있습니다.'
+                    : ($view_is_codap ? '아래의 ‘학생에게 다시 열기’를 누르거나 제출 현황에서 점수를 공개하면 다시 볼 수 있습니다.' : '점수를 공개하면 학생이 다시 볼 수 있습니다.') ?></span></label>
             <label class="nb-check"><input type="checkbox" id="nb-lock-others"<?= $notebook_exam['lock_others'] ? ' checked' : '' ?>>
                 <span>평가 중에는 이 활동만 열 수 있게 하기. 다른 차시, 다른 수업, 과제, 일반 문제, 그림 문제가 모두 막힙니다.</span></label>
             <label class="nb-check"><input type="checkbox" id="nb-record"<?= $notebook_exam['record_leave'] ? ' checked' : '' ?>>
                 <span>화면 이탈을 학생에게 알리고 기록하기. 다른 탭에서 학습 자료를 여는 것도 기록됩니다.</span></label>
-            <p class="nb-dim">평가 중에는 복사와 붙여넣기가 항상 막힙니다. <?= $view_is_simulation ? '전에 쓴 코드는 평가 중에 보이지 않고, 평가가 끝나면 다시 보입니다. 시간이 끝나면 그때까지 쓴 코드가 자동으로 제출됩니다.' : '이전에 저장한 작업은 지워지지 않고 이어집니다.' ?></p>
+            <p class="nb-dim"><?= $view_is_codap ? '평가 중에는 답 칸의 복사와 붙여넣기가 막힙니다. 그래프 칸 안은 막지 못하므로 화면 이탈 기록을 함께 확인해 주세요.' : '평가 중에는 복사와 붙여넣기가 항상 막힙니다.' ?>
+                <?= $view_is_simulation ? '전에 쓴 코드는 평가 중에 보이지 않고, 평가가 끝나면 다시 보입니다. 시간이 끝나면 그때까지 쓴 코드가 자동으로 제출됩니다.'
+                    : ($view_is_codap ? '전에 만든 그래프와 답은 평가 중에 보이지 않고, 평가가 끝나면 다시 보입니다. 시간이 끝나면 그때까지 한 것이 자동으로 제출됩니다.' : '이전에 저장한 작업은 지워지지 않고 이어집니다.') ?></p>
             <div class="nb-row">
                 <label for="nb-minutes">지금부터</label>
                 <input type="text" id="nb-minutes" class="nb-number" inputmode="numeric" maxlength="3" autocomplete="off" value="<?= intval($notebook_exam['minutes']) ?>">
                 <span>분</span>
                 <button type="submit" class="nb-button nb-primary" id="nb-exam-start">평가 시작</button>
-                <?php if ($view_is_simulation): ?>
+                <?php if ($view_is_separate): ?>
                     <button type="button" class="nb-button" id="nb-exam-resume" hidden>이어서 다시 하기</button>
                 <?php endif; ?>
                 <button type="button" class="nb-button" id="nb-exam-end" hidden>평가 끝내기</button>
-                <?php if ($view_is_simulation): ?>
+                <?php if ($view_is_separate): ?>
                     <button type="button" class="nb-button" id="nb-exam-gate" hidden></button>
                 <?php endif; ?>
                 <span id="nb-exam-status" class="nb-dim" role="status"></span>
@@ -56,7 +59,7 @@ $notebook_visible = intval($view_notebook['lesson_visible']) === 1 && intval($vi
     <p id="nb-exam-refresh" class="nb-guide" role="status"></p>
     <div class="nb-text nb-scroll">
         <table class="nb-class">
-            <thead><tr><th>번호</th><th>학생</th><th>시작</th><th>제출</th><th>화면 이탈</th><th><?= $view_is_simulation ? '점수' : '객관식' ?></th><th>보기</th></tr></thead>
+            <thead><tr><th>번호</th><th>학생</th><th>시작</th><th>제출</th><th>화면 이탈</th><th><?= $view_is_separate ? '점수' : '객관식' ?></th><th>보기</th></tr></thead>
             <tbody id="nb-exam-rows"></tbody>
         </table>
     </div>
@@ -81,9 +84,9 @@ $notebook_visible = intval($view_notebook['lesson_visible']) === 1 && intval($vi
 <script type="application/json" id="notebook-data"><?= course_notebook_embed(array(
     'activity_id' => intval($activity_id),
     'token' => course_notebook_token(),
-    'simulation' => $view_is_simulation,
+    'type' => $view_notebook['activity_type'],
     'state' => $view_state
 )) ?></script>
-<script src="<?= $notebook_asset ?>js/notebook-exam-admin.js?v=10"></script>
+<script src="<?= $notebook_asset ?>js/notebook-exam-admin.js?v=11"></script>
 </body>
 </html>

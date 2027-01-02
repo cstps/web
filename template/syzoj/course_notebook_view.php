@@ -71,7 +71,7 @@ $notebook_place = notebook_problem_place($view_notebook, $view_access === 'manag
 <script src="<?= $notebook_asset ?>js/notebook-view.js?v=9"></script>
 <script src="<?= $notebook_asset ?>js/notebook-answer.js?v=7"></script>
 <script src="<?= $notebook_asset ?>js/notebook-work.js?v=9"></script>
-<script src="<?= $notebook_asset ?>js/notebook-exam.js?v=10"></script>
+<script src="<?= $notebook_asset ?>js/notebook-exam.js?v=11"></script>
 <script src="<?= $notebook_asset ?>js/notebook-page.js?v=9"></script>
 </body>
 </html>

@@ -20,27 +20,36 @@ $submission_id = course_notebook_id($_GET['submission_id'] ?? null);
 $activity_id = course_notebook_id($_GET['activity_id'] ?? null);
 $owner = is_string($_GET['user_id'] ?? null) && strlen($_GET['user_id']) <= 48 ? $_GET['user_id'] : null;
 $document = null;
+$submitted_at = null;
 
 try {
     $rows = array();
     if ($user_id !== '' && $submission_id > 0) {
-        $rows = pdo_query('SELECT activity_id, user_id FROM course_codap_submission WHERE submission_id = ? LIMIT 1', $submission_id);
+        $rows = pdo_query('SELECT activity_id, user_id, submitted_at FROM course_codap_submission WHERE submission_id = ? LIMIT 1', $submission_id);
         $activity_id = intval($rows[0]['activity_id'] ?? 0);
         $owner = (string)($rows[0]['user_id'] ?? '');
+        $submitted_at = (string)($rows[0]['submitted_at'] ?? '');
     } elseif ($owner === null) {
         $owner = $user_id;
     }
 
     $codap = $user_id !== '' && $activity_id > 0 ? course_codap_load($activity_id) : null;
     $access = $codap !== null ? course_codap_access($codap) : null;
+    $state = $access === 'student' ? course_codap_state($codap, $user_id) : null;
 
+    // 학생은 자기 것만, 평가 중에는 그 평가에서 낸 것만 받는다.
     if (
         $access === 'manager' ||
-        ($access === 'student' && strcasecmp($owner, $user_id) === 0 && !course_codap_in_performance($user_id))
+        ($state !== null && $state['block'] === '' && strcasecmp($owner, $user_id) === 0 &&
+            ($submission_id === 0 || $state['since'] === null || $submitted_at >= $state['since']))
     ) {
         $rows = $submission_id > 0
             ? pdo_query('SELECT document_gz FROM course_codap_submission WHERE submission_id = ? LIMIT 1', $submission_id)
-            : pdo_query('SELECT document_gz FROM course_codap_draft WHERE activity_id = ? AND user_id = ? LIMIT 1', $activity_id, $owner);
+            : ($state !== null
+                ? pdo_query('SELECT document_gz FROM course_codap_draft WHERE activity_id = ? AND user_id = ? AND exam_started = ? LIMIT 1',
+                    $activity_id, $owner, $state['scope'])
+                : pdo_query('SELECT document_gz FROM course_codap_draft WHERE activity_id = ? AND user_id = ?
+                    ORDER BY updated_at DESC, exam_started DESC LIMIT 1', $activity_id, $owner));
         $document = $rows[0]['document_gz'] ?? null;
     }
 } catch (Throwable $e) {

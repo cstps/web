@@ -67,6 +67,10 @@ details li { padding: 8px 0; border-top: 1px solid var(--line); }
 }
 @media (pointer: coarse) { .button { min-height: 44px; } }
 
+/* 평가: 시작을 누르기 전에는 질문과 그래프를 덮는다. iframe은 숨기지 않는다. */
+.work-page > .nb-exam-bar { position: static; flex: none; margin: 0; }
+.exam-waiting .work-area::after { content: ""; position: absolute; inset: 0; z-index: 5; background: #fff; }
+
 /* 편집, 현황 화면 */
 .main { max-width: 860px; margin: 0 auto; padding: 16px 16px 48px; }
 .main.wide { max-width: 1200px; }

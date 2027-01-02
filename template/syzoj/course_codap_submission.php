@@ -94,7 +94,7 @@ $codap_back = $view_is_manager
 <script type="application/json" id="codap-data"><?= course_notebook_embed($view_data) ?></script>
 <script src="/codap/iframe-phone.js"></script>
 <script src="<?= $codap_asset ?>js/codap-bridge.js?v=1"></script>
-<script src="<?= $codap_asset ?>js/codap-page.js?v=2"></script>
+<script src="<?= $codap_asset ?>js/codap-page.js?v=3"></script>
 <script src="<?= $codap_asset ?>js/codap-grade.js?v=1"></script>
 </body>
 </html>

@@ -471,7 +471,7 @@ include("template/$OJ_TEMPLATE/header.php");
 
                                         <?php if (
                                             $view_can_manage_contests &&
-                                            in_array($activity['activity_type'], array('simulation', 'notebook'), true)
+                                            in_array($activity['activity_type'], array('simulation', 'notebook', 'codap'), true)
                                         ) { ?>
                                             <a class="ui mini blue basic button"
                                                href="course_notebook_exam.php?activity_id=<?= intval($activity['activity_id']) ?>">

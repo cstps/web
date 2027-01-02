@@ -23,15 +23,20 @@ $view_message = $user_id === '' ? '로그인이 필요합니다.'
 $view_status = $user_id === '' ? 403 : 404;
 
 try {
-    if ($view_access === 'student' && course_codap_in_performance($user_id)) {
+    $state = $view_access === 'student' ? course_codap_state($view_codap, $user_id) : null;
+
+    if ($state !== null && $state['block'] !== '') {
         $view_access = null;
         $view_status = 403;
-        $view_message = '수행모드 중에는 데이터 시각화 활동을 열 수 없습니다. 수행모드가 끝나면 이어서 할 수 있습니다.';
+        $view_message = $state['block'];
     }
 
     if ($view_access !== null) {
-        $draft = $view_access === 'student' ? course_codap_draft($activity_id, $user_id) : null;
-        $open = $view_access === 'student' && intval($view_codap['course_status']) === 1;
+        $draft = $view_access === 'student' ? course_codap_draft($activity_id, $user_id, $state['scope']) : null;
+        $active = $view_access === 'student' && intval($view_codap['course_status']) === 1;
+        $open = $active && !$state['over'];
+        $submissions = $view_access === 'student'
+            ? course_codap_student_submissions($view_codap, $user_id, $state['since']) : array();
         $view_data = array(
             'mode' => $view_access,
             'activity_id' => $activity_id,
@@ -44,11 +49,22 @@ try {
             'revision' => $draft !== null ? $draft['revision'] : '0',
             'can_save' => $open,
             'can_submit' => $open && intval($view_codap['allow_submit']) === 1,
-            'submissions' => $view_access === 'student'
-                ? course_codap_student_submissions($view_codap, $user_id) : array()
+            'closed' => $active && !$open ? '끝난 평가라 저장되지 않습니다.' : '종료된 수업이라 저장되지 않습니다.',
+            'submissions' => $submissions,
+            // 저장한 내용을 모두 제출했는지. 평가가 끝날 때 같은 것을 또 제출하지 않게 한다.
+            'submitted' => $draft === null || (isset($submissions[0]) && $submissions[0]['at'] >= $draft['updated_at']),
+            'context' => $state['since'] ?? '',
+            'exam' => !$open || $view_codap['exam_id'] === null ? null : array(
+                'left' => course_notebook_exam_left($view_codap),
+                'only_open' => intval($view_codap['only_open']) === 1,
+                'lock_others' => intval($view_codap['lock_others']) === 1,
+                'record' => intval($view_codap['record_leave']) === 1,
+                'leave' => course_notebook_leave_summary($activity_id, $user_id)
+            )
         );
 
-        if ($view_access === 'student' && !notebook_problem_is($view_codap)) {
+        // 평가 중에는 예전 점수와 의견이 보이지 않으므로 본 것으로 기억하지 않는다.
+        if ($view_access === 'student' && $state['since'] === null && !notebook_problem_is($view_codap)) {
             course_todo_seen($activity_id, $user_id);
         }
     }

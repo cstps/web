@@ -1,13 +1,13 @@
 <?php
 
 /**
- * 교사용 활동별 평가(차시별 수행모드) 관리. Notebook과 그림(시뮬레이션) 활동이 함께 쓴다.
+ * 교사용 활동별 평가(차시별 수행모드) 관리. Notebook, 그림(시뮬레이션), 데이터 시각화 활동이 함께 쓴다.
  *   GET                 : 화면. format=json이면 자동 새로고침용 자료
  *   POST action=start   : 평가 시작 또는 남은 시간 바꾸기 (minutes, only_open, lock_others, record_leave)
  *   POST action=end     : 평가 끝내기
  *   POST action=key     : 객관식 정답과 배점 저장 (Notebook)
- *   POST action=close   : 평가를 시작할 때까지 닫아 두기 (그림 활동)
- *   POST action=open    : 끝난 평가를 학생에게 다시 열기 (그림 활동)
+ *   POST action=close   : 평가를 시작할 때까지 닫아 두기 (그림, 시각화)
+ *   POST action=open    : 끝난 평가를 학생에게 다시 열기 (그림, 시각화)
  *   GET  format=code    : 이번 평가에서 학생이 저장하고 제출한 코드 (그림 활동, user_id)
  */
 
@@ -21,14 +21,22 @@ require_once('./include/course_functions.inc.php');
 require_once('./include/course_notebook.inc.php');
 require_once('./include/course_notebook_work.inc.php');
 require_once('./include/course_simulation_exam.inc.php');
+require_once('./include/course_codap.inc.php');
 
 // 화면에 보여 줄 현황. 정답을 넣었으면 학생별 객관식 점수와 문항별 결과도 계산한다.
 function notebook_exam_state($activity_id, $notebook)
 {
     $exam = course_notebook_exam($activity_id);
 
-    if (($notebook['activity_type'] ?? '') === 'simulation') {
-        $students = course_simulation_exam_progress($activity_id, intval($notebook['course_id']), $exam['started_at']);
+    if ($notebook['activity_type'] !== 'notebook') {
+        if ($notebook['activity_type'] === 'codap') {
+            // 평가를 시작하거나 끝낸 직후일 수 있으므로 방금 읽은 시작 시각을 쓴다.
+            $notebook['started_at'] = $exam['started_at'];
+            $exam['released'] = $exam['started_at'] !== null && intval($notebook['is_released']) === 1;
+            $students = course_codap_exam_progress($notebook);
+        } else {
+            $students = course_simulation_exam_progress($activity_id, intval($notebook['course_id']), $exam['started_at']);
+        }
         return array(
             'exam' => $exam, 'students' => notebook_exam_records($activity_id, $students),
             'questions' => array(), 'answered' => 0, 'has_key' => false, 'key_error' => ''
@@ -119,9 +127,12 @@ $is_post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 $as_json = $is_post || ($_GET['format'] ?? '') === 'json';
 $activity_id = course_notebook_id(($is_post ? $_POST : $_GET)['activity_id'] ?? null);
 $view_notebook = isset($_SESSION[$OJ_NAME . '_user_id']) && $activity_id > 0
-    ? (course_notebook_load($activity_id) ?? course_simulation_exam_load($activity_id))
+    ? (course_notebook_load($activity_id) ?? course_simulation_exam_load($activity_id) ?? course_codap_load($activity_id))
     : null;
 $view_is_simulation = ($view_notebook['activity_type'] ?? '') === 'simulation';
+$view_is_codap = ($view_notebook['activity_type'] ?? '') === 'codap';
+// 평가 중의 작업을 따로 저장하는 활동. 이어서 하기, 닫아 두기, 다시 열기가 있다.
+$view_is_separate = $view_is_simulation || $view_is_codap;
 $view_state = null;
 
 // 문제은행의 문제는 여러 사람이 아무 때나 풀므로 평가를 두지 않는다.
@@ -146,12 +157,15 @@ if ($is_post) {
             if (!is_string($minutes) || preg_match('/^[1-9][0-9]{0,2}$/D', $minutes) !== 1 || intval($minutes) > 300) {
                 throw new InvalidArgumentException('시간은 1분부터 300분까지 정할 수 있습니다.');
             }
+            if ($view_is_codap && intval($view_notebook['allow_submit']) !== 1) {
+                throw new InvalidArgumentException('이 활동은 제출을 받지 않게 되어 있습니다. 편집 화면에서 제출을 켠 뒤 시작해 주세요.');
+            }
             $flags = array();
             foreach (array('only_open', 'lock_others', 'record_leave') as $name) {
                 $flags[] = ($_POST[$name] ?? '') === '1' ? 1 : 0;
             }
             // 평가 중에 다시 시작하면 지금부터의 시간으로 바꾸고 시작 시각은 그대로 둔다.
-            // 끝난 평가를 이어서 하면(resume) 시작 시각을 남겨, 그림 활동에서 쓰던 코드를 이어 쓴다.
+            // 끝난 평가를 이어서 하면(resume) 시작 시각을 남겨, 그림과 시각화 활동에서 쓰던 작업을 이어 쓴다.
             $resume = ($_POST['resume'] ?? '') === '1' ? 1 : 0;
             $values = array_merge(array(intval($minutes)), $flags);
             $result = pdo_query(
@@ -172,14 +186,14 @@ if ($is_post) {
                 $teacher,
                 $activity_id
             );
-        } elseif ($view_is_simulation && ($action === 'close' || $action === 'open')) {
+        } elseif ($view_is_separate && ($action === 'close' || $action === 'open')) {
             $only_open = $action === 'close' ? 1 : 0;
             $result = pdo_query(
                 "INSERT INTO course_notebook_exam (activity_id, only_open, answer_key, updated_by) VALUES (?, ?, '', ?)
                  ON DUPLICATE KEY UPDATE only_open = ?, updated_by = ?",
                 $activity_id, $only_open, $teacher, $only_open, $teacher
             );
-        } elseif (!$view_is_simulation && $action === 'key') {
+        } elseif (!$view_is_separate && $action === 'key') {
             $text = $_POST['key'] ?? null;
             if (!is_string($text) || strlen($text) > 5000 || !mb_check_encoding($text, 'UTF-8')) {
                 throw new InvalidArgumentException('정답을 읽을 수 없습니다.');

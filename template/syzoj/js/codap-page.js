@@ -15,6 +15,9 @@
     let documentDirty = false, answersDirty = false;
     let revision = data.revision;
     let timer = 0, saving = null, stopped = !data.can_save;
+    let loaded = false;             // 자료나 저장한 작업을 다 넣었는지
+    let unsent = !data.submitted;   // 마지막 제출 뒤에 바뀐 내용이 있는지
+    const hooks = {};               // 평가 화면(codap-exam.js)이 넣는 것
 
     function status(text, bad) {
         $("codap-status").textContent = text;
@@ -61,7 +64,7 @@
             field.value = data.answers[question.id] || "";
             field.readOnly = data.mode === "student" && !data.can_save;
             field.addEventListener("input", function () {
-                answersDirty = true;
+                answersDirty = unsent = true;
                 countAnswers();
                 schedule(1500);
             });
@@ -89,7 +92,7 @@
 
     function changed() {
         if (!settled || stopped) return;
-        documentDirty = true;
+        documentDirty = unsent = true;
         schedule(savedDocument && savedDocument.length > BIG ? BIG_QUIET_MS : QUIET_MS);
     }
 
@@ -103,7 +106,7 @@
     async function store(action) {
         clearTimeout(timer);
         const submit = action === "submit";
-        const values = { action: action, token: data.token, activity_id: data.activity_id, revision: revision };
+        const values = { action: action, token: data.token, activity_id: data.activity_id, revision: revision, context: data.context };
         const withAnswers = submit || answersDirty;
         let json = null;
 
@@ -140,7 +143,9 @@
             revision = answer.revision;
             if (json !== null) savedDocument = json;
             status("저장했습니다. " + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }));
+            if (submit) unsent = documentDirty || answersDirty;
             if (documentDirty || answersDirty) schedule(QUIET_MS);
+            if (hooks.time) hooks.time(answer.exam_left || 0);
             return submit ? answer : true;
         }
 
@@ -149,6 +154,9 @@
 
         if (answer.reason === "conflict") {
             conflict(answer.revision);
+        } else if (answer.reason === "context") {
+            halt(answer.message);
+            notice(answer.message, [["화면 새로고침", function () { location.reload(); }]]);
         } else if (answer.reason === "network" || answer.reason === "server") {
             status(answer.message, true);
             timer = setTimeout(save, RETRY_MS);
@@ -157,6 +165,16 @@
             status(answer.message || "저장하지 못했습니다.", true);
         }
         return false;
+    }
+
+    // 저장을 멈춘다. 화면을 닫을 때 저장하지 않았다는 안내도 나오지 않게 한다.
+    function halt(text) {
+        stopped = true;
+        documentDirty = answersDirty = false;
+        clearTimeout(timer);
+        if ($("codap-submit")) $("codap-submit").disabled = true;
+        if ($("codap-reset")) $("codap-reset").disabled = true;
+        status(text, true);
     }
 
     function notice(text, buttons) {
@@ -203,8 +221,9 @@
         items.textContent = "";
         list.forEach(function (item) {
             const row = document.createElement("li");
-            const link = document.createElement("a");
-            link.href = "course_codap_submission.php?submission_id=" + item.id;
+            // 평가 중에는 화면을 벗어나지 않도록 낸 것만 알린다.
+            const link = document.createElement(data.context ? "span" : "a");
+            if (!data.context) link.href = "course_codap_submission.php?submission_id=" + item.id;
             link.textContent = item.no + "번째 제출, " + item.at.slice(5, 16);
             row.append(link);
             if (item.grade) {
@@ -219,9 +238,14 @@
         if (list.some(function (item) { return item.grade; })) box.open = true;
     }
 
+    function ask(text) {
+        if (hooks.pause) hooks.pause();
+        return confirm(text);
+    }
+
     async function submit() {
         const empty = countAnswers();
-        if (!confirm(empty ? "답을 쓰지 않은 질문이 " + empty + "개 있습니다. 그대로 제출할까요?"
+        if (!ask(empty ? "답을 쓰지 않은 질문이 " + empty + "개 있습니다. 그대로 제출할까요?"
             : "지금 그래프와 답을 제출할까요? 다시 고쳐서 또 제출할 수 있습니다.")) return;
         const button = $("codap-submit");
         button.disabled = true;
@@ -238,10 +262,22 @@
         button.disabled = stopped;
     }
 
+    // 평가 시간이 끝났을 때 묻지 않고 제출한다. 제출했거나 더 낼 것이 없으면 true.
+    async function submitLast() {
+        if (saving) await saving;
+        if (!data.can_submit || !unsent) return true;
+        if (stopped || !loaded) return false;
+        saving = store("submit");
+        const answer = await saving;
+        saving = null;
+        if (answer) paintHistory(answer.submissions);
+        return Boolean(answer);
+    }
+
     // ----- 시작 -----
 
     async function begin(json) {
-        settled = false;
+        settled = loaded = false;
         $("codap-cover").hidden = false;
         if ($("codap-submit")) $("codap-submit").disabled = true;
         if ($("codap-reset")) $("codap-reset").disabled = true;
@@ -262,13 +298,14 @@
             return;
         }
         $("codap-cover").hidden = true;
+        loaded = true;
         // 되살린 직후 화면을 정리하면서 생기는 알림은 학생이 고친 것이 아니다.
         setTimeout(function () { settled = true; }, 1500);
         if ($("codap-submit")) $("codap-submit").disabled = stopped;
         if ($("codap-reset")) $("codap-reset").disabled = stopped && data.mode === "student";
         status(data.mode === "read" ? "여기서 바꾼 것은 저장되지 않습니다."
             : data.mode === "manager" ? "미리보기입니다. 저장되지 않습니다."
-            : stopped ? "종료된 수업이라 저장되지 않습니다." : "고친 내용은 자동으로 저장됩니다.");
+            : stopped ? data.closed : "고친 내용은 자동으로 저장됩니다.");
     }
 
     paintQuestions();
@@ -276,13 +313,13 @@
 
     if ($("codap-submit")) $("codap-submit").addEventListener("click", submit);
     if ($("codap-reset")) $("codap-reset").addEventListener("click", async function () {
-        if (!confirm("그래프와 표를 지우고 처음 자료로 다시 시작할까요? 질문에 쓴 답은 그대로 둡니다.")) return;
+        if (!ask("그래프와 표를 지우고 처음 자료로 다시 시작할까요? 질문에 쓴 답은 그대로 둡니다.")) return;
         if (saving) await saving;
         clearTimeout(timer);
         data.document = null;
         await begin(null);
         if (!stopped) {
-            documentDirty = true;
+            documentDirty = unsent = true;
             schedule(QUIET_MS);
         }
     });
@@ -292,6 +329,8 @@
     window.addEventListener("beforeunload", function (event) {
         if (!stopped && (documentDirty || answersDirty || saving)) event.preventDefault();
     });
+
+    window.codapPage = { data: data, hooks: hooks, submitLast: submitLast, save: save, halt: halt, notice: notice };
 
     if ($("codap-frame")) begin(null);
     else status("");

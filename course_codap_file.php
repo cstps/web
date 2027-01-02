@@ -28,7 +28,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     $access = $codap !== null ? course_codap_access($codap) : null;
 
     try {
-        if ($access === null || ($access === 'student' && course_codap_in_performance($user_id))) {
+        if ($access === null || ($access === 'student' && course_codap_state($codap, $user_id)['block'] !== '')) {
             course_codap_fail(404, 'closed', '받을 수 있는 파일이 없습니다.');
         }
     } catch (Throwable $e) {

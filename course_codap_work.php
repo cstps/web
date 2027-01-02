@@ -4,6 +4,8 @@
  * 학생의 시각화 작업 저장과 제출. POST로 받고 JSON으로 답한다.
  *   action=draft   작업 저장. 바뀐 것만 보낸다: document(파일, gzip 가능), answers(JSON)
  *   action=submit  제출. document, answers, images(그래프 그림 목록)를 모두 보낸다.
+ *   action=time    평가의 남은 시간 확인
+ *   action=begin, leave, back  평가 시작 확인, 화면 이탈과 복귀 기록
  */
 
 ob_start();
@@ -23,15 +25,48 @@ try {
     if ($codap === null || course_codap_access($codap) !== 'student' || intval($codap['course_status']) !== 1) {
         throw new CourseCodapException(403, 'closed', '지금은 이 활동에 저장할 수 없습니다. 활동이 비공개로 바뀌었거나 수업이 끝났습니다.');
     }
-    if (course_codap_in_performance($user_id)) {
-        throw new CourseCodapException(403, 'closed', '수행모드 중에는 이 활동에 저장할 수 없습니다.');
+
+    $activity_id = intval($codap['activity_id']);
+    $exam_left = course_notebook_exam_left($codap);
+
+    if (in_array($action, array('time', 'begin', 'leave', 'back'), true)) {
+        $state = course_codap_state($codap, $user_id, COURSE_CODAP_EXAM_GRACE);
+        if ($state['block'] !== '') {
+            throw new CourseCodapException(403, 'closed', $state['block']);
+        }
+        session_write_close();
+        if ($action !== 'time' && $exam_left > 0 && intval($codap['record_leave']) === 1) {
+            course_notebook_store_leave($activity_id, $user_id, $action, $_POST);
+        }
+        $answer = array('ok' => true, 'exam_left' => $exam_left);
+        if ($action !== 'time') {
+            $answer['leave'] = course_notebook_leave_summary($activity_id, $user_id);
+        }
+        course_codap_json($answer);
     }
+
     if ($action !== 'draft' && $action !== 'submit') {
         throw new CourseCodapException(400, 'request', '지원하지 않는 요청입니다.');
     }
     if ($action === 'submit' && intval($codap['allow_submit']) !== 1) {
         throw new CourseCodapException(403, 'closed', '이 활동은 제출을 받지 않습니다.');
     }
+
+    // 화면을 연 때가 평가 중이면 그 시작 시각, 아니면 빈 문자열. 평가가 막 끝났을 때 보낸 것은 받아 준다.
+    $context = $_POST['context'] ?? '';
+    $state = course_codap_state($codap, $user_id, $context === '' ? 0 : COURSE_CODAP_EXAM_GRACE);
+    if ($state['block'] !== '') {
+        throw new CourseCodapException(403, 'closed', $state['block']);
+    }
+    if ($state['over']) {
+        throw new CourseCodapException(403, 'closed', '끝난 평가입니다. 더 고칠 수 없습니다.');
+    }
+    // 평가를 시작하기 전에 연 화면의 작업은 평소 작업에 저장해 잃지 않게 한다. 제출은 받지 않는다.
+    $late = $context === '' && $state['since'] !== null && $action === 'draft';
+    if (!$late && $context !== ($state['since'] ?? '')) {
+        throw new CourseCodapException(409, 'context', '평가 상태가 바뀌었습니다. 화면을 새로고침해 주세요.');
+    }
+    $scope = $late ? COURSE_NOTEBOOK_NORMAL_SCOPE : $state['scope'];
 
     $revision = $_POST['revision'] ?? null;
     if (!is_string($revision) || preg_match('/^(0|[1-9][0-9]{0,18})$/D', $revision) !== 1) {
@@ -41,7 +76,6 @@ try {
     // 이후에는 세션을 쓰지 않으므로 다른 요청이 기다리지 않게 한다.
     session_write_close();
 
-    $activity_id = intval($codap['activity_id']);
     $questions = course_codap_questions($codap);
     $document = isset($_FILES['document']) ? course_codap_read_document($_FILES['document']) : null;
     $answers = isset($_POST['answers']) ? course_codap_read_answers($_POST['answers'], $questions) : null;
@@ -52,7 +86,7 @@ try {
     }
 
     $images = $action === 'submit' ? course_codap_read_images($_POST['images'] ?? null) : array();
-    $answer = array('ok' => true);
+    $answer = array('ok' => true, 'exam_left' => $exam_left);
 
     $dbh->beginTransaction();
 
@@ -77,9 +111,9 @@ try {
     }
 
     $select = $dbh->prepare(
-        'SELECT CAST(revision AS CHAR) FROM course_codap_draft WHERE activity_id = ? AND user_id = ? FOR UPDATE'
+        'SELECT CAST(revision AS CHAR) FROM course_codap_draft WHERE activity_id = ? AND user_id = ? AND exam_started = ? FOR UPDATE'
     );
-    $select->execute(array($activity_id, $user_id));
+    $select->execute(array($activity_id, $user_id, $scope));
     $current = $select->fetchColumn();
     $select->closeCursor();
 
@@ -90,10 +124,10 @@ try {
 
     if ($current === false) {
         $dbh->prepare(
-            'INSERT INTO course_codap_draft (activity_id, user_id, document_gz, document_sha256, answers_json, graph_count)
-             VALUES (?, ?, ?, ?, ?, ?)'
+            'INSERT INTO course_codap_draft (activity_id, user_id, exam_started, document_gz, document_sha256, answers_json, graph_count)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
         )->execute(array(
-            $activity_id, $user_id, $document['gz'] ?? null, $document['sha256'] ?? '',
+            $activity_id, $user_id, $scope, $document['gz'] ?? null, $document['sha256'] ?? '',
             course_codap_encode((object)($answers ?? array())), $graphs
         ));
         $answer['revision'] = '1';
@@ -108,8 +142,8 @@ try {
             $sets[] = 'answers_json = ?';
             $values[] = course_codap_encode((object)$answers);
         }
-        $dbh->prepare('UPDATE course_codap_draft SET ' . implode(', ', $sets) . ' WHERE activity_id = ? AND user_id = ?')
-            ->execute(array_merge($values, array($activity_id, $user_id)));
+        $dbh->prepare('UPDATE course_codap_draft SET ' . implode(', ', $sets) . ' WHERE activity_id = ? AND user_id = ? AND exam_started = ?')
+            ->execute(array_merge($values, array($activity_id, $user_id, $scope)));
         $answer['revision'] = (string)(intval($current) + 1);
     }
 
@@ -121,7 +155,7 @@ try {
         $hash = hash('sha256', $document['sha256'] . $record);
 
         $last = $dbh->prepare(
-            'SELECT submission_no, content_sha256 FROM course_codap_submission
+            'SELECT submission_no, content_sha256, submitted_at FROM course_codap_submission
              WHERE activity_id = ? AND user_id = ? ORDER BY submission_no DESC LIMIT 1 FOR UPDATE'
         );
         $last->execute(array($activity_id, $user_id));
@@ -129,7 +163,8 @@ try {
         $last->closeCursor();
 
         // 단추를 두 번 누르거나 응답이 끊겨 다시 보낸 경우 같은 제출을 만들지 않는다.
-        $answer['repeat'] = $previous && $previous['content_sha256'] === $hash;
+        $answer['repeat'] = $previous && $previous['content_sha256'] === $hash &&
+            ($state['since'] === null || $previous['submitted_at'] >= $state['since']);
 
         if (!$answer['repeat']) {
             $no = $previous ? intval($previous['submission_no']) : 0;
@@ -154,7 +189,7 @@ try {
     $dbh->commit();
 
     if ($action === 'submit') {
-        $answer['submissions'] = course_codap_student_submissions($codap, $user_id);
+        $answer['submissions'] = course_codap_student_submissions($codap, $user_id, $state['since']);
     }
 } catch (Throwable $e) {
     course_codap_caught($e, 'course_codap_work');

@@ -764,7 +764,7 @@ $canvas_height = intval($view_simulation['canvas_height']);
     'course_url' => $course_url,
     'last_source' => $view_latest_simulation_submission['source_code'] ?? null
 )); ?></script>
-<script src="/template/syzoj/js/notebook-exam.js?v=10" defer></script>
+<script src="/template/syzoj/js/notebook-exam.js?v=11" defer></script>
 <script src="/template/syzoj/js/course-simulation-exam.js?v=1" defer></script>
 <?php } ?>
 
