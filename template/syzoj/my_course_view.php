@@ -7,7 +7,7 @@ include("template/$OJ_TEMPLATE/header.php");
     href="template/<?php echo $OJ_TEMPLATE; ?>/css/course.css"
 >
 <link rel="stylesheet" href="/template/syzoj/css/course-activity-heading.css?v=2">
-<link rel="stylesheet" href="/template/syzoj/css/course-student-compact.css?v=1">
+<link rel="stylesheet" href="/template/syzoj/css/course-student-compact.css?v=2">
 
 
 
@@ -191,6 +191,22 @@ include("template/$OJ_TEMPLATE/header.php");
         나의 학습 현황
     </h3>
 
+    <?php
+    $activity_count = course_todo_count($view_states);
+    if ($activity_count[1] > 0) {
+        $activity_percent = intval(floor($activity_count[0] / $activity_count[1] * 100));
+    ?>
+        <p class="course-state-total">활동 <?= $activity_count[1] ?>개 중 <strong><?= $activity_count[0] ?>개 제출</strong></p>
+        <div class="ui small progress">
+            <div class="bar" style="width: <?= $activity_percent ?>%;"></div>
+            <div class="label">활동 제출률 <?= $activity_percent ?>%</div>
+        </div>
+    <?php } ?>
+
+    <?php
+    // 코딩 실습이 없는 수업에서는 문제 통계를 보이지 않는다.
+    if ($view_summary['lesson_count'] > 0 || $activity_count[1] === 0) {
+    ?>
 
     <div class="ui four statistics">
 
@@ -291,6 +307,8 @@ include("template/$OJ_TEMPLATE/header.php");
 
     </div>
 
+    <?php } ?>
+
 
     <?php } else { ?>
 
@@ -347,6 +365,16 @@ include("template/$OJ_TEMPLATE/header.php");
                         <?php echo $lesson_no; ?>차시
                         -
                         <?php echo $lesson_title; ?>
+                        <?php
+                        $lesson_count = course_todo_count(array_intersect_key(
+                            $view_states,
+                            array_flip(array_map('intval', array_column($activities, 'activity_id')))
+                        ));
+                        if ($lesson_count[1] > 1) {
+                        ?>
+                            <span class="course-lesson-count<?= $lesson_count[0] === $lesson_count[1] ? ' is-done' : '' ?>">제출 <?=
+                                $lesson_count[0] ?>/<?= $lesson_count[1] ?></span>
+                        <?php } ?>
                     </h4>
 
                     <?php if ($lesson_description !== '') { ?>
@@ -406,6 +434,16 @@ include("template/$OJ_TEMPLATE/header.php");
                                     <div class="content">
 
                                         <?php $course_activity_teacher = false; require(__DIR__ . '/course_activity_heading.php'); ?>
+
+                                        <?php
+                                        $activity_state = $view_states[intval($activity['activity_id'])] ?? null;
+                                        if ($activity_state !== null) {
+                                        ?>
+                                            <div class="course-student-activity-stats">
+                                                <span class="course-state is-<?= $activity_state['state'] ?>"><?= $activity_state['text'] ?></span>
+                                                <?= htmlspecialchars($activity_state['note'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                                            </div>
+                                        <?php } ?>
 
                                         <?php
                                         if (false /* 수업 목록의 활동 설명 숨김 */) {

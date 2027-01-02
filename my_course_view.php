@@ -382,19 +382,37 @@ unset($group);
 
 
 // ============================================================
-// 8-1. 할 일
+// 8-1. 할 일과 활동별 제출 상태
 //
-// 평가나 수행모드 중, 종료된 수업에서는 보이지 않는다.
+// 평가나 수행모드 중에는 보이지 않는다. 종료된 수업에서는 제출 상태만 보인다.
 // 모으지 못해도 수업 화면은 그대로 보인다.
 // ============================================================
 
 $view_todo = null;
+$view_states = array();
 
 try {
-    if (
-        intval($view_course['status']) === 1 &&
-        !course_should_hide_submitted_code($user_id)
-    ) {
+    $todo_rows = course_should_hide_submitted_code($user_id)
+        ? null : course_work_student($course_id, $user_id);
+
+    if ($todo_rows !== null) {
+        $states = course_todo_states(
+            $todo_rows, $course_id, $user_id, intval($view_course['status']) === 1
+        );
+
+        // 지금 이 화면에 나오는 활동만 센다.
+        foreach ($view_student_activities as $activity) {
+            $activity_id = intval($activity['activity_id']);
+            if (
+                isset($states[$activity_id]) &&
+                isset($view_student_lesson_groups[intval($activity['lesson_id'])])
+            ) {
+                $view_states[$activity_id] = $states[$activity_id];
+            }
+        }
+    }
+
+    if ($todo_rows !== null && intval($view_course['status']) === 1) {
         $todo_contests = array();
 
         foreach ($view_student_lesson_groups as $group) {
@@ -410,7 +428,7 @@ try {
 
         $view_todo = array(
             'feedback' => course_todo_feedback($course_id, $user_id),
-            'work' => course_todo_work($course_id, $user_id, $todo_contests)
+            'work' => course_todo_work($todo_rows, $course_id, $user_id, $todo_contests)
         );
     }
 } catch (Throwable $e) {
